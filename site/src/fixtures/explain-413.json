@@ -1,0 +1,721 @@
+{
+  "schema": "tonalkit.explain.v1",
+  "frame_ms": 10,
+  "duration_ms": 1330,
+  "pitch": [
+    {
+      "t_ms": 0,
+      "chao": null,
+      "voiced_p": 0.04
+    },
+    {
+      "t_ms": 10,
+      "chao": null,
+      "voiced_p": 0.056
+    },
+    {
+      "t_ms": 20,
+      "chao": null,
+      "voiced_p": 0.067
+    },
+    {
+      "t_ms": 30,
+      "chao": null,
+      "voiced_p": 0.07
+    },
+    {
+      "t_ms": 40,
+      "chao": null,
+      "voiced_p": 0.062
+    },
+    {
+      "t_ms": 50,
+      "chao": null,
+      "voiced_p": 0.048
+    },
+    {
+      "t_ms": 60,
+      "chao": null,
+      "voiced_p": 0.049
+    },
+    {
+      "t_ms": 70,
+      "chao": null,
+      "voiced_p": 0.063
+    },
+    {
+      "t_ms": 80,
+      "chao": null,
+      "voiced_p": 0.07
+    },
+    {
+      "t_ms": 90,
+      "chao": null,
+      "voiced_p": 0.067
+    },
+    {
+      "t_ms": 100,
+      "chao": 3.877,
+      "voiced_p": 0.76
+    },
+    {
+      "t_ms": 110,
+      "chao": 3.911,
+      "voiced_p": 0.768
+    },
+    {
+      "t_ms": 120,
+      "chao": 3.942,
+      "voiced_p": 0.785
+    },
+    {
+      "t_ms": 130,
+      "chao": 3.941,
+      "voiced_p": 0.81
+    },
+    {
+      "t_ms": 140,
+      "chao": 3.925,
+      "voiced_p": 0.84
+    },
+    {
+      "t_ms": 150,
+      "chao": 3.885,
+      "voiced_p": 0.873
+    },
+    {
+      "t_ms": 160,
+      "chao": 3.839,
+      "voiced_p": 0.903
+    },
+    {
+      "t_ms": 170,
+      "chao": 3.787,
+      "voiced_p": 0.93
+    },
+    {
+      "t_ms": 180,
+      "chao": 3.747,
+      "voiced_p": 0.949
+    },
+    {
+      "t_ms": 190,
+      "chao": 3.73,
+      "voiced_p": 0.959
+    },
+    {
+      "t_ms": 200,
+      "chao": 3.728,
+      "voiced_p": 0.959
+    },
+    {
+      "t_ms": 210,
+      "chao": 3.745,
+      "voiced_p": 0.948
+    },
+    {
+      "t_ms": 220,
+      "chao": 3.762,
+      "voiced_p": 0.929
+    },
+    {
+      "t_ms": 230,
+      "chao": 3.771,
+      "voiced_p": 0.902
+    },
+    {
+      "t_ms": 240,
+      "chao": 3.706,
+      "voiced_p": 0.871
+    },
+    {
+      "t_ms": 250,
+      "chao": 3.594,
+      "voiced_p": 0.839
+    },
+    {
+      "t_ms": 260,
+      "chao": 3.491,
+      "voiced_p": 0.809
+    },
+    {
+      "t_ms": 270,
+      "chao": 3.27,
+      "voiced_p": 0.784
+    },
+    {
+      "t_ms": 280,
+      "chao": 3.052,
+      "voiced_p": 0.768
+    },
+    {
+      "t_ms": 290,
+      "chao": 2.895,
+      "voiced_p": 0.76
+    },
+    {
+      "t_ms": 300,
+      "chao": 2.711,
+      "voiced_p": 0.763
+    },
+    {
+      "t_ms": 310,
+      "chao": 2.592,
+      "voiced_p": 0.776
+    },
+    {
+      "t_ms": 320,
+      "chao": 2.438,
+      "voiced_p": 0.798
+    },
+    {
+      "t_ms": 330,
+      "chao": 2.285,
+      "voiced_p": 0.826
+    },
+    {
+      "t_ms": 340,
+      "chao": 2.168,
+      "voiced_p": 0.857
+    },
+    {
+      "t_ms": 350,
+      "chao": 1.986,
+      "voiced_p": 0.889
+    },
+    {
+      "t_ms": 360,
+      "chao": 1.83,
+      "voiced_p": 0.918
+    },
+    {
+      "t_ms": 370,
+      "chao": 1.613,
+      "voiced_p": 0.941
+    },
+    {
+      "t_ms": 380,
+      "chao": 1.579,
+      "voiced_p": 0.955
+    },
+    {
+      "t_ms": 390,
+      "chao": null,
+      "voiced_p": 0.053
+    },
+    {
+      "t_ms": 400,
+      "chao": null,
+      "voiced_p": 0.066
+    },
+    {
+      "t_ms": 410,
+      "chao": null,
+      "voiced_p": 0.07
+    },
+    {
+      "t_ms": 420,
+      "chao": null,
+      "voiced_p": 0.065
+    },
+    {
+      "t_ms": 430,
+      "chao": 4.71,
+      "voiced_p": 0.886
+    },
+    {
+      "t_ms": 440,
+      "chao": 4.741,
+      "voiced_p": 0.854
+    },
+    {
+      "t_ms": 450,
+      "chao": 4.758,
+      "voiced_p": 0.823
+    },
+    {
+      "t_ms": 460,
+      "chao": 4.77,
+      "voiced_p": 0.795
+    },
+    {
+      "t_ms": 470,
+      "chao": 4.766,
+      "voiced_p": 0.775
+    },
+    {
+      "t_ms": 480,
+      "chao": 4.747,
+      "voiced_p": 0.763
+    },
+    {
+      "t_ms": 490,
+      "chao": 4.726,
+      "voiced_p": 0.76
+    },
+    {
+      "t_ms": 500,
+      "chao": 4.721,
+      "voiced_p": 0.769
+    },
+    {
+      "t_ms": 510,
+      "chao": 4.73,
+      "voiced_p": 0.786
+    },
+    {
+      "t_ms": 520,
+      "chao": 4.758,
+      "voiced_p": 0.812
+    },
+    {
+      "t_ms": 530,
+      "chao": 4.806,
+      "voiced_p": 0.842
+    },
+    {
+      "t_ms": 540,
+      "chao": 4.854,
+      "voiced_p": 0.874
+    },
+    {
+      "t_ms": 550,
+      "chao": 4.895,
+      "voiced_p": 0.905
+    },
+    {
+      "t_ms": 560,
+      "chao": 4.924,
+      "voiced_p": 0.931
+    },
+    {
+      "t_ms": 570,
+      "chao": 4.929,
+      "voiced_p": 0.949
+    },
+    {
+      "t_ms": 580,
+      "chao": 4.907,
+      "voiced_p": 0.959
+    },
+    {
+      "t_ms": 590,
+      "chao": 4.877,
+      "voiced_p": 0.958
+    },
+    {
+      "t_ms": 600,
+      "chao": 4.849,
+      "voiced_p": 0.948
+    },
+    {
+      "t_ms": 610,
+      "chao": 4.824,
+      "voiced_p": 0.928
+    },
+    {
+      "t_ms": 620,
+      "chao": 4.817,
+      "voiced_p": 0.901
+    },
+    {
+      "t_ms": 630,
+      "chao": 4.831,
+      "voiced_p": 0.87
+    },
+    {
+      "t_ms": 640,
+      "chao": 4.857,
+      "voiced_p": 0.838
+    },
+    {
+      "t_ms": 650,
+      "chao": 4.882,
+      "voiced_p": 0.808
+    },
+    {
+      "t_ms": 660,
+      "chao": 4.899,
+      "voiced_p": 0.784
+    },
+    {
+      "t_ms": 670,
+      "chao": 4.897,
+      "voiced_p": 0.767
+    },
+    {
+      "t_ms": 680,
+      "chao": 4.874,
+      "voiced_p": 0.76
+    },
+    {
+      "t_ms": 690,
+      "chao": 4.837,
+      "voiced_p": 0.764
+    },
+    {
+      "t_ms": 700,
+      "chao": 4.796,
+      "voiced_p": 0.777
+    },
+    {
+      "t_ms": 710,
+      "chao": 4.759,
+      "voiced_p": 0.799
+    },
+    {
+      "t_ms": 720,
+      "chao": 4.74,
+      "voiced_p": 0.827
+    },
+    {
+      "t_ms": 730,
+      "chao": 4.748,
+      "voiced_p": 0.859
+    },
+    {
+      "t_ms": 740,
+      "chao": null,
+      "voiced_p": 0.07
+    },
+    {
+      "t_ms": 750,
+      "chao": null,
+      "voiced_p": 0.062
+    },
+    {
+      "t_ms": 760,
+      "chao": null,
+      "voiced_p": 0.048
+    },
+    {
+      "t_ms": 770,
+      "chao": null,
+      "voiced_p": 0.049
+    },
+    {
+      "t_ms": 780,
+      "chao": null,
+      "voiced_p": 0.063
+    },
+    {
+      "t_ms": 790,
+      "chao": null,
+      "voiced_p": 0.07
+    },
+    {
+      "t_ms": 800,
+      "chao": null,
+      "voiced_p": 0.067
+    },
+    {
+      "t_ms": 810,
+      "chao": 2.27,
+      "voiced_p": 0.914
+    },
+    {
+      "t_ms": 820,
+      "chao": 2.246,
+      "voiced_p": 0.885
+    },
+    {
+      "t_ms": 830,
+      "chao": 2.24,
+      "voiced_p": 0.853
+    },
+    {
+      "t_ms": 840,
+      "chao": 2.181,
+      "voiced_p": 0.822
+    },
+    {
+      "t_ms": 850,
+      "chao": 2.101,
+      "voiced_p": 0.794
+    },
+    {
+      "t_ms": 860,
+      "chao": 2.062,
+      "voiced_p": 0.774
+    },
+    {
+      "t_ms": 870,
+      "chao": 2.017,
+      "voiced_p": 0.762
+    },
+    {
+      "t_ms": 880,
+      "chao": 1.92,
+      "voiced_p": 0.761
+    },
+    {
+      "t_ms": 890,
+      "chao": 1.839,
+      "voiced_p": 0.769
+    },
+    {
+      "t_ms": 900,
+      "chao": 1.704,
+      "voiced_p": 0.787
+    },
+    {
+      "t_ms": 910,
+      "chao": 1.596,
+      "voiced_p": 0.813
+    },
+    {
+      "t_ms": 920,
+      "chao": 1.491,
+      "voiced_p": 0.843
+    },
+    {
+      "t_ms": 930,
+      "chao": 1.362,
+      "voiced_p": 0.875
+    },
+    {
+      "t_ms": 940,
+      "chao": 1.29,
+      "voiced_p": 0.906
+    },
+    {
+      "t_ms": 950,
+      "chao": 1.236,
+      "voiced_p": 0.932
+    },
+    {
+      "t_ms": 960,
+      "chao": 1.192,
+      "voiced_p": 0.95
+    },
+    {
+      "t_ms": 970,
+      "chao": 1.219,
+      "voiced_p": 0.959
+    },
+    {
+      "t_ms": 980,
+      "chao": 1.233,
+      "voiced_p": 0.958
+    },
+    {
+      "t_ms": 990,
+      "chao": 1.233,
+      "voiced_p": 0.947
+    },
+    {
+      "t_ms": 1000,
+      "chao": 1.212,
+      "voiced_p": 0.927
+    },
+    {
+      "t_ms": 1010,
+      "chao": 1.173,
+      "voiced_p": 0.9
+    },
+    {
+      "t_ms": 1020,
+      "chao": 1.132,
+      "voiced_p": 0.868
+    },
+    {
+      "t_ms": 1030,
+      "chao": 1.096,
+      "voiced_p": 0.836
+    },
+    {
+      "t_ms": 1040,
+      "chao": 1.074,
+      "voiced_p": 0.807
+    },
+    {
+      "t_ms": 1050,
+      "chao": 1.074,
+      "voiced_p": 0.783
+    },
+    {
+      "t_ms": 1060,
+      "chao": 1.092,
+      "voiced_p": 0.767
+    },
+    {
+      "t_ms": 1070,
+      "chao": 1.117,
+      "voiced_p": 0.76
+    },
+    {
+      "t_ms": 1080,
+      "chao": 1.142,
+      "voiced_p": 0.764
+    },
+    {
+      "t_ms": 1090,
+      "chao": 1.291,
+      "voiced_p": 0.778
+    },
+    {
+      "t_ms": 1100,
+      "chao": 1.424,
+      "voiced_p": 0.8
+    },
+    {
+      "t_ms": 1110,
+      "chao": 1.538,
+      "voiced_p": 0.828
+    },
+    {
+      "t_ms": 1120,
+      "chao": 1.705,
+      "voiced_p": 0.86
+    },
+    {
+      "t_ms": 1130,
+      "chao": 1.805,
+      "voiced_p": 0.892
+    },
+    {
+      "t_ms": 1140,
+      "chao": 1.914,
+      "voiced_p": 0.92
+    },
+    {
+      "t_ms": 1150,
+      "chao": 2.107,
+      "voiced_p": 0.942
+    },
+    {
+      "t_ms": 1160,
+      "chao": 2.254,
+      "voiced_p": 0.956
+    },
+    {
+      "t_ms": 1170,
+      "chao": 2.483,
+      "voiced_p": 0.96
+    },
+    {
+      "t_ms": 1180,
+      "chao": 2.651,
+      "voiced_p": 0.953
+    },
+    {
+      "t_ms": 1190,
+      "chao": 2.813,
+      "voiced_p": 0.937
+    },
+    {
+      "t_ms": 1200,
+      "chao": 3.026,
+      "voiced_p": 0.913
+    },
+    {
+      "t_ms": 1210,
+      "chao": 3.153,
+      "voiced_p": 0.884
+    },
+    {
+      "t_ms": 1220,
+      "chao": 3.128,
+      "voiced_p": 0.852
+    },
+    {
+      "t_ms": 1230,
+      "chao": null,
+      "voiced_p": 0.07
+    },
+    {
+      "t_ms": 1240,
+      "chao": null,
+      "voiced_p": 0.064
+    },
+    {
+      "t_ms": 1250,
+      "chao": null,
+      "voiced_p": 0.05
+    },
+    {
+      "t_ms": 1260,
+      "chao": null,
+      "voiced_p": 0.047
+    },
+    {
+      "t_ms": 1270,
+      "chao": null,
+      "voiced_p": 0.061
+    },
+    {
+      "t_ms": 1280,
+      "chao": null,
+      "voiced_p": 0.069
+    },
+    {
+      "t_ms": 1290,
+      "chao": null,
+      "voiced_p": 0.068
+    },
+    {
+      "t_ms": 1300,
+      "chao": null,
+      "voiced_p": 0.057
+    },
+    {
+      "t_ms": 1310,
+      "chao": null,
+      "voiced_p": 0.041
+    },
+    {
+      "t_ms": 1320,
+      "chao": null,
+      "voiced_p": 0.055
+    }
+  ],
+  "syllables": [
+    {
+      "label": "yi",
+      "expected": "4",
+      "heard": "4",
+      "p_correct": 0.7302967,
+      "start_ms": 120,
+      "end_ms": 370,
+      "target": [5, 4.556, 4.111, 3.667, 3.222, 2.778, 2.333, 1.889, 1.444, 1],
+      "measured": [3.9, 3.856, 3.811, 3.767, 3.722, 3.467, 3, 2.533, 2.067, 1.6],
+      "deltas": [
+        {
+          "kind": "StartHigher",
+          "amount": 1.0412
+        },
+        {
+          "kind": "WiderRange",
+          "amount": 0.6218
+        }
+      ],
+      "status": "partial"
+    },
+    {
+      "label": "bei",
+      "expected": "1",
+      "heard": "1",
+      "p_correct": 0.733835,
+      "start_ms": 450,
+      "end_ms": 720,
+      "target": [5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
+      "measured": [4.7, 4.744, 4.789, 4.833, 4.878, 4.889, 4.867, 4.844, 4.822, 4.8],
+      "deltas": [],
+      "status": "partial"
+    },
+    {
+      "label": "shui",
+      "expected": "3",
+      "heard": null,
+      "p_correct": 0.7701588,
+      "start_ms": 830,
+      "end_ms": 1210,
+      "target": [2, 1.822, 1.644, 1.467, 1.289, 1.378, 1.733, 2.089, 2.444, 2.8],
+      "measured": [2.3, 1.933, 1.567, 1.2, 1.167, 1.133, 1.1, 1.767, 2.433, 3.1],
+      "deltas": [],
+      "status": "partial"
+    }
+  ],
+  "overall": 0.7302967,
+  "intended_rank": 1
+}

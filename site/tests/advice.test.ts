@@ -1,0 +1,75 @@
+import { describe, expect, test } from "bun:test";
+import { DELTA_KINDS, type DeltaKind } from "../src/engine/types";
+import { adviceFor, topAdvice } from "../src/readout/advice";
+
+const EXPECTED: Record<DeltaKind, string> = {
+  StartHigher: "Start higher",
+  StartLower: "Start lower",
+  EndHigher: "End higher",
+  EndLower: "End lower",
+  TurnEarlier: "Turn earlier",
+  TurnLater: "Turn later",
+  WiderRange: "Use more of your range",
+  NarrowerRange: "Keep it tighter",
+};
+
+describe("adviceFor", () => {
+  test("covers every DeltaKind with its exact text", () => {
+    expect([...DELTA_KINDS].sort() as string[]).toEqual(Object.keys(EXPECTED).sort());
+    for (const kind of DELTA_KINDS) expect(adviceFor({ kind, amount: 1 })).toBe(EXPECTED[kind]);
+  });
+
+  test("text does not depend on the amount", () => {
+    expect(adviceFor({ kind: "StartHigher", amount: 0.1 })).toBe("Start higher");
+    expect(adviceFor({ kind: "StartHigher", amount: 9 })).toBe("Start higher");
+  });
+
+  test("an unknown kind throws instead of showing nothing", () => {
+    expect(() => adviceFor({ kind: "Louder" as DeltaKind, amount: 1 })).toThrow();
+  });
+});
+
+describe("topAdvice", () => {
+  test("no deltas gives no advice", () => {
+    expect(topAdvice([])).toEqual([]);
+  });
+
+  test("keeps at most two, largest amount first", () => {
+    const deltas = [
+      { kind: "EndLower" as const, amount: 0.4 },
+      { kind: "StartHigher" as const, amount: 1.2 },
+      { kind: "TurnLater" as const, amount: 0.9 },
+    ];
+    expect(topAdvice(deltas)).toEqual(["Start higher", "Turn later"]);
+  });
+
+  test("one delta gives one line", () => {
+    expect(topAdvice([{ kind: "WiderRange", amount: 1.23 }])).toEqual(["Use more of your range"]);
+  });
+
+  test("ties keep the engine's order", () => {
+    const deltas = [
+      { kind: "EndHigher" as const, amount: 0.5 },
+      { kind: "StartLower" as const, amount: 0.5 },
+    ];
+    expect(topAdvice(deltas)).toEqual(["End higher", "Start lower"]);
+  });
+
+  test("a repeated kind is said once", () => {
+    const deltas = [
+      { kind: "StartHigher" as const, amount: 1 },
+      { kind: "StartHigher" as const, amount: 0.8 },
+      { kind: "EndLower" as const, amount: 0.3 },
+    ];
+    expect(topAdvice(deltas)).toEqual(["Start higher", "End lower"]);
+  });
+
+  test("does not reorder the caller's array", () => {
+    const deltas = [
+      { kind: "EndLower" as const, amount: 0.1 },
+      { kind: "StartHigher" as const, amount: 2 },
+    ];
+    topAdvice(deltas);
+    expect(deltas[0]?.kind).toBe("EndLower");
+  });
+});
