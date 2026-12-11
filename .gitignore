@@ -20,3 +20,5 @@ __pycache__/
 *.caf
 *.aac
 *.zip
+# scripts/ci-local.sh logs and summary
+/.build/

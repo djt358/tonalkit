@@ -88,6 +88,9 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo deny check        # the dependency policy in deny.toml
 ```
 
+`scripts/ci-local.sh` runs everything CI runs, locally (`--changed` for just what your diff needs,
+`help` for the flags); see [`CONTRIBUTING.md`](CONTRIBUTING.md#before-you-open-a-pull-request).
+
 ## Command line
 
 ```sh
