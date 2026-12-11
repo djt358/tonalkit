@@ -142,3 +142,24 @@ jobs:
       - uses: astral-sh/setup-uv@v9.0.0
       - run: uv sync --locked
       - run: uv run pytest ../crates/tonalkit-py/tests
+
+  # The WebAssembly module (crates/tonalkit-wasm) built as tonalkit.tech loads it (--target web),
+  # with the wasm-bindgen-cli that Cargo.lock pins: Node reproduces the shared fixture's assessment
+  # and explanation (fixtures/spoken-413.*), and failures throw the library's messages.
+  wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The wasm-bindgen version Cargo.lock pins
+        id: bindgen
+        run: echo "version=$(scripts/build-wasm.sh --bindgen-version)" >> "$GITHUB_OUTPUT"
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen@${{ steps.bindgen.outputs.version }}
+      - run: scripts/ci/wasm.sh

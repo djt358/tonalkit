@@ -17,6 +17,7 @@ ffi              any    default builds have no UniFFI; Swift bindings have the e
 kit              any    recording kit: node unit tests, headless-Chromium end to end
 harness          any    harness pytest and the provenance register (uv)
 python-bindings  any    tonalkit-py gives the CLI's numbers (uv, pytest)
+wasm             any    tonalkit-wasm gives the CLI's numbers in Node (wasm-bindgen, node --test)
 ios              macos  XCFramework build, then Swift tests on the iOS Simulator
 ROWS
 }
@@ -36,12 +37,17 @@ ci_jobs_for_path() {
   # Any new file could be a recording.
   echo no-audio
   case "$p" in
-    *.rs) printf '%s\n' fmt clippy test msrv ffi python-bindings harness ;;
+    *.rs) printf '%s\n' fmt clippy test msrv ffi python-bindings harness wasm ;;
     Cargo.toml | */Cargo.toml | Cargo.lock | rust-toolchain.toml)
-      printf '%s\n' fmt clippy test msrv deny ffi python-bindings harness
+      printf '%s\n' fmt clippy test msrv deny ffi python-bindings harness wasm
       ;;
     deny.toml) echo deny ;;
-    crates/* | fixtures/*) printf '%s\n' test python-bindings ;;
+    crates/* | fixtures/*) printf '%s\n' test python-bindings wasm ;;
+  esac
+  case "$p" in
+    # Vendored crates (R127): compiled into every build, but not ours to format or lint.
+    third_party/*) printf '%s\n' test msrv deny ffi python-bindings harness wasm ios ;;
+    scripts/build-wasm.sh) echo wasm ;;
   esac
   case "$p" in
     crates/tonalkit-ffi/* | swift/* | scripts/build-xcframework.sh | scripts/check-ffi-symbols.sh) echo ios ;;

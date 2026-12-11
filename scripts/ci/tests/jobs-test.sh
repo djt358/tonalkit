@@ -30,12 +30,18 @@ while IFS='|' read -r path want; do
   [[ -z "$path" || "$path" == \#* ]] && continue
   check "jobs for $path" "$want" "$(ci_jobs_for_path "$path" | dedupe)"
 done <<'ROWS'
-crates/tonalkit-core/src/lib.rs|no-audio fmt clippy test msrv ffi python-bindings harness
-crates/tonalkit-ffi/src/lib.rs|no-audio fmt clippy test msrv ffi python-bindings harness ios
-crates/tonalkit-ffi/uniffi.toml|no-audio test python-bindings ios ffi
-Cargo.lock|no-audio fmt clippy test msrv deny ffi python-bindings harness
+crates/tonalkit-core/src/lib.rs|no-audio fmt clippy test msrv ffi python-bindings harness wasm
+crates/tonalkit-ffi/src/lib.rs|no-audio fmt clippy test msrv ffi python-bindings harness wasm ios
+crates/tonalkit-ffi/uniffi.toml|no-audio test python-bindings wasm ios ffi
+crates/tonalkit-wasm/tests/parity.test.mjs|no-audio test python-bindings wasm
+Cargo.lock|no-audio fmt clippy test msrv deny ffi python-bindings harness wasm
 deny.toml|no-audio deny
-fixtures/spoken-413.json|no-audio test python-bindings
+fixtures/spoken-413.json|no-audio test python-bindings wasm
+fixtures/spoken-413.explain.json|no-audio test python-bindings wasm
+third_party/pyin/src/lib.rs|no-audio fmt clippy test msrv ffi python-bindings harness wasm deny ios
+third_party/pyin/Cargo.toml|no-audio fmt clippy test msrv deny ffi python-bindings harness wasm ios
+scripts/build-wasm.sh|no-audio wasm
+scripts/ci/wasm.sh|wasm no-audio
 swift/TonalkitSmoke/Package.swift|no-audio ios
 kit/index.html|no-audio kit
 harness/src/tonekit_harness/contracts/bundle.py|no-audio kit harness
