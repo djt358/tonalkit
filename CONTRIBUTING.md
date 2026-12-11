@@ -14,23 +14,32 @@ issue first and say what you want to change and why.
 
 ## Before you open a pull request
 
-CI runs these checks, and a pull request should pass them locally first:
+CI runs these checks, and a pull request should pass them locally first. `scripts/ci-local.sh`
+runs every one of them (`--changed` for just what your diff needs, `list` for the jobs); jobs whose
+tools are missing report SKIP with the install command:
 
 ```sh
-cargo fmt --all --check
-cargo clippy --workspace --all-targets --locked -- -D warnings
-cargo test --workspace --locked
-cargo deny check
-
-cd harness
-uv sync --locked
-uv run pytest
-uv run pytest ../crates/tonekit-py/tests
-uv run tkh provenance --register ../data-register.csv --packs-root ../packs
+scripts/ci-local.sh --changed     # what your diff needs
+scripts/ci-local.sh               # everything (ios only on a Mac)
+scripts/ci-local.sh rust python   # groups: fmt clippy test msrv deny ffi / harness python-bindings
 ```
 
-If you change the Swift bindings or the FFI surface, also run `scripts/check-swift-bindings.sh` on
-Linux, or follow the Mac checklist.
+### Local CI: `scripts/ci-local.sh`
+
+The local runner runs the same jobs as `.github/workflows/ci.yml` and `ios.yml`, one script each in `scripts/ci/`. It takes the same flags in every Absurdscale repo; only the jobs differ (`scripts/ci-local.sh list`).
+
+| Command | Runs |
+|---|---|
+| `scripts/ci-local.sh` | every job (same as `all`) |
+| `scripts/ci-local.sh --changed` | only the jobs your diff needs against `origin/main`, counting uncommitted and untracked files (`--dry-run` shows which and why) |
+| `scripts/ci-local.sh JOB...` | the named jobs or groups |
+| `scripts/ci-local.sh --strict` | everything, and a SKIP fails: the pre-merge run on the Mac |
+| `scripts/ci-local.sh --ref=PR` | a PR's head (or `--ref=BRANCH`) in a throwaway worktree; add `--report` to post a `local/<os>` commit status |
+
+Also `--fail-fast` and `-v` (stream job output). Exit codes: 0 when every job passed or skipped, 1 on a failure, 2 on a usage error. Each job logs to `.build/ci-local/<job>.log`; paste `.build/ci-local/summary.md` into the PR. Jobs marked `macos` report `SKIP (needs macOS)` on Linux, so say in the PR when a change needs the Mac run. The runner and its tests (`scripts/ci-local.sh`, `scripts/ci/tests/ci-local-test.sh`, `scripts/ci/ci-self.sh`) are identical across repos: change them everywhere or nowhere. A repo's jobs live in `scripts/ci/jobs.sh` and `scripts/ci/<job>.sh`.
+
+If you change the Swift bindings or the FFI surface, the `ffi` job (`scripts/check-swift-bindings.sh`)
+covers Linux; on a Mac, `scripts/ci-local.sh ios`, or follow the Mac checklist.
 
 ## How the code is organised
 

@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# The iOS build, proven on the Simulator (the local twin of .github/workflows/ios.yml):
+# build the XCFramework, then run the Swift tests in swift/TonekitSmoke against it.
+# Logs land in build/. TONEKIT_QUICK_LATENCY=1 gives 5 timed runs instead of the full
+# latency measurement (the Mac checklist, docs/ios-verification.md, runs the full one).
+# shellcheck source=SCRIPTDIR/lib.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+[[ "$(uname -s)" == Darwin ]] || skip "needs macOS (Xcode)"
+require "Xcode not installed" xcodebuild -version
+require "Rust iOS targets missing: rustup target add aarch64-apple-ios aarch64-apple-ios-sim" \
+  bash -c 'rustup target list --installed | grep -qx aarch64-apple-ios-sim'
+
+mkdir -p build
+scripts/build-xcframework.sh 2>&1 | tee build/build-xcframework.log
+
+cd swift/TonekitSmoke
+destination="${TONEKIT_IOS_DESTINATION:-platform=iOS Simulator,name=iPhone 15}"
+log=../../build/xcodebuild-test.log
+export TEST_RUNNER_TONEKIT_QUICK_LATENCY="${TONEKIT_QUICK_LATENCY:-1}"
+# SwiftPM names the scheme after the library product; if this Xcode only offers the
+# package-wide scheme, use that.
+scheme=TonekitSmoke
+grep -Eq '^[[:space:]]+TonekitSmoke$' <<<"$(xcodebuild -list)" || scheme=TonekitSmoke-Package
+echo "scheme: $scheme"
+if ! xcodebuild test -scheme "$scheme" -destination "$destination" 2>&1 | tee "$log"; then
+  # The library scheme can be listed yet not testable ("not currently configured for the
+  # test action"); the package-wide scheme then still runs the tests.
+  [[ "$scheme" == TonekitSmoke ]] || exit 1
+  grep -q 'not currently configured for the test action' "$log" || exit 1
+  echo "=== retry: -scheme TonekitSmoke-Package ===" | tee -a "$log"
+  xcodebuild test -scheme TonekitSmoke-Package -destination "$destination" 2>&1 | tee -a "$log"
+fi
+grep -E 'measured \[Time|TONEKIT_LATENCY' "$log" | sed 's/^/latency: /' || true

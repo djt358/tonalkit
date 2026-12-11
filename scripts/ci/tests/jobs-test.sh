@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Tests for this repo's jobs: the table against the workflows and the --changed path rules.
+# scripts/ci/tests/ci-local-test.sh covers the runner itself.
+#   scripts/ci/tests/jobs-test.sh
+set -euo pipefail
+cd "$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
+# shellcheck source=SCRIPTDIR/../jobs.sh
+source scripts/ci/jobs.sh
+
+pass=0
+fail=0
+check() { # check NAME EXPECTED ACTUAL
+  if [[ "$2" == "$3" ]]; then
+    pass=$((pass + 1))
+  else
+    fail=$((fail + 1))
+    printf 'FAIL %s\n  want: %s\n  got:  %s\n' "$1" "$2" "$3" >&2
+  fi
+}
+words() { tr '\n' ' ' | tr -s ' ' | sed 's/^ //; s/ $//'; }
+
+# Every workflow job has a local job of the same name (and the reverse, but ci-self).
+wf="$( { sed -n '/^jobs:/,$p' .github/workflows/ci.yml .github/workflows/ios.yml | grep -E '^  [a-z][a-z-]*:$' | tr -d ' :'; echo ci-self; } | sort | words)"
+check "jobs match the workflows" "$wf" "$(ci_jobs | awk '{ print $1 }' | sort | words)"
+check "msrv reads Cargo.toml" "$(grep -oE 'rust-toolchain@[0-9.]+' .github/workflows/ci.yml | head -n 1 | cut -d@ -f2)" \
+  "$(bash -c 'source scripts/ci/lib.sh; msrv')"
+
+dedupe() { awk '!seen[$0]++' | words; }
+while IFS='|' read -r path want; do
+  [[ -z "$path" || "$path" == \#* ]] && continue
+  check "jobs for $path" "$want" "$(ci_jobs_for_path "$path" | dedupe)"
+done <<'ROWS'
+crates/tonekit-core/src/lib.rs|no-audio fmt clippy test msrv ffi python-bindings harness
+crates/tonekit-ffi/src/lib.rs|no-audio fmt clippy test msrv ffi python-bindings harness ios
+crates/tonekit-ffi/uniffi.toml|no-audio test python-bindings ios ffi
+Cargo.lock|no-audio fmt clippy test msrv deny ffi python-bindings harness
+deny.toml|no-audio deny
+fixtures/spoken-413.json|no-audio test python-bindings
+swift/TonekitSmoke/Package.swift|no-audio ios
+kit/index.html|no-audio kit
+harness/src/tonekit_harness/contracts/bundle.py|no-audio kit harness
+harness/pyproject.toml|no-audio harness
+packs/mandarin/pack.json|no-audio harness
+data-register.csv|no-audio harness
+scripts/ci/kit.sh|kit no-audio
+scripts/ci-local.sh|ci-self no-audio
+scripts/check-swift-bindings.sh|no-audio ffi
+docs/README.md|no-audio
+ROWS
+
+echo "jobs tests: $pass passed, $fail failed"
+((fail == 0))
