@@ -162,7 +162,9 @@ fn the_register_update_is_the_assessments() {
     assert_eq!(e.register_update, a.register_update);
     assert_eq!(e.register_update.n_syllables, 3);
     let r = &e.register_update;
-    assert!([r.floor_st, r.median_st, r.ceil_st].iter().all(|v| v.is_finite()));
+    assert!([r.floor_st, r.median_st, r.ceil_st]
+        .iter()
+        .all(|v| v.is_finite()));
     assert!(r.floor_st < r.ceil_st);
 
     // A given register is merged with this take, exactly as `assess` merges it.
@@ -185,7 +187,9 @@ fn silence_leaves_a_register_update_with_no_syllables() {
     let e = explain(&analysis, &cmn(), &request_413()).unwrap();
     assert_eq!(e.register_update.n_syllables, 0);
     let r = &e.register_update;
-    assert!([r.floor_st, r.median_st, r.ceil_st].iter().all(|v| v.is_finite()));
+    assert!([r.floor_st, r.median_st, r.ceil_st]
+        .iter()
+        .all(|v| v.is_finite()));
 }
 
 #[test]
