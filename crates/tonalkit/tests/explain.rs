@@ -10,9 +10,9 @@ use std::path::Path;
 
 use serde_json::Value;
 use tonalkit::{
-    analyze, assess, explain, AccentId, Analysis, AnalyzeOptions, AssessRequest, Candidate,
-    CandidateId, Explanation, GradingTarget, LanguagePack, MeasureStatus, ToneId, ToneTarget,
-    CONTOUR_POINTS,
+    analyze, assess, decode, explain, lattice, AccentId, Analysis, AnalyzeOptions, AssessRequest,
+    Candidate, CandidateId, Explanation, GradingTarget, LanguagePack, MeasureStatus, ToneId,
+    ToneTarget, WeightedTone, CONTOUR_POINTS,
 };
 
 const CMN_TOML: &str = include_str!("../../../packs/cmn/cmn.toml");
@@ -177,6 +177,86 @@ fn the_target_is_the_weighted_mixture_in_context() {
     assert!((t3[0] - 2.0).abs() < 1e-5, "{t3:?}");
     assert!((t3[CONTOUR_POINTS - 1] - 1.75).abs() < 1e-5, "{t3:?}");
     assert_eq!(e.syllables[0].label, None);
+}
+
+#[test]
+fn spans_and_contours_are_the_decoders_among_distractors() {
+    let analysis = analysed(&fixture_pcm());
+    let mut req = request_413();
+    req.distractors = vec![
+        Candidate {
+            id: CandidateId("d1".into()),
+            ..request(&["1", "1", "3"], &[]).intended
+        },
+        Candidate {
+            id: CandidateId("d2".into()),
+            ..request(&["4", "1"], &[]).intended
+        },
+    ];
+    let e = explain(&analysis, &cmn(), &req).unwrap();
+    let a = assess(&analysis, &cmn(), &req).unwrap();
+    assert_eq!(e.intended_rank, a.intended_rank);
+    let ps: Vec<f32> = a.syllables.iter().map(|s| s.p_correct).collect();
+    assert_eq!(
+        ps,
+        e.syllables.iter().map(|s| s.p_correct).collect::<Vec<_>>()
+    );
+
+    let mut candidates = req.distractors.clone();
+    candidates.insert(1, req.intended.clone());
+    let decoded = decode(&analysis, &cmn(), &req.grading, &candidates).unwrap();
+    let intended = decoded
+        .candidates
+        .iter()
+        .find(|c| c.id == req.intended.id)
+        .unwrap();
+    let tbus = lattice(&analysis, &cmn(), &req.grading).unwrap().tbus;
+    for (x, fit) in e.syllables.iter().zip(&intended.syllables) {
+        assert_eq!(x.start_ms, fit.span.start_frame as f32 * 10.0);
+        assert_eq!(x.end_ms, fit.span.end_frame as f32 * 10.0);
+        // Each syllable sits on a nucleus here, so its contour is the lattice's for that TBU.
+        let tbu = tbus.iter().find(|t| t.span == fit.span).unwrap();
+        assert_eq!(x.measured.as_ref(), tbu.shape.as_ref().map(|s| &s.contour));
+    }
+}
+
+#[test]
+fn lexical_variants_share_the_target_by_weight() {
+    // Tone 1 ([5, 5]) with tone 4 ([5, 1]) as an even variant: the target starts at 5 and ends at 3.
+    let analysis = analysed(&fixture_pcm());
+    let mut req = request(&["4", "1", "3"], &[]);
+    req.intended.targets[1].lexical_variants = vec![WeightedTone {
+        tone: ToneId("4".into()),
+        weight: 0.5,
+    }];
+    let e = explain(&analysis, &cmn(), &req).unwrap();
+    let t = &e.syllables[1].target;
+    assert!((t[0] - 5.0).abs() < 1e-5, "{t:?}");
+    assert!((t[CONTOUR_POINTS - 1] - 3.0).abs() < 1e-5, "{t:?}");
+    let a = assess(&analysis, &cmn(), &req).unwrap();
+    assert_eq!(e.syllables[1].p_correct, a.syllables[1].p_correct);
+}
+
+#[test]
+fn a_stored_register_sets_the_pitch_scale() {
+    // The same voice against a register 12 semitones higher reads 4 x 12 / span Chao lower.
+    let pcm = fixture_pcm();
+    let cold = analysed(&pcm);
+    let mut high = cold.register.clone();
+    high.floor_st += 12.0;
+    high.ceil_st += 12.0;
+    high.median_st += 12.0;
+    high.n_syllables = 100;
+    let warm = analyze(&pcm, RATE, Some(&high), &AnalyzeOptions::default()).unwrap();
+    let span = f64::from(cold.register.ceil_st - cold.register.floor_st);
+    let shift = (4.0 * 12.0 / span) as f32;
+    let a = explain(&cold, &cmn(), &request_413()).unwrap();
+    let b = explain(&warm, &cmn(), &request_413()).unwrap();
+    for (p, q) in a.pitch.iter().zip(&b.pitch) {
+        if let (Some(x), Some(y)) = (p.chao, q.chao) {
+            assert!((x - y - shift).abs() < 1e-3, "{x} vs {y}");
+        }
+    }
 }
 
 #[test]
