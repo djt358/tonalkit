@@ -37,7 +37,6 @@ pub fn explain(
     let assessment = assess(a, pack, req)?;
     let evidence = syllable_evidence(a, pack, &req.grading, &req.intended)?;
 
-    let ms = |frame: u32| (frame * FRAME_MS) as f32;
     let mut syllables = Vec::with_capacity(evidence.len());
     for ((target, graded), ev) in req
         .intended
@@ -57,8 +56,8 @@ pub fn explain(
             expected: graded.expected.clone(),
             heard: graded.heard.clone(),
             p_correct: graded.p_correct,
-            start_ms: ms(ev.span.start_frame),
-            end_ms: ms(ev.span.end_frame),
+            start_ms: frame_to_ms(ev.span.start_frame),
+            end_ms: frame_to_ms(ev.span.end_frame),
             measured,
             target: mean_contour(&ev.expectation),
             deltas: graded.deltas.clone(),
@@ -72,7 +71,7 @@ pub fn explain(
             .iter()
             .enumerate()
             .map(|(i, frame)| PitchPoint {
-                t_ms: (i as f32) * FRAME_MS as f32,
+                t_ms: (i as f64 * f64::from(FRAME_MS)) as f32,
                 chao: frame
                     .hz
                     .filter(|hz| hz.is_finite() && *hz > 0.0)
@@ -89,12 +88,18 @@ pub fn explain(
     Ok(Explanation {
         schema: EXPLAIN_SCHEMA.to_owned(),
         frame_ms: FRAME_MS,
-        duration_ms: ms(frames),
+        duration_ms: frame_to_ms(frames),
         pitch,
         syllables,
         overall: assessment.overall,
         intended_rank: assessment.intended_rank,
     })
+}
+
+/// A frame index's start time in milliseconds, in f64: an untrusted Analysis can have enough
+/// frames for `frame * FRAME_MS` to overflow u32.
+fn frame_to_ms(frame: u32) -> f32 {
+    (f64::from(frame) * f64::from(FRAME_MS)) as f32
 }
 
 /// The components' contours averaged by weight (a loaded pack's weights sum to 1), point by point.
@@ -114,4 +119,31 @@ fn mean_contour(e: &Expectation) -> Vec<f32> {
             }
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn frame_times_of_a_huge_untrusted_analysis_do_not_overflow() {
+        // An Analysis is untrusted JSON (WASM, Python): its frame count can be anything that
+        // fits in memory, and u32::MAX / 10 frames times 10 ms overflows u32.
+        for frame in [u32::MAX / 10, u32::MAX / 10 + 1, u32::MAX - 1, u32::MAX] {
+            let ms = frame_to_ms(frame);
+            assert!(ms.is_finite());
+            let want = f64::from(frame) * f64::from(FRAME_MS);
+            assert!(
+                (f64::from(ms) - want).abs() <= want * 1e-6,
+                "{frame}: {ms} != {want}"
+            );
+        }
+    }
+
+    #[test]
+    fn frame_times_are_exact_on_the_ordinary_grid() {
+        assert_eq!(frame_to_ms(0), 0.0);
+        assert_eq!(frame_to_ms(1), 10.0);
+        assert_eq!(frame_to_ms(134), 1340.0);
+    }
 }
