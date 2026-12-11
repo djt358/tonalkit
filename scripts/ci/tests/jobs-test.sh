@@ -44,6 +44,11 @@ packs/mandarin/pack.json|no-audio harness
 data-register.csv|no-audio harness
 scripts/ci/kit.sh|kit no-audio
 scripts/ci-local.sh|ci-self no-audio
+.absurd-tools.lock|ci-self no-audio
+scripts/absurd-sync.sh|ci-self no-audio
+AGENTS.md|ci-self no-audio
+CLAUDE.md|ci-self no-audio
+CONTRIBUTING.md|ci-self no-audio
 scripts/check-swift-bindings.sh|no-audio ffi
 docs/README.md|no-audio
 ROWS
