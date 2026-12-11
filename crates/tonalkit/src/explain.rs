@@ -23,8 +23,8 @@ const FRAME_MS: u32 = (HOP as u32) * 1000 / SAMPLE_RATE;
 ///   was not measured or has no contour (an unpitched one).
 /// - `target` is the weight-averaged contour of the pack's expectation for the target in that
 ///   context, lexical variants and imprint style included: what `assess` grades against.
-/// - `p_correct`, `heard`, `deltas`, `status` (from `measured`), `overall` and `intended_rank` are
-///   `assess`'s for the same request.
+/// - `p_correct`, `heard`, `deltas`, `status` (from `measured`), `overall`, `intended_rank` and
+///   `register_update` are `assess`'s for the same request.
 ///
 /// # Errors
 ///
@@ -93,6 +93,7 @@ pub fn explain(
         syllables,
         overall: assessment.overall,
         intended_rank: assessment.intended_rank,
+        register_update: assessment.register_update,
     })
 }
 

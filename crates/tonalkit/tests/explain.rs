@@ -155,6 +155,40 @@ fn the_grades_are_the_assessments() {
 }
 
 #[test]
+fn the_register_update_is_the_assessments() {
+    // A cold start: the analysis's own register, counting the measured syllables.
+    let (analysis, e) = explained_413();
+    let a = assess(&analysis, &cmn(), &request_413()).unwrap();
+    assert_eq!(e.register_update, a.register_update);
+    assert_eq!(e.register_update.n_syllables, 3);
+    let r = &e.register_update;
+    assert!([r.floor_st, r.median_st, r.ceil_st].iter().all(|v| v.is_finite()));
+    assert!(r.floor_st < r.ceil_st);
+
+    // A given register is merged with this take, exactly as `assess` merges it.
+    let warm = analyze(
+        &fixture_pcm(),
+        RATE,
+        Some(&e.register_update),
+        &AnalyzeOptions::default(),
+    )
+    .unwrap();
+    let e2 = explain(&warm, &cmn(), &request_413()).unwrap();
+    let a2 = assess(&warm, &cmn(), &request_413()).unwrap();
+    assert_eq!(e2.register_update, a2.register_update);
+    assert_eq!(e2.register_update.n_syllables, 6);
+}
+
+#[test]
+fn silence_leaves_a_register_update_with_no_syllables() {
+    let analysis = analysed(&vec![0.0; RATE as usize]);
+    let e = explain(&analysis, &cmn(), &request_413()).unwrap();
+    assert_eq!(e.register_update.n_syllables, 0);
+    let r = &e.register_update;
+    assert!([r.floor_st, r.median_st, r.ceil_st].iter().all(|v| v.is_finite()));
+}
+
+#[test]
 fn targets_have_the_tones_shapes() {
     let (_, e) = explained_413();
     let t4 = &e.syllables[0].target;

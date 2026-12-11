@@ -9,6 +9,7 @@ import {
   type ExplainedSyllable,
   type Explanation,
   type PitchFrame,
+  type Register,
   SYLLABLE_STATUSES,
   type SyllableStatus,
 } from "./types";
@@ -89,6 +90,18 @@ function syllable(v: unknown, path: string): ExplainedSyllable {
   };
 }
 
+function register(v: unknown, path: string): Register {
+  const r = obj(v, path);
+  const n = num(r.n_syllables, `${path}.n_syllables`, 0);
+  if (!Number.isInteger(n)) fail(`${path}.n_syllables`, "is not an integer");
+  return {
+    floor_st: num(r.floor_st, `${path}.floor_st`),
+    median_st: num(r.median_st, `${path}.median_st`),
+    ceil_st: num(r.ceil_st, `${path}.ceil_st`),
+    n_syllables: n,
+  };
+}
+
 export function validateExplanation(value: unknown): Explanation {
   const e = obj(value, "root");
   if (e.schema !== EXPLAIN_SCHEMA) fail("schema", `is not ${EXPLAIN_SCHEMA}`);
@@ -102,6 +115,7 @@ export function validateExplanation(value: unknown): Explanation {
     syllables: list(e.syllables, "syllables").map((s, i) => syllable(s, `syllables[${i}]`)),
     overall: nullable(e.overall, (o) => num(o, "overall", 0, 1)),
     intended_rank: rank,
+    register_update: register(e.register_update, "register_update"),
   };
 }
 

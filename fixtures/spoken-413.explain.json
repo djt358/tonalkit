@@ -784,5 +784,11 @@
     }
   ],
   "overall": 0.7302967,
-  "intended_rank": 1
+  "intended_rank": 1,
+  "register_update": {
+    "floor_st": 9.034957,
+    "median_st": 17.549957,
+    "ceil_st": 24.349958,
+    "n_syllables": 3
+  }
 }

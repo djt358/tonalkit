@@ -33,6 +33,11 @@ describe("the fixture (the engine's own, fixtures/spoken-413.explain.json)", () 
     expect(copies).toEqual([]);
   });
 
+  test("carries the register to analyse the next take with", () => {
+    expect(validateExplanation(good()).register_update).toEqual(fixture.register_update);
+    expect(fixture.register_update.n_syllables).toBe(3);
+  });
+
   test("parses from text", () => {
     expect(parseExplanation(JSON.stringify(fixture)).syllables).toHaveLength(3);
   });
@@ -82,6 +87,14 @@ describe("rejects", () => {
     ["a NaN overall", ["overall"], Number.NaN],
     ["a zero rank", ["intended_rank"], 0],
     ["a fractional rank", ["intended_rank"], 1.5],
+    ["a missing register_update", ["register_update"], DROP],
+    ["a null register_update", ["register_update"], null],
+    ["a NaN register floor", ["register_update", "floor_st"], Number.NaN],
+    ["an infinite register median", ["register_update", "median_st"], Number.POSITIVE_INFINITY],
+    ["a string register ceiling", ["register_update", "ceil_st"], "24"],
+    ["a missing register ceiling", ["register_update", "ceil_st"], DROP],
+    ["a negative register count", ["register_update", "n_syllables"], -1],
+    ["a fractional register count", ["register_update", "n_syllables"], 2.5],
   ];
   for (const [name, path, value] of cases) {
     test(name, () => expect(() => validateExplanation(withValue(path, value))).toThrow(ExplanationError));
@@ -116,6 +129,12 @@ describe("accepts", () => {
     e.overall = null;
     e.intended_rank = null;
     expect(validateExplanation(e).overall).toBeNull();
+  });
+
+  test("a register_update with no syllables (nothing measured)", () => {
+    const e = good();
+    (e.register_update as Record<string, unknown>).n_syllables = 0;
+    expect(validateExplanation(e).register_update.n_syllables).toBe(0);
   });
 
   test("a null label", () => {

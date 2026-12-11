@@ -77,6 +77,7 @@ function synth(targets: FakeTarget[], durationMs: number, scenario: FakeScenario
     syllables,
     overall: scores.length ? Math.min(...scores) : null,
     intended_rank: scores.length ? 1 : null,
+    register_update: { floor_st: 9, median_st: 17.5, ceil_st: 24.3, n_syllables: scores.length },
   };
 }
 

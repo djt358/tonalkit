@@ -45,6 +45,11 @@ describe("the dev-only fake engine", () => {
     }
   });
 
+  test("carries a register_update counting the measured syllables, none when nothing was measured", () => {
+    expect(run("bu-dui", "good").register_update.n_syllables).toBe(2);
+    expect(run("bu-dui", "not-measured").register_update.n_syllables).toBe(0);
+  });
+
   test("init resolves like wasm-bindgen's", async () => {
     await expect(fakeEngine("auto").default()).resolves.toBeUndefined();
   });

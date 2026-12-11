@@ -46,6 +46,14 @@ export interface ExplainedSyllable {
   status: SyllableStatus;
 }
 
+/** A speaker's pitch register, in semitones re 55 Hz, and how many syllables it rests on. */
+export interface Register {
+  floor_st: number;
+  median_st: number;
+  ceil_st: number;
+  n_syllables: number;
+}
+
 export interface Explanation {
   schema: typeof EXPLAIN_SCHEMA;
   frame_ms: number;
@@ -54,6 +62,11 @@ export interface Explanation {
   syllables: ExplainedSyllable[];
   overall: number | null;
   intended_rank: number | null;
+  /**
+   * The register to analyse this speaker's next take with (kept in memory only, and only when
+   * `n_syllables > 0`).
+   */
+  register_update: Register;
 }
 
 /** The engine module (wasm-bindgen `--target web` output) as the worker uses it. */

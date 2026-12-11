@@ -137,6 +137,17 @@ test("explain reproduces the Rust explanation", () => {
   );
 });
 
+test("explain's register_update is assess's, and the next analyze takes it back", () => {
+  const request = JSON.stringify(request413);
+  const explained = JSON.parse(wasm.explain(analysisJson, packToml, calibJson, request));
+  const assessed = JSON.parse(wasm.assess(analysisJson, packToml, calibJson, request));
+  assert.deepEqual(explained.register_update, assessed.register_update);
+  assert.equal(explained.register_update.n_syllables, 3);
+  const next = JSON.parse(wasm.analyze(pcm, RATE, JSON.stringify(explained.register_update)));
+  assert.equal(next.register_source, "Given");
+  assert.deepEqual(next.register, explained.register_update);
+});
+
 test("decode and lattice answer in the library's schema", () => {
   const candidates = [request413.intended, { id: "d1", targets: [target("1"), target("1"), target("3")] }];
   const decoded = JSON.parse(

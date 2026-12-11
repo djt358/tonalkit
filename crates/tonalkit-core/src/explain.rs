@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::ids::ToneId;
 use crate::judgement::{Measured, ShapeDelta};
+use crate::register::Register;
 
 /// `Explanation::schema` of this version.
 pub const EXPLAIN_SCHEMA: &str = "tonalkit.explain.v1";
@@ -27,6 +28,9 @@ pub struct Explanation {
     pub overall: Option<f32>,
     /// The assessment's `intended_rank`.
     pub intended_rank: u32,
+    /// The assessment's `register_update`: the register to analyse this speaker's next take with.
+    /// Keep it only if `n_syllables > 0`.
+    pub register_update: Register,
 }
 
 /// One analysis frame of the pitch track.
