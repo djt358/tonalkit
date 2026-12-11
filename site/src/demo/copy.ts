@@ -32,5 +32,7 @@ export const COPY = {
   scaleHigh: "High",
   scaleLow: "Low",
   match: { close: "Close match", partial: "Partial match", weak: "Weak match" },
-  unclear: "Tone unclear",
+  /** When no one tone stood out: the meter then rates the shape alone, so it says so. */
+  unclear: "Not clearly one tone",
+  shape: { close: "Shape: close", partial: "Shape: fair", weak: "Shape: off" },
 } as const;

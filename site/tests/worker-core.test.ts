@@ -10,8 +10,8 @@ function engine(over: Partial<EngineModule> = {}) {
     default: async () => {
       calls.push("init");
     },
-    analyze: (pcm, rate) => {
-      calls.push(`analyze ${pcm.length} ${rate}`);
+    analyze: (pcm, rate, register) => {
+      calls.push(`analyze ${pcm.length} ${rate}${register === undefined ? "" : ` ${register}`}`);
       return '{"analysis":1}';
     },
     explain: (analysis, toml, calib, req) => {
@@ -36,13 +36,33 @@ function setup(mod: EngineModule, loads = { n: 0 }) {
   return { core, posted, loads };
 }
 
-const analyse = (id = 1) => ({
+const analyse = (id = 1, rolling = false) => ({
   type: "analyse" as const,
   id,
   pcm: new Float32Array(160),
   sampleRate: 16000 as const,
   request: "REQ",
+  rolling,
 });
+
+const REGISTER = JSON.stringify(fixture.register_update);
+
+/** An engine whose explain returns each of `replies` in turn (the last one repeats). */
+function scripted(replies: unknown[]) {
+  let n = 0;
+  return engine({
+    explain: () => JSON.stringify(replies[Math.min(n++, replies.length - 1)]),
+  });
+}
+
+const notMeasured = () => {
+  const e = structuredClone(fixture) as typeof fixture;
+  for (const s of e.syllables) Object.assign(s, { status: "not_measured", measured: null, heard: null, deltas: [] });
+  e.register_update = { ...e.register_update, n_syllables: 0 };
+  return e;
+};
+
+const analyzeCalls = (calls: string[]) => calls.filter((c) => c.startsWith("analyze"));
 
 describe("WorkerCore", () => {
   test("loads the engine once, then analyses and explains with the pack and request", async () => {
@@ -127,5 +147,115 @@ describe("WorkerCore", () => {
     core.reset();
     await core.handle(analyse(2));
     expect(loads.n).toBe(2);
+  });
+});
+
+describe("WorkerCore rolling register (in memory, this page only)", () => {
+  test("a voice take is analysed with the previous voice take's register_update", async () => {
+    const { mod, calls } = engine();
+    const { core } = setup(mod);
+    await core.handle(analyse(1, true));
+    await core.handle(analyse(2, true));
+    expect(analyzeCalls(calls)).toEqual(["analyze 160 16000", `analyze 160 16000 ${REGISTER}`]);
+  });
+
+  test("the sample neither uses nor changes the visitor's register (another speaker)", async () => {
+    const { mod, calls } = engine();
+    const { core } = setup(mod);
+    await core.handle(analyse(1, false));
+    await core.handle(analyse(2, true));
+    await core.handle(analyse(3, false));
+    await core.handle(analyse(4, true));
+    expect(analyzeCalls(calls)).toEqual([
+      "analyze 160 16000",
+      "analyze 160 16000",
+      "analyze 160 16000",
+      `analyze 160 16000 ${REGISTER}`,
+    ]);
+  });
+
+  test("a take with every syllable not measured (a cough) resets it", async () => {
+    const { mod, calls } = scripted([fixture, notMeasured(), fixture]);
+    const { core } = setup(mod);
+    for (const id of [1, 2, 3, 4]) await core.handle(analyse(id, true));
+    expect(analyzeCalls(calls)).toEqual([
+      "analyze 160 16000",
+      `analyze 160 16000 ${REGISTER}`,
+      "analyze 160 16000",
+      `analyze 160 16000 ${REGISTER}`,
+    ]);
+  });
+
+  test("a register_update with no syllables behind it is not kept", async () => {
+    const e = structuredClone(fixture);
+    e.register_update = { ...e.register_update, n_syllables: 0 };
+    const { mod, calls } = scripted([fixture, e]);
+    const { core } = setup(mod);
+    for (const id of [1, 2, 3]) await core.handle(analyse(id, true));
+    expect(analyzeCalls(calls)).toEqual(["analyze 160 16000", `analyze 160 16000 ${REGISTER}`, "analyze 160 16000"]);
+  });
+
+  const broken: [string, unknown][] = [
+    ["missing", undefined],
+    ["null", null],
+    ["a string level", { ...fixture.register_update, floor_st: "9" }],
+    ["a missing level", { median_st: 17, ceil_st: 24, n_syllables: 3 }],
+    ["a fractional count", { ...fixture.register_update, n_syllables: 1.5 }],
+  ];
+  for (const [name, value] of broken) {
+    test(`a register_update that is ${name} is dropped, not passed on`, async () => {
+      const e = structuredClone(fixture) as Record<string, unknown>;
+      if (value === undefined) delete e.register_update;
+      else e.register_update = value;
+      const { mod, calls } = scripted([fixture, e]);
+      const { core } = setup(mod);
+      for (const id of [1, 2, 3]) await core.handle(analyse(id, true));
+      expect(analyzeCalls(calls).at(-1)).toBe("analyze 160 16000");
+    });
+  }
+
+  test("a reply that is not JSON resets it", async () => {
+    let n = 0;
+    const { mod, calls } = engine({ explain: () => (n++ === 1 ? "{" : JSON.stringify(fixture)) });
+    const { core } = setup(mod);
+    for (const id of [1, 2, 3]) await core.handle(analyse(id, true));
+    expect(analyzeCalls(calls).at(-1)).toBe("analyze 160 16000");
+  });
+
+  test("an engine error keeps the register it had (nothing was learned)", async () => {
+    let n = 0;
+    const { mod, calls } = engine();
+    const explain = mod.explain;
+    mod.explain = (...a) => {
+      if (n++ === 1) throw new Error("bad request");
+      return explain(...a);
+    };
+    const { core } = setup(mod);
+    for (const id of [1, 2, 3]) await core.handle(analyse(id, true));
+    expect(analyzeCalls(calls).at(-1)).toBe(`analyze 160 16000 ${REGISTER}`);
+  });
+});
+
+describe("WorkerCore after a WebAssembly trap", () => {
+  test("a RuntimeError is posted as fatal, so the page replaces the worker", async () => {
+    const { mod } = engine({
+      analyze: () => {
+        throw new WebAssembly.RuntimeError("unreachable");
+      },
+    });
+    const { core, posted } = setup(mod);
+    await core.handle(analyse(5, true));
+    expect(posted.at(-1)).toEqual({ type: "error", id: 5, message: "unreachable", fatal: true });
+  });
+
+  test("an ordinary error is not fatal", async () => {
+    const { mod } = engine({
+      analyze: () => {
+        throw new Error("audio longer than 30 s");
+      },
+    });
+    const { core, posted } = setup(mod);
+    await core.handle(analyse(6));
+    expect(posted.at(-1)).not.toHaveProperty("fatal");
   });
 });

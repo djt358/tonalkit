@@ -6,7 +6,7 @@ import type { Card } from "../demo/cards";
 import { glyphShape } from "../demo/cards";
 import { COPY } from "../demo/copy";
 import type { ExplainedSyllable, Explanation } from "../engine/types";
-import { topDeltas } from "./advice";
+import { shownDeltas } from "./advice";
 import { adviceArrow, viewWindow } from "./annotate";
 import { chaoToY, contourPoints, makePlot, type Plot, pitchPath, resampleContour, smoothPath, timeToX } from "./scale";
 import { html, svg } from "./svg";
@@ -142,7 +142,7 @@ function syllableLayer(
     measured = svg("path", { d: smoothPath(pts), class: "measured", pathLength: 1 }, gMeasured);
     const end = pts[pts.length - 1];
     if (end) dot = svg("circle", { cx: end[0], cy: end[1], r: 4, class: "measured-dot" }, gMeasured);
-    for (const d of topDeltas(s.deltas)) {
+    for (const d of s.deltas) {
       const a = adviceArrow(d, s, plot);
       if (a) arrows.push(svg("line", { ...a, class: "advice-arrow", "marker-end": "url(#arrowhead)" }, gMeasured));
     }
@@ -168,7 +168,9 @@ export function renderResult(root: SVGSVGElement, e: Explanation, card: Card, wi
     .filter((f) => f.t_ms >= win.startMs && f.t_ms <= win.endMs)
     .map((f) => ({ ...f, t_ms: shift(f.t_ms) }));
   const syllables = e.syllables.map((s, i) => {
-    const shifted = { ...s, start_ms: shift(s.start_ms), end_ms: shift(s.end_ms) };
+    // Only the advice the chip shows gets an arrow.
+    const deltas = shownDeltas(s.deltas, e.syllables.length);
+    const shifted = { ...s, start_ms: shift(s.start_ms), end_ms: shift(s.end_ms), deltas };
     const at = plot.durationMs > 0 ? shifted.start_ms / plot.durationMs : 0;
     return syllableLayer(layer, shifted, card.syllables[i]?.pinyin ?? s.label ?? "", plot, at, f.labelY);
   });

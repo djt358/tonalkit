@@ -60,6 +60,16 @@ GUARD = """
   };
 })();
 """
+# Notes every Audio the page makes and whether the page paused it.
+AUDIO_SPY = """
+(() => {
+  window.__audios = [];
+  const A = window.Audio;
+  window.Audio = function (...args) { const a = new A(...args); window.__audios.push(a); return a; };
+  const pause = HTMLMediaElement.prototype.pause;
+  HTMLMediaElement.prototype.pause = function () { this.__pausedByPage = true; return pause.call(this); };
+})();
+"""
 
 
 def read_fixture() -> np.ndarray:
@@ -180,15 +190,38 @@ def choose(page, card_id: str) -> None:
     page.locator(f"input[value='{card_id}']").check(force=True)
 
 
+def measured_chips_have_a_meter(run: Run, page, where: str) -> None:
+    """Every measured syllable shows a score: a meter, even when no one tone stood out, and then
+    its word rates the shape, never a "match" the heard line would contradict."""
+    chips = page.locator("#chips > li:not(.not-measured)")
+    for i in range(chips.count()):
+        chip = chips.nth(i)
+        text = chip.inner_text()
+        if chip.locator(".meter-row").count() != 1:
+            run.problems.append(f"{where}: measured chip {i} has no meter: {text!r}")
+        if "Not clearly one tone" in text and "match" in text.lower():
+            run.problems.append(f"{where}: contradictory copy: {text!r}")
+
+
 def sample_path(run: Run) -> None:
-    page = run.page()
+    page = run.page(before=AUDIO_SPY)
     page.goto(run.base + "/demo")
+    # The page opens on 一杯水, the card with the sample.
+    expect(page.locator("#card-hanzi")).to_have_text("一杯水")
+    expect(page.locator("input[value='yi-bei-shui']")).to_be_checked()
     page.click("#sample")
     expect(page.locator("#chips > li")).to_have_count(3, timeout=30_000)
     expect(page.locator("#card-hanzi")).to_have_text("一杯水")
     expect(page.locator("#announcer")).to_contain_text("Result for 一杯水.")
     expect(page.locator("#result-note")).to_have_text("A synthetic voice saying this card.")
     expect(page.locator("#record-label")).to_have_text("Record again")
+    measured_chips_have_a_meter(run, page, "sample")
+    # Recording stops the sample playing, so the mic doesn't hear it.
+    page.click("#record")
+    expect(page.locator("body")).to_have_attribute("data-phase", "recording", timeout=10_000)
+    paused = page.evaluate("window.__audios.map((a) => a.__pausedByPage === true)")
+    if paused != [True]:
+        run.problems.append(f"the sample was not paused when recording started: {paused}")
     run.clean(page)
 
 
@@ -202,6 +235,9 @@ def mic_path(run: Run, expect_stop: str) -> None:
     expect(page.locator("body")).to_have_attribute("data-phase", "result", timeout=30_000)
     expect(page.locator("body")).to_have_attribute("data-stop", expect_stop)
     expect(page.locator("#chips > li")).not_to_have_count(0)
+    # The fixture's voice through the fake mic: the engine measures at least one syllable.
+    expect(page.locator("#chips > li:not(.not-measured)")).not_to_have_count(0)
+    measured_chips_have_a_meter(run, page, f"mic ({expect_stop})")
     run.clean(page)
 
 
@@ -358,7 +394,8 @@ def shots(run: Run, mic: str, out: Path) -> None:
             page.context.close()
 
         if not REAL and mic == "talking":
-            for scenario, card in (("good", "ma2"), ("advice", "ma4"), ("not-measured", "bu-dui")):
+            # advice on a two-syllable card: one-syllable cards show no level advice.
+            for scenario, card in (("good", "ma2"), ("advice", "shui-guo"), ("not-measured", "bu-dui")):
                 page = run.page(viewport=(w, h), scheme=scheme)
                 page.goto(run.base + f"/demo?fake={scenario}")
                 choose(page, card)
@@ -370,6 +407,19 @@ def shots(run: Run, mic: str, out: Path) -> None:
                 settle(page)
                 page.screenshot(path=out / f"result-{scenario}-{tag}.png", full_page=True)
                 page.context.close()
+
+        if mic == "pausing":
+            # A take of the fixture's voice through the mic, then a second in the same page (its
+            # register rolled from the first).
+            page = run.page(viewport=(w, h), scheme=scheme)
+            page.goto(run.base + "/demo")
+            for take in (1, 2):
+                page.click("#record")
+                expect(page.locator("body")).to_have_attribute("data-phase", "recording", timeout=10_000)
+                expect(page.locator("body")).to_have_attribute("data-phase", "result", timeout=30_000)
+                settle(page)
+                page.screenshot(path=out / f"result-mic-take{take}-{tag}.png", full_page=True)
+            page.context.close()
 
         if mic == "talking":
             page = run.page(viewport=(w, h), scheme=scheme)

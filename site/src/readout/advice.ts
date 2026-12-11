@@ -31,6 +31,18 @@ export function topDeltas(deltas: readonly Delta[]): Delta[] {
   return out;
 }
 
+/** Advice about absolute pitch level, rather than the contour's shape. */
+export const LEVEL_KINDS: readonly DeltaKind[] = ["StartHigher", "StartLower", "EndHigher", "EndLower"];
+
+/**
+ * The deltas a syllable shows, of an utterance of `syllables` syllables. A one-syllable take has
+ * no other syllable to set the speaker's register by, so where its level sits says nothing:
+ * level advice is dropped there, and turn and range advice keep their places.
+ */
+export function shownDeltas(deltas: readonly Delta[], syllables: number): Delta[] {
+  return topDeltas(syllables === 1 ? deltas.filter((d) => !LEVEL_KINDS.includes(d.kind)) : deltas);
+}
+
 export function topAdvice(deltas: readonly Delta[]): string[] {
   return topDeltas(deltas).map(adviceFor);
 }

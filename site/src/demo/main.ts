@@ -4,14 +4,14 @@
 import { resample, TARGET_RATE } from "../../../kit/app/resample.js";
 import { Recorder } from "../audio/recorder";
 import { parseWav } from "../audio/wav";
-import { EngineClient } from "../engine/client";
+import { EngineClient, type Source } from "../engine/client";
 import type { FakeScenario } from "../engine/protocol";
 import { buildRequest } from "../engine/request";
 import { animateReadout, prefersReducedMotion } from "../readout/animate";
 import { glyph, renderPreview, renderResult } from "../readout/render";
 import { announce, describeSyllable } from "../readout/summary";
 import { html } from "../readout/svg";
-import { CARDS, type Card, cardById, TONE_NAMES } from "./cards";
+import { CARDS, type Card, cardById, DEFAULT_CARD, TONE_NAMES } from "./cards";
 import { COPY } from "./copy";
 import { CAP_MS, type Event, type Phase, step } from "./state";
 
@@ -51,11 +51,13 @@ if (__FAKE_ENGINE__) {
 
 const envError = Recorder.environmentError();
 let phase: Phase = envError ? { kind: "error", error: envError } : { kind: "idle" };
-let card: Card = CARDS[0] as Card;
+let card: Card = DEFAULT_CARD;
 let analysedCard: Card = card;
 let ticker = 0;
 let stopLevel: (() => void) | null = null;
 let shownResult: Phase | null = null;
+/** The sample playing aloud, if any: paused when a take starts, so the mic doesn't hear it. */
+let sampleAudio: HTMLAudioElement | null = null;
 
 function dispatch(e: Event): void {
   const prev = phase;
@@ -77,11 +79,15 @@ function effects(prev: Phase, next: Phase): void {
       .stop()
       .then(({ pcm, silent }) => {
         dispatch({ type: "captured", silent });
-        if (!silent) analyse(pcm);
+        if (!silent) analyse(pcm, "voice");
       })
       .catch(() => dispatch({ type: "failed" }));
   }
   if (prev.kind === "recording" && next.kind === "idle") recorder.close();
+  if (next.kind === "opening" && prev.kind !== "opening") {
+    sampleAudio?.pause();
+    sampleAudio = null;
+  }
   if (prev.kind !== "recording" && next.kind === "recording") {
     stopLevel = recorder.onLevel((db) => dispatch({ type: "level", db, now: performance.now() }));
     ticker = window.setInterval(() => {
@@ -91,9 +97,9 @@ function effects(prev: Phase, next: Phase): void {
   }
 }
 
-function analyse(pcm: Float32Array): void {
+function analyse(pcm: Float32Array, source: Source): void {
   client
-    .analyse(pcm, buildRequest(analysedCard), (stage) => dispatch({ type: "progress", stage }))
+    .analyse(pcm, buildRequest(analysedCard), (stage) => dispatch({ type: "progress", stage }), source)
     .then((explanation) => dispatch({ type: "result", explanation }))
     .catch((e) => {
       console.warn("analysis failed:", e);
@@ -121,7 +127,9 @@ async function runSample(): Promise<void> {
   if (!sample) return;
   analysedCard = card;
   // Start playback now, inside the click gesture: iOS Safari blocks play() after an await.
+  sampleAudio?.pause();
   const audio = new Audio(sample.url);
+  sampleAudio = audio;
   audio.play().catch((e) => console.warn("sample playback was blocked", e));
   dispatch({ type: "sample" });
   try {
@@ -129,7 +137,7 @@ async function runSample(): Promise<void> {
     if (!res.ok) throw new Error(`sample: HTTP ${res.status}`);
     const buffer = await res.arrayBuffer();
     const { samples, rate } = parseWav(buffer);
-    analyse(resample(samples, rate, TARGET_RATE));
+    analyse(resample(samples, rate, TARGET_RATE), "sample");
   } catch (e) {
     console.warn(e);
     dispatch({ type: "failed" });
@@ -193,8 +201,9 @@ function statusText(p: Phase): string {
 
 function renderChips(): HTMLElement[] {
   if (phase.kind !== "result") return [];
-  const chips = phase.explanation.syllables.map((s, i) => {
-    const v = describeSyllable(s, analysedCard.syllables[i]);
+  const { syllables } = phase.explanation;
+  const chips = syllables.map((s, i) => {
+    const v = describeSyllable(s, analysedCard.syllables[i], syllables.length);
     const li = html("li", { class: `chip${v.measured ? "" : " not-measured"}` });
     const head = html("p", { class: "chip-head" }, undefined, li);
     html("span", { class: "chip-hanzi", lang: "zh-Hans" }, v.text, head);

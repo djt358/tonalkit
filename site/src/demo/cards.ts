@@ -52,6 +52,13 @@ export const CARDS: readonly Card[] = [
   },
 ];
 
+/**
+ * The card the page opens on: three syllables, so the register comes from more than one, and it
+ * has the sample. (A lone tone 1 grades worst from a cold start: one level syllable is its own
+ * register.)
+ */
+export const DEFAULT_CARD = CARDS.find((c) => c.id === "yi-bei-shui") as Card;
+
 export const cardById = (id: string): Card | undefined => CARDS.find((c) => c.id === id);
 
 export const TONE_NAMES: Readonly<Record<string, string>> = {

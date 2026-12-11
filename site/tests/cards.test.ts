@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { CARDS, cardById, glyphShape, TONE_NAMES } from "../src/demo/cards";
+import { CARDS, cardById, DEFAULT_CARD, glyphShape, TONE_NAMES } from "../src/demo/cards";
 import { buildRequest } from "../src/engine/request";
 
 const PACK = readFileSync(join(import.meta.dir, "../../packs/cmn/cmn.toml"), "utf8");
@@ -46,6 +46,13 @@ describe("cards", () => {
   test("the 一杯水 card carries the synthetic sample, labelled as synthetic", () => {
     const c = cardById("yi-bei-shui");
     expect(c?.sample).toEqual({ url: "/samples/spoken-413.wav", synthetic: true });
+  });
+
+  test("the page opens on 一杯水: three syllables, with the sample (a lone level tone grades worst cold)", () => {
+    expect(DEFAULT_CARD.id).toBe("yi-bei-shui");
+    expect(DEFAULT_CARD.syllables).toHaveLength(3);
+    expect(DEFAULT_CARD.sample).toBeDefined();
+    expect(CARDS).toContain(DEFAULT_CARD);
   });
 
   test("cardById returns undefined for an unknown id", () => {

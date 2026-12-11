@@ -12,6 +12,11 @@ export type ToWorker =
       sampleRate: 16000;
       /** The AssessRequest JSON. */
       request: string;
+      /**
+       * The visitor's own voice: analyse with the register their previous take left, and keep this
+       * take's for the next. False for the sample, another speaker.
+       */
+      rolling: boolean;
       /** Dev builds with the fake engine only: which canned result to give. */
       fake?: FakeScenario;
     };
@@ -19,4 +24,5 @@ export type ToWorker =
 export type FromWorker =
   | { type: "progress"; id: number; stage: "loading" | "measuring" }
   | { type: "result"; id: number; json: string }
-  | { type: "error"; id: number; message: string };
+  /** `fatal`: the engine trapped (a WebAssembly.RuntimeError) and the worker must be replaced. */
+  | { type: "error"; id: number; message: string; fatal?: true };
