@@ -168,7 +168,7 @@ fn f0_truth_follows_chao_knots_evenly_spaced_and_linear_in_chao() {
     // Three knots sit at u = 0, 0.5, 1 of the voiced part; chao is linear between them.
     let s = synth(&one(vec![2.0, 4.0, 3.0]));
     let nv = (VE - VS) as f64;
-    for frame in 20..50_usize {
+    for (frame, f0) in s.f0_truth.iter().enumerate().take(50).skip(20) {
         let u = (frame * 160 - VS) as f64 / (nv - 1.0);
         let chao = if u <= 0.5 {
             2.0 + 2.0 * (u / 0.5)
@@ -176,7 +176,7 @@ fn f0_truth_follows_chao_knots_evenly_spaced_and_linear_in_chao() {
             4.0 - (u - 0.5) / 0.5
         };
         let want = chao_to_hz(chao as f32, 100.0, 200.0);
-        assert_relative_eq!(s.f0_truth[frame].unwrap(), want, max_relative = 1e-4);
+        assert_relative_eq!(f0.unwrap(), want, max_relative = 1e-4);
     }
     // A rising tone starts on the floor and climbs towards (but, sampled every 10 ms, stops one
     // hop short of) the ceiling: frame 49 is at u = 4640/4799.
@@ -193,8 +193,8 @@ fn f0_truth_follows_chao_knots_evenly_spaced_and_linear_in_chao() {
 fn single_knot_contour_is_level() {
     let s = synth(&one(vec![3.0]));
     let want = chao_to_hz(3.0, 100.0, 200.0);
-    for frame in 20..50 {
-        assert_relative_eq!(s.f0_truth[frame].unwrap(), want, max_relative = 1e-5);
+    for f0 in &s.f0_truth[20..50] {
+        assert_relative_eq!(f0.unwrap(), want, max_relative = 1e-5);
     }
 }
 
