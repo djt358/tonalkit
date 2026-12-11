@@ -24,6 +24,8 @@ on:
       - "scripts/build-wasm.sh"
       - "scripts/install-binaryen.sh"
       - "scripts/ci/site.sh"
+      # site.sh sources it (the require helpers and the pinned wasm-opt check).
+      - "scripts/ci/lib.sh"
       - ".github/workflows/site.yml"
   workflow_dispatch:
 
@@ -85,7 +87,8 @@ jobs:
             echo "::notice title=Deploy skipped::Set the repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID to deploy (site/README.md)."
           fi
       - name: Deploy to Cloudflare
-        if: steps.cloudflare.outputs.deploy == 'true'
+        # Only main deploys: a workflow_dispatch from another branch builds and tests, no more.
+        if: steps.cloudflare.outputs.deploy == 'true' && github.ref == 'refs/heads/main'
         uses: cloudflare/wrangler-action@v3
         env:
           WRANGLER_SEND_METRICS: "false"

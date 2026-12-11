@@ -7,10 +7,14 @@
   "assets": {
     "directory": "./dist"
   },
-  // tonalkit.tech only: no second public origin, and no workers.dev subdomain needed.
+  // tonalkit.tech and www only: no workers.dev origin, and no workers.dev subdomain needed.
   "workers_dev": false,
   "preview_urls": false,
-  // The apex as a Custom Domain: Cloudflare makes the DNS record and the certificate. The
-  // tonalkit.tech zone must already be in the same Cloudflare account, or the deploy fails.
-  "routes": [{ "pattern": "tonalkit.tech", "custom_domain": true }]
+  // The apex and www as Custom Domains: Cloudflare makes each DNS record and certificate. Both
+  // hostnames are in the tonalkit.tech zone, which must already be in the same Cloudflare
+  // account, or the deploy fails.
+  "routes": [
+    { "pattern": "tonalkit.tech", "custom_domain": true },
+    { "pattern": "www.tonalkit.tech", "custom_domain": true }
+  ]
 }

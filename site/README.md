@@ -23,7 +23,7 @@ and `explain` against the card's tones and the bundled Mandarin pack, and return
 | `tests/` | `bun test`: the pure modules, the worker client, the build |
 | `e2e/e2e.py` | Headless Chromium with the fixture as the microphone |
 | `dev.ts` | `bun run dev`: build, then serve `dist/` locally with `_headers` |
-| `wrangler.jsonc` | The Cloudflare Worker: static assets from `dist/`, no script, the tonalkit.tech custom domain |
+| `wrangler.jsonc` | The Cloudflare Worker: static assets from `dist/`, no script, the tonalkit.tech and www custom domains |
 
 ## Local dev
 
@@ -81,7 +81,7 @@ parity test and the e2e, then `wrangler deploy` from `site/` with
 notice and the run stays green.
 
 `wrangler.jsonc` makes a Worker named `tonalkit-site` with static assets only (no script), and
-attaches `tonalkit.tech` as a Custom Domain. By hand, from `site/` after a release build:
+attaches `tonalkit.tech` and `www.tonalkit.tech` as Custom Domains. By hand, from `site/` after a release build:
 
 ```sh
 bunx wrangler@4.173.1 deploy --dry-run      # checks the config and lists the files
@@ -93,8 +93,9 @@ bunx wrangler@4.173.1 deploy                # needs CLOUDFLARE_API_TOKEN and CLO
 1. **Put tonalkit.tech on Cloudflare.** Dashboard > Add a domain > `tonalkit.tech` (Free plan),
    then at the .tech registrar replace the nameservers with the two Cloudflare gives. Wait until
    the zone shows Active. The zone must be in the same account the deploy uses: the Custom Domain
-   in `wrangler.jsonc` fails to attach otherwise. If an `A`, `AAAA` or `CNAME` record for the apex
-   already exists, delete it first; the Custom Domain creates its own.
+   in `wrangler.jsonc` fails to attach otherwise. Both hostnames, the apex and `www`, need this
+   zone: each is a Custom Domain in it. If an `A`, `AAAA` or `CNAME` record for either already
+   exists, delete it first; each Custom Domain creates its own.
 2. **Make an API token.** My Profile > API Tokens > Create Token > Custom token, with:
    - Account > Workers Scripts > Edit
    - Zone > Workers Routes > Edit, for the zone `tonalkit.tech` (this covers Custom Domains)
@@ -106,11 +107,12 @@ bunx wrangler@4.173.1 deploy                # needs CLOUDFLARE_API_TOKEN and CLO
    - `CLOUDFLARE_API_TOKEN`: the token from step 2
    - `CLOUDFLARE_ACCOUNT_ID`: the Account ID from the dashboard's Workers & Pages overview (right
      column) or the zone's Overview page
-4. **Deploy.** Actions > site > Run workflow on `main`. The first deploy creates the
-   `tonalkit-site` Worker and the Custom Domain, and Cloudflare issues the certificate (usually a
-   few minutes). Then check `https://tonalkit.tech/demo`: "Try a sample" gives three chips, and
-   the response headers carry the CSP.
+4. **Deploy.** Actions > site > Run workflow on `main` (a run from any other branch builds and
+   tests but never deploys). The first deploy creates the `tonalkit-site` Worker and both Custom
+   Domains, and Cloudflare issues the certificates (usually a few minutes). Then check
+   `https://tonalkit.tech/demo` and `https://www.tonalkit.tech/demo`: "Try a sample" gives three
+   chips, and the response headers carry the CSP.
 
-`workers_dev` is off: the site answers on tonalkit.tech only, and a deploy needs no `workers.dev`
+`workers_dev` is off: the site answers on tonalkit.tech and www.tonalkit.tech only, and a deploy needs no `workers.dev`
 subdomain on the account. So until the zone from step 1 is active, a deploy fails at the Custom
 Domain step.
