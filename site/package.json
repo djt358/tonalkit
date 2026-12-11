@@ -4,6 +4,7 @@
   "description": "tonalkit.tech: the developer page and the live demo. Static output, no framework.",
   "type": "module",
   "scripts": {
+    "dev": "bun dev.ts",
     "test": "bun test",
     "check": "biome check . && tsc --noEmit",
     "build": "bun build.ts",

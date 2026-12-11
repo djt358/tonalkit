@@ -1,0 +1,16 @@
+// tonalkit.tech on Cloudflare Workers static assets: site/dist (bun build.ts with ENGINE_DIR) as
+// is, no Worker script. public/_headers carries the CSP and policies; /demo serves demo.html.
+// Deployed by .github/workflows/site.yml; one-time setup in README.md.
+{
+  "name": "tonalkit-site",
+  "compatibility_date": "2026-12-11",
+  "assets": {
+    "directory": "./dist"
+  },
+  // tonalkit.tech only: no second public origin, and no workers.dev subdomain needed.
+  "workers_dev": false,
+  "preview_urls": false,
+  // The apex as a Custom Domain: Cloudflare makes the DNS record and the certificate. The
+  // tonalkit.tech zone must already be in the same Cloudflare account, or the deploy fails.
+  "routes": [{ "pattern": "tonalkit.tech", "custom_domain": true }]
+}
