@@ -1,5 +1,0 @@
-==> scripts/ci/tests/ci-local-test.sh
-165 passed, 0 failed
-==> scripts/ci/tests/jobs-test.sh
-jobs tests: 18 passed, 0 failed
-==> shellcheck
