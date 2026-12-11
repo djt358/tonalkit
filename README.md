@@ -133,7 +133,8 @@ toolchain).
 `crates/tonalkit-wasm` builds the engine for the browser (it runs on the device; audio never leaves
 it). `scripts/build-wasm.sh OUT_DIR [--target web|nodejs]` needs `rustup target add
 wasm32-unknown-unknown` and the wasm-bindgen-cli version `Cargo.lock` pins (`--check` says which),
-and runs `wasm-opt -Oz` when binaryen is installed. The module is `tonalkit_wasm.js` plus
+and runs `wasm-opt -Oz` when binaryen is installed (CI pins binaryen with
+`scripts/install-binaryen.sh` and tests the optimised module it deploys). The module is `tonalkit_wasm.js` plus
 `tonalkit_wasm_bg.wasm`, and mirrors the Python functions, with failures thrown as an `Error`:
 
 ```js
@@ -146,7 +147,8 @@ const shown = explain(analysis, packToml, calibJson, requestJson);       // "ton
 `explain` takes `assess`'s request and returns what a readout draws: the pitch track in Chao, and
 per syllable its span, the contour it was judged on, the target contour in context, and `assess`'s
 grades ([R128](docs/decisions.md)). `scripts/ci-local.sh wasm` checks that Node reproduces
-`fixtures/spoken-413.assessment.json` and `fixtures/spoken-413.explain.json`.
+`fixtures/spoken-413.assessment.json` and `fixtures/spoken-413.explain.json`; `scripts/ci-local.sh
+site` runs tonalkit.tech (`site/`) end to end on it.
 
 ## Evaluation harness
 

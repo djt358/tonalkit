@@ -144,8 +144,9 @@ jobs:
       - run: uv run pytest ../crates/tonalkit-py/tests
 
   # The WebAssembly module (crates/tonalkit-wasm) built as tonalkit.tech loads it (--target web),
-  # with the wasm-bindgen-cli that Cargo.lock pins: Node reproduces the shared fixture's assessment
-  # and explanation (fixtures/spoken-413.*), and failures throw the library's messages.
+  # with the wasm-bindgen-cli that Cargo.lock pins and the pinned wasm-opt, so the module tested is
+  # the optimised one that deploys: Node reproduces the shared fixture's assessment and explanation
+  # (fixtures/spoken-413.*), and failures throw the library's messages.
   wasm:
     runs-on: ubuntu-latest
     steps:
@@ -162,4 +163,42 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: wasm-bindgen@${{ steps.bindgen.outputs.version }}
+      - name: wasm-opt (binaryen, the version scripts/install-binaryen.sh pins)
+        run: |
+          scripts/install-binaryen.sh "$RUNNER_TEMP/binaryen"
+          echo "$RUNNER_TEMP/binaryen/bin" >> "$GITHUB_PATH"
       - run: scripts/ci/wasm.sh
+
+  # tonalkit.tech (site/) on the real engine: the optimised WASM module checked against the shared
+  # fixture, then biome, tsc, bun test, the release build and the headless-Chromium e2e on that
+  # module (scripts/ci/site.sh). .github/workflows/site.yml runs the same and deploys site/dist.
+  site:
+    # Pinned for Playwright's Chromium, as kit is.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: The wasm-bindgen version Cargo.lock pins
+        id: bindgen
+        run: echo "version=$(scripts/build-wasm.sh --bindgen-version)" >> "$GITHUB_OUTPUT"
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen@${{ steps.bindgen.outputs.version }}
+      - name: wasm-opt (binaryen, the version scripts/install-binaryen.sh pins)
+        run: |
+          scripts/install-binaryen.sh "$RUNNER_TEMP/binaryen"
+          echo "$RUNNER_TEMP/binaryen/bin" >> "$GITHUB_PATH"
+      - run: pip install -r site/e2e/requirements.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: scripts/ci/site.sh

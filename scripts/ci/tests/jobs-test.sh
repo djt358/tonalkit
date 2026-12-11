@@ -30,28 +30,35 @@ while IFS='|' read -r path want; do
   [[ -z "$path" || "$path" == \#* ]] && continue
   check "jobs for $path" "$want" "$(ci_jobs_for_path "$path" | dedupe)"
 done <<'ROWS'
-crates/tonalkit-core/src/lib.rs|no-audio fmt clippy test msrv ffi python-bindings harness wasm
-crates/tonalkit-ffi/src/lib.rs|no-audio fmt clippy test msrv ffi python-bindings harness wasm ios
-crates/tonalkit-ffi/uniffi.toml|no-audio test python-bindings wasm ios ffi
-crates/tonalkit-wasm/tests/parity.test.mjs|no-audio test python-bindings wasm
-Cargo.lock|no-audio fmt clippy test msrv deny ffi python-bindings harness wasm
+crates/tonalkit-core/src/lib.rs|no-audio fmt clippy test msrv ffi python-bindings harness wasm site
+crates/tonalkit-ffi/src/lib.rs|no-audio fmt clippy test msrv ffi python-bindings harness wasm site ios
+crates/tonalkit-ffi/uniffi.toml|no-audio test python-bindings wasm site ios ffi
+crates/tonalkit-wasm/tests/parity.test.mjs|no-audio test python-bindings wasm site
+Cargo.lock|no-audio fmt clippy test msrv deny ffi python-bindings harness wasm site
 deny.toml|no-audio deny
-fixtures/spoken-413.json|no-audio test python-bindings wasm
-fixtures/spoken-413.explain.json|no-audio test python-bindings wasm
-third_party/pyin/src/lib.rs|no-audio fmt clippy test msrv ffi python-bindings harness wasm deny ios
-third_party/pyin/Cargo.toml|no-audio fmt clippy test msrv deny ffi python-bindings harness wasm ios
-scripts/build-wasm.sh|no-audio wasm
+fixtures/spoken-413.json|no-audio test python-bindings wasm site
+fixtures/spoken-413.explain.json|no-audio test python-bindings wasm site
+third_party/pyin/src/lib.rs|no-audio fmt clippy test msrv ffi python-bindings harness wasm site deny ios
+third_party/pyin/Cargo.toml|no-audio fmt clippy test msrv deny ffi python-bindings harness wasm site ios
+scripts/build-wasm.sh|no-audio wasm site
 scripts/ci/wasm.sh|wasm no-audio
 swift/TonalkitSmoke/Package.swift|no-audio ios
 kit/index.html|no-audio kit
 harness/src/tonekit_harness/contracts/bundle.py|no-audio kit harness
 harness/pyproject.toml|no-audio harness
-packs/mandarin/pack.json|no-audio harness
+packs/mandarin/pack.json|no-audio harness site
 data-register.csv|no-audio harness
 scripts/ci/kit.sh|kit no-audio
 scripts/ci-local.sh|ci-self no-audio
 scripts/check-swift-bindings.sh|no-audio ffi
 docs/README.md|no-audio
+scripts/install-binaryen.sh|no-audio wasm site
+scripts/ci/site.sh|site no-audio
+site/src/demo/main.ts|no-audio site
+site/wrangler.jsonc|no-audio site
+kit/app/capture.js|no-audio kit site
+packs/cmn/cmn.toml|no-audio harness site
+.github/workflows/site.yml|no-audio site
 ROWS
 
 echo "jobs tests: $pass passed, $fail failed"

@@ -18,6 +18,7 @@ kit              any    recording kit: node unit tests, headless-Chromium end to
 harness          any    harness pytest and the provenance register (uv)
 python-bindings  any    tonalkit-py gives the CLI's numbers (uv, pytest)
 wasm             any    tonalkit-wasm gives the CLI's numbers in Node (wasm-bindgen, node --test)
+site             any    tonalkit.tech on the real engine: bun test, biome, build, headless-Chromium e2e
 ios              macos  XCFramework build, then Swift tests on the iOS Simulator
 ROWS
 }
@@ -37,17 +38,17 @@ ci_jobs_for_path() {
   # Any new file could be a recording.
   echo no-audio
   case "$p" in
-    *.rs) printf '%s\n' fmt clippy test msrv ffi python-bindings harness wasm ;;
+    *.rs) printf '%s\n' fmt clippy test msrv ffi python-bindings harness wasm site ;;
     Cargo.toml | */Cargo.toml | Cargo.lock | rust-toolchain.toml)
-      printf '%s\n' fmt clippy test msrv deny ffi python-bindings harness wasm
+      printf '%s\n' fmt clippy test msrv deny ffi python-bindings harness wasm site
       ;;
     deny.toml) echo deny ;;
-    crates/* | fixtures/*) printf '%s\n' test python-bindings wasm ;;
+    crates/* | fixtures/*) printf '%s\n' test python-bindings wasm site ;;
   esac
   case "$p" in
     # Vendored crates (R127): compiled into every build, but not ours to format or lint.
-    third_party/*) printf '%s\n' test msrv deny ffi python-bindings harness wasm ios ;;
-    scripts/build-wasm.sh) echo wasm ;;
+    third_party/*) printf '%s\n' test msrv deny ffi python-bindings harness wasm site ios ;;
+    scripts/build-wasm.sh | scripts/install-binaryen.sh) printf '%s\n' wasm site ;;
   esac
   case "$p" in
     crates/tonalkit-ffi/* | swift/* | scripts/build-xcframework.sh | scripts/check-ffi-symbols.sh) echo ios ;;
@@ -60,6 +61,10 @@ ci_jobs_for_path() {
   esac
   case "$p" in
     harness/* | packs/* | data-register.csv) echo harness ;;
+  esac
+  case "$p" in
+    # The site bakes in the pack and imports the kit's capture modules.
+    site/* | packs/* | kit/app/* | .github/workflows/site.yml) echo site ;;
   esac
   case "$p" in
     scripts/check-no-audio.sh) echo no-audio ;;

@@ -10,7 +10,11 @@ issue first and say what you want to change and why.
   `uv sync` in `harness/` builds the Rust extension, so it needs the Rust toolchain. pyworld builds
   from source on Linux and macOS, which needs a C++ compiler.
 - For the WebAssembly module: `rustup target add wasm32-unknown-unknown`, the wasm-bindgen-cli
-  version `Cargo.lock` pins (`scripts/build-wasm.sh --check` names it) and Node 22+.
+  version `Cargo.lock` pins (`scripts/build-wasm.sh --check` names it) and Node 22+. Optionally
+  binaryen's `wasm-opt` (`scripts/install-binaryen.sh DIR` installs the version CI pins).
+- For the site (`site/`): bun, and a Python with `site/e2e/requirements.txt` and Playwright's
+  Chromium for the e2e (`SITE_PYTHON` points `scripts/ci-local.sh site` at it). See
+  [`site/README.md`](site/README.md).
 - For iOS: a Mac with Xcode 15+ and an iOS 17+ Simulator. The steps are in
   [`docs/ios-verification.md`](docs/ios-verification.md).
 
