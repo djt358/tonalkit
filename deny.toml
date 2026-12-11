@@ -7,16 +7,16 @@ all-features = true
 version = 2
 # paste is unmaintained, not vulnerable; it is a proc-macro reached only through pyin's dependencies.
 # zip 0.5 (RUSTSEC-2026-0367, -0368, -0369: unsafe permission bits and symlinks when *extracting* an
-# archive) arrives only through pyin's default ndarray-npy "compressed_npz" feature. tonekit never reads
+# archive) arrives only through pyin's default ndarray-npy "compressed_npz" feature. tonalkit never reads
 # .npz files or extracts archives with it; upgrading needs a pyin that moves off ndarray-npy 0.8.
 # RUSTSEC-2026-0429 (ZipArchive::extract on a symlink entry) and -0548 (ZipStreamReader local-header
 # names) are the same shape: extraction paths that ndarray-npy 0.8.1 never calls (it reads entries
-# by name), and tonekit never calls zip at all. pyin 1.2.0 is still the latest release.
+# by name), and tonalkit never calls zip at all. pyin 1.2.0 is still the latest release.
 ignore = [
     { id = "RUSTSEC-2024-0436", reason = "paste is unmaintained (not vulnerable); transitive proc-macro via pyin -> statrs -> nalgebra -> simba; revisit when pyin's dependencies move" },
-    { id = "RUSTSEC-2026-0367", reason = "zip 0.5 via pyin -> ndarray-npy (compressed_npz); tonekit never extracts archives with it; revisit when pyin moves off ndarray-npy 0.8" },
-    { id = "RUSTSEC-2026-0368", reason = "zip 0.5 via pyin -> ndarray-npy (compressed_npz); tonekit never extracts archives with it; revisit when pyin moves off ndarray-npy 0.8" },
-    { id = "RUSTSEC-2026-0369", reason = "zip 0.5 via pyin -> ndarray-npy (compressed_npz); tonekit never extracts archives with it; revisit when pyin moves off ndarray-npy 0.8" },
+    { id = "RUSTSEC-2026-0367", reason = "zip 0.5 via pyin -> ndarray-npy (compressed_npz); tonalkit never extracts archives with it; revisit when pyin moves off ndarray-npy 0.8" },
+    { id = "RUSTSEC-2026-0368", reason = "zip 0.5 via pyin -> ndarray-npy (compressed_npz); tonalkit never extracts archives with it; revisit when pyin moves off ndarray-npy 0.8" },
+    { id = "RUSTSEC-2026-0369", reason = "zip 0.5 via pyin -> ndarray-npy (compressed_npz); tonalkit never extracts archives with it; revisit when pyin moves off ndarray-npy 0.8" },
     { id = "RUSTSEC-2026-0429", reason = "zip 0.5 via pyin -> ndarray-npy (compressed_npz); ZipArchive::extract is never called; revisit when pyin moves off ndarray-npy 0.8" },
     { id = "RUSTSEC-2026-0548", reason = "zip 0.5 via pyin -> ndarray-npy (compressed_npz); ZipStreamReader is never used; revisit when pyin moves off ndarray-npy 0.8" },
 ]
@@ -51,22 +51,22 @@ exceptions = [
     { allow = ["MPL-2.0"], crate = "uniffi_meta" },
     { allow = ["MPL-2.0"], crate = "uniffi_pipeline" },
     { allow = ["MPL-2.0"], crate = "uniffi_udl" },
-    # Build-time only (via pyo3-build-config, for tonekit-py); the LLVM exception only relaxes Apache-2.0.
+    # Build-time only (via pyo3-build-config, for tonalkit-py); the LLVM exception only relaxes Apache-2.0.
     { allow = ["Apache-2.0 WITH LLVM-exception"], crate = "target-lexicon" },
 ]
 
 [bans]
 multiple-versions = "warn"
 # UniFFI's proc-macros and bindings generator read Cargo.toml with the 1.x `toml` family, while
-# tonekit-pack stays on toml 0.8. Both are build-time only (the iOS library links none of it).
+# tonalkit-pack stays on toml 0.8. Both are build-time only (the iOS library links none of it).
 skip = [
-    { crate = "toml@1", reason = "uniffi_macros and uniffi_bindgen (build-time); tonekit-pack uses toml 0.8" },
+    { crate = "toml@1", reason = "uniffi_macros and uniffi_bindgen (build-time); tonalkit-pack uses toml 0.8" },
     { crate = "toml_datetime@1", reason = "via toml 1.x, see above" },
     { crate = "serde_spanned@1", reason = "via toml 1.x, see above" },
     { crate = "winnow@1", reason = "via toml 1.x and askama_parser (uniffi_bindgen, build-time)" },
     { crate = "getrandom@0.4", reason = "via tempfile (uniffi_pipeline <- uniffi_meta <- uniffi_macros; proc-macro/host only)" },
 ]
-# tonekit is on-device and offline: no network or TLS stacks, direct or transitive.
+# tonalkit is on-device and offline: no network or TLS stacks, direct or transitive.
 deny = [
     { crate = "reqwest" },
     { crate = "hyper" },

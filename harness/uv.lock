@@ -599,6 +599,10 @@ wheels = [
 ]
 
 [[package]]
+name = "tonalkit-py"
+source = { directory = "../crates/tonalkit-py" }
+
+[[package]]
 name = "tonekit-harness"
 version = "0.1.0"
 source = { editable = "." }
@@ -612,7 +616,7 @@ dependencies = [
     { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "setuptools" },
     { name = "swift-f0" },
-    { name = "tonekit-py" },
+    { name = "tonalkit-py" },
 ]
 
 [package.dev-dependencies]
@@ -629,15 +633,11 @@ requires-dist = [
     { name = "scipy" },
     { name = "setuptools", specifier = "<81" },
     { name = "swift-f0", specifier = ">=0.3.0" },
-    { name = "tonekit-py", directory = "../crates/tonekit-py" },
+    { name = "tonalkit-py", directory = "../crates/tonalkit-py" },
 ]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest" }]
-
-[[package]]
-name = "tonekit-py"
-source = { directory = "../crates/tonekit-py" }
 
 [[package]]
 name = "typing-extensions"

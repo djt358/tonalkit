@@ -1,6 +1,6 @@
 """Ruling R121: a public corpus's sentence is one correct reading (intended = produced), never a deck
 card and never in a gate; `tkh eval` grades a corpus of them without a verdict and reports how
-tonekit heard their syllables, and `tkh relabel` keeps a sentence one correct reading."""
+tonalkit heard their syllables, and `tkh relabel` keeps a sentence one correct reading."""
 
 from __future__ import annotations
 

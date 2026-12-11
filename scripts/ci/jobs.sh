@@ -16,7 +16,7 @@ deny             any    cargo-deny: licenses, advisories, bans, sources
 ffi              any    default builds have no UniFFI; Swift bindings have the expected API
 kit              any    recording kit: node unit tests, headless-Chromium end to end
 harness          any    harness pytest and the provenance register (uv)
-python-bindings  any    tonekit-py gives the CLI's numbers (uv, pytest)
+python-bindings  any    tonalkit-py gives the CLI's numbers (uv, pytest)
 ios              macos  XCFramework build, then Swift tests on the iOS Simulator
 ROWS
 }
@@ -44,10 +44,10 @@ ci_jobs_for_path() {
     crates/* | fixtures/*) printf '%s\n' test python-bindings ;;
   esac
   case "$p" in
-    crates/tonekit-ffi/* | swift/* | scripts/build-xcframework.sh | scripts/check-ffi-symbols.sh) echo ios ;;
+    crates/tonalkit-ffi/* | swift/* | scripts/build-xcframework.sh | scripts/check-ffi-symbols.sh) echo ios ;;
   esac
   case "$p" in
-    crates/tonekit-ffi/* | scripts/check-swift-bindings.sh) echo ffi ;;
+    crates/tonalkit-ffi/* | scripts/check-swift-bindings.sh) echo ffi ;;
   esac
   case "$p" in
     kit/* | harness/src/tonekit_harness/contracts/*) echo kit ;;

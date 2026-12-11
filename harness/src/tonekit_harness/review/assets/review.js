@@ -3,7 +3,7 @@
 // this browser (localStorage, per corpus) until exported as relabels-<corpus>.json.
 (() => {
   const DATA = JSON.parse(document.getElementById("review-data").textContent);
-  const KEY = `tonekit-review:${DATA.corpus}`;
+  const KEY = `tonalkit-review:${DATA.corpus}`;
   const TONES = DATA.tones;
   const CLIPS = DATA.clips;
   const SESSION_ID = /^([A-HJ-NP-Z2-9]{6})-/;

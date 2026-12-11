@@ -1,9 +1,9 @@
 """Which calibration a command grades with, and how a report says what it used.
 
-The tonekit CLI reads `--calib`, else the `<pack stem>.calib.json` beside the pack if that file
-exists (`load_pack` in crates/tonekit-cli/src/main.rs), and only without either falls back to the
+The tonalkit CLI reads `--calib`, else the `<pack stem>.calib.json` beside the pack if that file
+exists (`load_pack` in crates/tonalkit-cli/src/main.rs), and only without either falls back to the
 compiled-in default. The harness does the same, through `load`, so `tkh eval` grades what
-`tonekit assess` grades.
+`tonalkit assess` grades.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ class PackFiles:
     pack_path: Path
     pack_toml: str
     pack_sha256: str
-    calib_path: Path | None  # None: tonekit's compiled-in default
+    calib_path: Path | None  # None: tonalkit's compiled-in default
     calib_json: str | None
     calib_sha256: str | None
     calib_origin: str  # "--calib" or "beside the pack"; empty for the default
@@ -30,7 +30,7 @@ class PackFiles:
         """The "pack" and "calibration" entries of a report's run context."""
         if self.calib_path is None:
             calibration = (
-                "tonekit's compiled-in default (no --calib, and "
+                "tonalkit's compiled-in default (no --calib, and "
                 f"{sibling(self.pack_path)} does not exist)"
             )
         else:

@@ -1357,38 +1357,38 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7d56353a2a665ad0f41a421187180aab746c8c325620617ad883a99a1cbe66d2"
 
 [[package]]
-name = "tonekit"
+name = "tonalkit"
 version = "0.1.0"
 dependencies = [
  "approx",
  "insta",
  "serde",
  "serde_json",
- "tonekit-core",
- "tonekit-decode",
- "tonekit-f0",
- "tonekit-fuse",
- "tonekit-pack",
- "tonekit-segment",
- "tonekit-shape",
- "tonekit-testkit",
+ "tonalkit-core",
+ "tonalkit-decode",
+ "tonalkit-f0",
+ "tonalkit-fuse",
+ "tonalkit-pack",
+ "tonalkit-segment",
+ "tonalkit-shape",
+ "tonalkit-testkit",
  "uniffi",
 ]
 
 [[package]]
-name = "tonekit-cli"
+name = "tonalkit-cli"
 version = "0.1.0"
 dependencies = [
  "clap",
  "hound",
  "serde_json",
  "tempfile",
- "tonekit",
- "tonekit-testkit",
+ "tonalkit",
+ "tonalkit-testkit",
 ]
 
 [[package]]
-name = "tonekit-core"
+name = "tonalkit-core"
 version = "0.1.0"
 dependencies = [
  "serde",
@@ -1398,48 +1398,48 @@ dependencies = [
 ]
 
 [[package]]
-name = "tonekit-decode"
+name = "tonalkit-decode"
 version = "0.1.0"
 dependencies = [
  "approx",
- "tonekit-core",
- "tonekit-f0",
- "tonekit-pack",
- "tonekit-segment",
- "tonekit-shape",
- "tonekit-testkit",
+ "tonalkit-core",
+ "tonalkit-f0",
+ "tonalkit-pack",
+ "tonalkit-segment",
+ "tonalkit-shape",
+ "tonalkit-testkit",
 ]
 
 [[package]]
-name = "tonekit-f0"
+name = "tonalkit-f0"
 version = "0.1.0"
 dependencies = [
  "approx",
  "pyin",
- "tonekit-core",
- "tonekit-testkit",
+ "tonalkit-core",
+ "tonalkit-testkit",
 ]
 
 [[package]]
-name = "tonekit-ffi"
+name = "tonalkit-ffi"
 version = "0.1.0"
 dependencies = [
  "hound",
  "serde_json",
- "tonekit",
+ "tonalkit",
  "uniffi",
 ]
 
 [[package]]
-name = "tonekit-fuse"
+name = "tonalkit-fuse"
 version = "0.1.0"
 dependencies = [
  "approx",
- "tonekit-core",
+ "tonalkit-core",
 ]
 
 [[package]]
-name = "tonekit-pack"
+name = "tonalkit-pack"
 version = "0.1.0"
 dependencies = [
  "approx",
@@ -1448,47 +1448,47 @@ dependencies = [
  "serde_json",
  "thiserror 2.0.21",
  "toml 0.8.23",
- "tonekit-core",
+ "tonalkit-core",
 ]
 
 [[package]]
-name = "tonekit-py"
+name = "tonalkit-py"
 version = "0.1.0"
 dependencies = [
  "pyo3",
  "pyo3-build-config",
  "serde_json",
- "tonekit",
+ "tonalkit",
 ]
 
 [[package]]
-name = "tonekit-segment"
+name = "tonalkit-segment"
 version = "0.1.0"
 dependencies = [
  "approx",
  "proptest",
- "tonekit-core",
- "tonekit-f0",
- "tonekit-testkit",
+ "tonalkit-core",
+ "tonalkit-f0",
+ "tonalkit-testkit",
 ]
 
 [[package]]
-name = "tonekit-shape"
+name = "tonalkit-shape"
 version = "0.1.0"
 dependencies = [
  "approx",
  "proptest",
- "tonekit-core",
- "tonekit-f0",
- "tonekit-testkit",
+ "tonalkit-core",
+ "tonalkit-f0",
+ "tonalkit-testkit",
 ]
 
 [[package]]
-name = "tonekit-testkit"
+name = "tonalkit-testkit"
 version = "0.1.0"
 dependencies = [
  "approx",
- "tonekit-core",
+ "tonalkit-core",
 ]
 
 [[package]]

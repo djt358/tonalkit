@@ -1,0 +1,15 @@
+[package]
+name = "tonalkit-f0"
+version = "0.1.0"
+description = "f0 and energy tracks for tonalkit: a pYIN provider, octave repair and signal-quality checks."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+tonalkit-core = { path = "../tonalkit-core" }
+pyin = { version = "1.2", default-features = false }
+
+[dev-dependencies]
+tonalkit-testkit = { path = "../tonalkit-testkit" }
+approx = { workspace = true }

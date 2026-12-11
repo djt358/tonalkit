@@ -6,11 +6,11 @@ __pycache__/
 /harness/.cache/
 /build/
 # Swift package (Task 12): the SwiftPM build, and everything scripts/build-xcframework.sh writes
-/swift/TonekitSmoke/.build/
-/swift/TonekitSmoke/.swiftpm/
-/swift/TonekitSmoke/Frameworks/
-/swift/TonekitSmoke/Sources/Tonekit/Generated/
-/swift/TonekitSmoke/Tests/TonekitSmokeTests/Fixtures/
+/swift/TonalkitSmoke/.build/
+/swift/TonalkitSmoke/.swiftpm/
+/swift/TonalkitSmoke/Frameworks/
+/swift/TonalkitSmoke/Sources/Tonalkit/Generated/
+/swift/TonalkitSmoke/Tests/TonalkitSmokeTests/Fixtures/
 # Recordings never enter the repository (the repo is public). Volunteer and DJ audio lives under
 # $TONEKIT_DATA (docs/s05/contracts.md); the only tracked audio is fixtures/spoken-413.wav.
 /harness/corpus/*

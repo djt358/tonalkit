@@ -1,4 +1,4 @@
-"""Pitch-tracking error rates against an f0 truth, per frame on tonekit's 10 ms grid.
+"""Pitch-tracking error rates against an f0 truth, per frame on tonalkit's 10 ms grid.
 
 A track is a `list[float | None]`: the pitch in Hz of each frame, `None` where it is unvoiced.
 

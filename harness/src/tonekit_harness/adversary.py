@@ -1,15 +1,15 @@
 """Random-search adversary (spec §9, P0): perturb real clips at random within the spec's bounds and
-keep the cases where tonekit is wrong.
+keep the cases where tonalkit is wrong.
 
 A trial perturbs one source with a random tone-error or nuisance family (the class first, each
-equally likely, then a family within it) and asks tonekit to grade the result against the source's
+equally likely, then a family within it) and asks tonalkit to grade the result against the source's
 intended reading, the way `tkh eval` grades a clip: analysed with the speaker's register (from
 their register clips, if the manifest has any; cold otherwise) and scored by the same `assess`.
 That keeps θ, typically fitted on `tkh eval` scores, comparable.
 
 The overall score is accepted at or above θ (no score, "tone not checked", is a rejection). A find
-is a false accept (a tone error tonekit accepts) or a false reject (a nuisance-only clip, which a
-listener would accept, that tonekit rejects). Graded families have no binary truth, so they are not
+is a false accept (a tone error tonalkit accepts) or a false reject (a nuisance-only clip, which a
+listener would accept, that tonalkit rejects). Graded families have no binary truth, so they are not
 searched. Finds sit near the perceptual boundary, where the label itself is uncertain: they are
 marked `needs_listen` and never become fixtures or move a threshold before DJ has listened to
 them.
@@ -40,7 +40,7 @@ class Finds(list):
     def __init__(self, finds: Sequence[Clip], trials: int, failed: int):
         super().__init__(finds)
         self.trials = trials  # trials run, including failed ones
-        self.failed = failed  # trials in which tonekit raised (skipped, not finds)
+        self.failed = failed  # trials in which tonalkit raised (skipped, not finds)
 
     @property
     def false_accepts(self) -> int:
@@ -74,7 +74,7 @@ def search(
 
     Each trial is graded with its source's register (`Source.register_json`: the speaker's, as
     `tkh eval` grades that speaker's clips), and each find records whether that register was
-    `given` or `cold`. A trial in which tonekit raises is counted as failed and skipped."""
+    `given` or `cold`. A trial in which tonalkit raises is counted as failed and skipped."""
     if not sources:
         raise SynthError("no sources to search")
     if n_trials < 0:

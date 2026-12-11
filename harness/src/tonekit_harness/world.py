@@ -1,5 +1,5 @@
 """A thin wrapper over WORLD (via pyworld): analysis into f0, spectral envelope and aperiodicity on
-tonekit's 10 ms grid, and resynthesis. Everything else in the synthetic corpus builds on this.
+tonalkit's 10 ms grid, and resynthesis. Everything else in the synthetic corpus builds on this.
 
 Synthetic audio is for tests and diagnostics only; it is never used to fit shipped calibration.
 """
@@ -19,9 +19,9 @@ with warnings.catch_warnings():
 
 from .ingest import TARGET_SR
 
-HOP = 160  # tonekit's hop: 10 ms at 16 kHz
+HOP = 160  # tonalkit's hop: 10 ms at 16 kHz
 FRAME_PERIOD_MS = 10.0
-F0_FLOOR = 50.0  # the same search range as tonekit's pYIN (50-600 Hz)
+F0_FLOOR = 50.0  # the same search range as tonalkit's pYIN (50-600 Hz)
 F0_CEIL = 600.0
 
 
@@ -35,12 +35,12 @@ class World:
 
 
 def n_frames(n_samples: int) -> int:
-    """Frames on tonekit's grid: frame i is centred at sample i * HOP."""
+    """Frames on tonalkit's grid: frame i is centred at sample i * HOP."""
     return n_samples // HOP + 1
 
 
 def analyse(pcm: np.ndarray) -> World:
-    """Harvest (with StoneMask), CheapTrick and D4C of 16 kHz mono samples, on tonekit's grid.
+    """Harvest (with StoneMask), CheapTrick and D4C of 16 kHz mono samples, on tonalkit's grid.
 
     WORLD's grid is `floor(1000 * n / fs / period) + 1` frames, which is exactly `n // 160 + 1`,
     so no trimming or padding is needed; that is asserted rather than assumed."""

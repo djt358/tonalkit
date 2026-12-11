@@ -1,4 +1,4 @@
-"""`tkh bakeoff`: tonekit's pYIN against SwiftF0 as the runtime f0 (spec §4, §10).
+"""`tkh bakeoff`: tonalkit's pYIN against SwiftF0 as the runtime f0 (spec §4, §10).
 
 Two questions, each answered per provider:
 
@@ -7,7 +7,7 @@ Two questions, each answered per provider:
 - **the S1 gate**, on a corpus manifest with gate pairs: `evaluate.run` with each provider's f0,
   then `metrics.loo_gate`.
 
-`bakeoff_report` writes what came out; nothing here decides which provider tonekit uses.
+`bakeoff_report` writes what came out; nothing here decides which provider tonalkit uses.
 The brief's `swiftf0_track`, `gpe` and `vde` are re-exported.
 """
 
@@ -42,14 +42,14 @@ from .pitch_metrics import Counts, count
 from .pitch_metrics import gpe, vde  # noqa: F401  (re-exported: `bakeoff.gpe`, `bakeoff.vde`)
 from .pitch_tracks import swiftf0_track  # noqa: F401  (re-exported: `bakeoff.swiftf0_track`)
 
-# The providers the gate grades, report name -> the `f0` argument of `evaluate.run` (None: tonekit's
+# The providers the gate grades, report name -> the `f0` argument of `evaluate.run` (None: tonalkit's
 # own pYIN): each one's f0 goes through the whole pipeline.
 PROVIDERS: dict[str, str | None] = {"pyin": None, "swift-f0": "swift-f0"}
 
-SWIFT_REPAIRED = "swift-f0 (after tonekit's octave repair)"
+SWIFT_REPAIRED = "swift-f0 (after tonalkit's octave repair)"
 # What the synthetic section measures, in report order: report name -> (f0 provider, where the track
-# is read). "analysis" is the f0 tonekit ends up with, from the Analysis it made with that provider
-# (after octave repair); "handed" is the provider's own track as it is handed to tonekit.
+# is read). "analysis" is the f0 tonalkit ends up with, from the Analysis it made with that provider
+# (after octave repair); "handed" is the provider's own track as it is handed to tonalkit.
 MEASURES: dict[str, tuple[str | None, str]] = {
     "pyin": (None, "analysis"),
     "swift-f0": ("swift-f0", "handed"),
@@ -231,8 +231,8 @@ def _context(args: argparse.Namespace, files: calibration.PackFiles) -> dict[str
     context |= {
         **files.context(),
         "accent": args.accent or "the pack's base accent",
-        "providers": f"pyin (tonekit's own); {swift}",
-        "tonekit-py": evaluate.tonekit_py_fingerprint(),
+        "providers": f"pyin (tonalkit's own); {swift}",
+        "tonalkit-py": evaluate.tonalkit_py_fingerprint(),
     }
     return context
 
@@ -287,7 +287,7 @@ def _run(args: argparse.Namespace) -> int:
 def register(subparsers) -> None:
     p = subparsers.add_parser(
         "bakeoff",
-        help="compare tonekit's pYIN with SwiftF0: f0 accuracy on synthetic clips, and the S1 gate",
+        help="compare tonalkit's pYIN with SwiftF0: f0 accuracy on synthetic clips, and the S1 gate",
     )
     p.add_argument(
         "--synthetic", help="a `tkh synth` output directory (manifest.jsonl and truth.jsonl)"
@@ -297,7 +297,7 @@ def register(subparsers) -> None:
     p.add_argument(
         "--calib",
         help="calibration JSON (default: <pack stem>.calib.json beside the pack if it exists, "
-        "as the tonekit CLI does, else tonekit's compiled-in default)",
+        "as the tonalkit CLI does, else tonalkit's compiled-in default)",
     )
     p.add_argument("--accent", help="accent to grade against (default: the pack's base accent)")
     p.add_argument("--report", required=True, help="markdown report to write")

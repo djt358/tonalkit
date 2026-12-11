@@ -1,12 +1,12 @@
 """Per-syllable observations for fitting: a forced decode of the reading each clip's speaker was
-asked to produce, on the tonekit build and pack being fitted."""
+asked to produce, on the tonalkit build and pack being fitted."""
 
 from __future__ import annotations
 
 import json
 from dataclasses import dataclass
 
-import tonekit_py
+import tonalkit_py
 
 from ..evaluate import Grader, grading_target
 from ..manifest import Clip
@@ -79,11 +79,11 @@ def observe_clip(clip: Clip, grader: Grader, register_json: str | None) -> list[
     tones = produced(clip)
     grading = json.dumps(grading_target(grader.accent))
     decoded = json.loads(
-        tonekit_py.decode(
+        tonalkit_py.decode(
             analysis, grader.pack_toml, grader.calib_json, grading, json.dumps([_candidate(clip, tones)])
         )
     )
-    lattice = json.loads(tonekit_py.lattice(analysis, grader.pack_toml, grader.calib_json, grading))
+    lattice = json.loads(tonalkit_py.lattice(analysis, grader.pack_toml, grader.calib_json, grading))
     shapes = {(t["span"]["start_frame"], t["span"]["end_frame"]): t["shape"] for t in lattice["tbus"]}
     clean = len(json.loads(analysis)["nuclei"]) == len(tones)
     out = []

@@ -57,7 +57,7 @@ def _register_optional(subparsers, name: str) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="tkh", description="tonekit evaluation harness")
+    parser = argparse.ArgumentParser(prog="tkh", description="tonalkit evaluation harness")
     add_data_option(parser, top_level=True)
     subparsers = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
     for module in MODULES:

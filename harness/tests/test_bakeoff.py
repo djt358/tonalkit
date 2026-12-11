@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 
 import pytest
-import tonekit_py
+import tonalkit_py
 from support import RATE, gate_corpus, make_clip, write_manifest
 
 from tonekit_harness import (
@@ -26,8 +26,8 @@ from tonekit_harness import (
 REGISTER = provenance.load_register(Path(__file__).resolve().parents[2] / "data-register.csv")
 
 GATE_PROVIDERS = ["pyin", "swift-f0"]  # what the gate grades: the whole pipeline with each
-# what the synthetic section measures: swift-f0 as handed to tonekit and as tonekit ends up with it
-MEASURES = ["pyin", "swift-f0", "swift-f0 (after tonekit's octave repair)"]
+# what the synthetic section measures: swift-f0 as handed to tonalkit and as tonalkit ends up with it
+MEASURES = ["pyin", "swift-f0", "swift-f0 (after tonalkit's octave repair)"]
 CONDITIONS = ["clean", "noise ~5 dB", "noise ~10 dB", "noise ~20 dB"]
 
 
@@ -99,7 +99,7 @@ def test_every_measurement_tracks_clean_resynthesised_speech_closely(
         assert counts.vde is not None and counts.vde < 0.3, measure
 
 
-def test_the_swiftf0_rows_are_its_track_as_handed_to_tonekit_and_the_f0_tonekit_ends_up_with(
+def test_the_swiftf0_rows_are_its_track_as_handed_to_tonalkit_and_the_f0_tonalkit_ends_up_with(
     src, tmp_path, pack_toml, calib_json
 ):
     audio, truth, _ = made = synth.perturb(src, "noise", {"snr_db": 10.0}, 0)
@@ -108,9 +108,9 @@ def test_the_swiftf0_rows_are_its_track_as_handed_to_tonekit_and_the_f0_tonekit_
         synthetic=tmp_path, pack_toml=pack_toml, calib_json=calib_json, use_cache=False
     ).synthetic["noise ~10 dB"]
     f0_json = pitch_tracks.swiftf0_track(audio)
-    repaired = tonekit_py.analyze(audio, RATE, None, f0_json)
+    repaired = tonalkit_py.analyze(audio, RATE, None, f0_json)
     assert got.counts["pyin"] == pitch_metrics.count(
-        pitch_tracks.pyin_track(tonekit_py.analyze(audio, RATE)), truth
+        pitch_tracks.pyin_track(tonalkit_py.analyze(audio, RATE)), truth
     )
     assert got.counts["swift-f0"] == pitch_metrics.count(pitch_tracks.track_hz(f0_json), truth)
     assert got.counts[MEASURES[2]] == pitch_metrics.count(pitch_tracks.pyin_track(repaired), truth)
@@ -242,7 +242,7 @@ def test_tkh_bakeoff_writes_a_report_with_both_sections(cli_run, capsys):
     assert "PASS" not in gate and "FAIL" not in gate
     assert "- data register: " in text
     assert "Lower GPE, by condition:" in synthetic and "Lower VDE, by condition:" in synthetic
-    assert "swift-f0 (after tonekit's octave repair)" in synthetic
+    assert "swift-f0 (after tonalkit's octave repair)" in synthetic
 
 
 def test_the_synthetic_table_accounts_for_every_frame_of_every_clip(cli_run):

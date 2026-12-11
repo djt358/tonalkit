@@ -1,5 +1,5 @@
-"""The f0 tracks on tonekit's 10 ms grid: SwiftF0's 16 ms frames resampled onto it (without the
-model, on hand-built frames), tonekit's own track read back from an Analysis, and SwiftF0 itself
+"""The f0 tracks on tonalkit's 10 ms grid: SwiftF0's 16 ms frames resampled onto it (without the
+model, on hand-built frames), tonalkit's own track read back from an Analysis, and SwiftF0 itself
 on a harmonic tone."""
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ import math
 
 import numpy as np
 import pytest
-import tonekit_py
+import tonalkit_py
 from support import RATE, utterance
 
 from tonekit_harness import pitch_tracks
@@ -107,7 +107,7 @@ def test_the_frame_count_is_whatever_the_grid_asks_for():
 # ---- reading tracks back -----------------------------------------------------------------------
 
 
-def test_track_hz_reads_an_f0_track_and_drops_what_tonekit_would_drop():
+def test_track_hz_reads_an_f0_track_and_drops_what_tonalkit_would_drop():
     f0 = {
         "frames": [
             {"hz": 100.0, "voiced_p": 1.0},
@@ -139,7 +139,7 @@ def test_pyin_track_counts_a_frame_voiced_when_it_has_a_pitch_whatever_its_voice
 
 def test_pyin_track_of_a_real_analysis_has_a_frame_per_10_ms_and_pitch_in_the_voice_range():
     pcm = utterance(["4", "1", "3"])
-    hz = pyin_track(tonekit_py.analyze(pcm, RATE))
+    hz = pyin_track(tonalkit_py.analyze(pcm, RATE))
     assert len(hz) == len(pcm) // HOP + 1
     voiced = [h for h in hz if h is not None]
     # three 250 ms syllables is 75 frames; the voice is 100-200 Hz
@@ -188,10 +188,10 @@ def test_swiftf0_track_of_digital_silence_is_all_unvoiced():
     assert hz == [None] * (8000 // HOP + 1)
 
 
-def test_tonekit_takes_the_swiftf0_track_as_its_f0():
+def test_tonalkit_takes_the_swiftf0_track_as_its_f0():
     pcm = utterance(["4", "1", "3"])
     f0_json = swiftf0_track(pcm)
-    analysis = json.loads(tonekit_py.analyze(pcm, RATE, None, f0_json))
+    analysis = json.loads(tonalkit_py.analyze(pcm, RATE, None, f0_json))
     assert analysis["f0"]["provider"] == "external"
     assert len(analysis["f0"]["frames"]) == len(pcm) // HOP + 1
     assert len(analysis["nuclei"]) == 3  # one per syllable: the track is good enough to segment

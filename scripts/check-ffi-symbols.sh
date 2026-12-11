@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Checks that every FFI function the generated C headers declare is defined in a static library:
-# a missing one is a link error in Xcode ("Undefined symbol: _uniffi_tonekit_ffi_...").
+# a missing one is a link error in Xcode ("Undefined symbol: _uniffi_tonalkit_ffi_...").
 #
-# Usage: scripts/check-ffi-symbols.sh <libtonekit_ffi.a> <headers-dir>
+# Usage: scripts/check-ffi-symbols.sh <libtonalkit_ffi.a> <headers-dir>
 # Works with GNU and Apple `nm` (Apple prefixes C symbols with an underscore).
 set -euo pipefail
 
@@ -15,8 +15,8 @@ ls "$headers"/*.h >/dev/null 2>&1 || { echo "check-ffi-symbols: no headers in $h
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-# Function declarations look like `uint64_t uniffi_tonekit_ffi_fn_func_analyze(RustBuffer pcm, ...`.
-cat "$headers"/*.h | grep -Eo '\b(uniffi|ffi)_tonekit[A-Za-z0-9_]*\(' | tr -d '(' | sort -u >"$tmp/declared"
+# Function declarations look like `uint64_t uniffi_tonalkit_ffi_fn_func_analyze(RustBuffer pcm, ...`.
+cat "$headers"/*.h | grep -Eo '\b(uniffi|ffi)_tonalkit[A-Za-z0-9_]*\(' | tr -d '(' | sort -u >"$tmp/declared"
 # Defined, global text symbols (`T`), minus Apple's leading underscore. `nm` writes to a file
 # instead of feeding the awk pipeline, and its exit status is checked: without that capture, a
 # failing `nm` (missing, or an unreadable archive) made the script exit silently, with no message

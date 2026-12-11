@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-import tonekit_py
+import tonalkit_py
 
 from tonekit_harness.fit.observe import SHAPE, Observation
 from tonekit_harness.fit.packfile import fitted_pack, render, seed_expectations
@@ -114,15 +114,15 @@ def test_the_fitted_pack_replaces_the_full_tone_place_rules_and_the_spreads():
     assert [r["label"] for r in tw["realize"]] == ["t3-low"] and tw["tolerance"] == {"contour": 0.8}
 
 
-def test_the_rendered_pack_reads_back_and_tonekit_loads_it():
+def test_the_rendered_pack_reads_back_and_tonalkit_loads_it():
     templates = [Template(t, f, (3.0, 3.5, 4.0, 4.5, 5.0), 10) for t in "1234" for f in (False, True)]
     pack = fitted_pack(SEED, templates, Spread(0.6, 0.5, 0.45, 80))
     text = render(pack, "fitted by a test\n\nsecond line")
     assert text.startswith("# fitted by a test\n#\n# second line\n")
     assert tomllib.loads(text) == pack
-    # tonekit validates every context of the pack when it loads it.
+    # tonalkit validates every context of the pack when it loads it.
     grading = '{"accent": "cmn-standard", "style": null, "style_weight": 0.0}'
-    tonekit_py.lattice(tonekit_py.analyze([0.0] * 1600, 16000), text, None, grading)
+    tonalkit_py.lattice(tonalkit_py.analyze([0.0] * 1600, 16000), text, None, grading)
 
 
 def test_the_seed_expectations_are_the_base_accents_rules_or_the_citation():
@@ -159,4 +159,4 @@ def test_as_a_component_a_template_joins_the_seeds_realisation_and_the_tolerance
     assert [m["weight"] for m in rules["t3-medial"]["mixture"]] == [0.45, 0.15, 0.4]
     assert pack["tolerance"] == tomllib.loads(SEED)["tolerance"]
     grading = '{"accent": "cmn-standard", "style": null, "style_weight": 0.0}'
-    tonekit_py.lattice(tonekit_py.analyze([0.0] * 1600, 16000), render(pack, "test"), None, grading)
+    tonalkit_py.lattice(tonalkit_py.analyze([0.0] * 1600, 16000), render(pack, "test"), None, grading)

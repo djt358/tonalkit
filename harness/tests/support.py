@@ -2,7 +2,7 @@
 
 The voice is a sum of eight harmonics whose f0 follows the tone's Chao knots (equally spaced in
 time, linear in Chao value) between a 100 Hz floor and a 200 Hz ceiling. Chao value c maps to
-100 * 2**((c - 1) / 4) Hz, exactly tonekit's `1 + 4 * (st - floor_st) / (ceil_st - floor_st)`.
+100 * 2**((c - 1) / 4) Hz, exactly tonalkit's `1 + 4 * (st - floor_st) / (ceil_st - floor_st)`.
 By default syllables are 250 ms (the neutral tone half that) with 150 ms gaps, and 300 ms of
 near-silence (a fixed low noise floor) on each side, so the segmenter finds one nucleus per
 syllable. Everything is deterministic.

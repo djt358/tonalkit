@@ -28,7 +28,7 @@ from .family import SynthError
 from .manifest import Clip, ManifestError
 from .source import Source
 
-PEAK = 0.99  # tonekit flags a clip with more than 1% of samples at or above this
+PEAK = 0.99  # tonalkit flags a clip with more than 1% of samples at or above this
 
 
 def _resample_f0(st: np.ndarray, pos: np.ndarray) -> np.ndarray:
@@ -152,7 +152,7 @@ def add_source_args(p: argparse.ArgumentParser) -> None:
     p.add_argument(
         "--calib",
         help="calibration JSON (default: <pack stem>.calib.json beside the pack if it exists, "
-        "as the tonekit CLI does, else tonekit's compiled-in default)",
+        "as the tonalkit CLI does, else tonalkit's compiled-in default)",
     )
     p.add_argument("--accent", help="accent to grade against (default: the pack's base accent)")
     p.add_argument(

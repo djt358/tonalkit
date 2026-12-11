@@ -1,6 +1,6 @@
 # Contributing
 
-tonekit is early (P0), so expect the design to move. For anything larger than a small fix, open an
+tonalkit is early (P0), so expect the design to move. For anything larger than a small fix, open an
 issue first and say what you want to change and why.
 
 ## Setup
@@ -46,14 +46,14 @@ covers Linux; on a Mac, `scripts/ci-local.sh ios`, or follow the Mac checklist.
 - **Files.** Small files with one responsibility each. A crate or module that grows two concerns
   gets split along the seam.
 - **Tests first.** Add a failing test, then the fix. A behaviour worth changing is worth pinning.
-- **Core crates stay pure.** `tonekit-core`, `-f0`, `-segment`, `-shape`, `-pack`, `-decode`,
-  `-fuse` and `tonekit` use no threads, filesystem, clock or randomness. I/O belongs in the CLI,
+- **Core crates stay pure.** `tonalkit-core`, `-f0`, `-segment`, `-shape`, `-pack`, `-decode`,
+  `-fuse` and `tonalkit` use no threads, filesystem, clock or randomness. I/O belongs in the CLI,
   the bindings and the harness.
 - **Numbers crossing a boundary are finite.** JSON, Swift and Python never see NaN or infinity
   (R12).
 - **One set of numbers.** The CLI, Swift and Python must reproduce
   `fixtures/spoken-413.assessment.json` within 1e-4. If a change moves it, regenerate it with
-  `UPDATE_FIXTURES=1 cargo test -p tonekit-cli` and say why in the pull request.
+  `UPDATE_FIXTURES=1 cargo test -p tonalkit-cli` and say why in the pull request.
 
 ## Design decisions
 
@@ -86,6 +86,6 @@ Grading is always relative to targets and accents the caller supplies.
 
 ## Licence
 
-tonekit is dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
+tonalkit is dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
 Unless you explicitly state otherwise, any contribution you intentionally submit for inclusion is
 dual-licensed the same way, without any additional terms or conditions.

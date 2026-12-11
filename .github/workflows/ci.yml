@@ -30,7 +30,7 @@ jobs:
   # The bundles it exports are checked with the contract's own reader (check_bundle.py uses
   # `read_bundle` from the harness env once harness/src/tonekit_harness/contracts exists, and its
   # built-in checks before that). The harness env is installed without its native builds
-  # (tonekit-py needs Rust, pyworld a C++ compiler): reading the contract needs pydantic only.
+  # (tonalkit-py needs Rust, pyworld a C++ compiler): reading the contract needs pydantic only.
   kit:
     # Pinned: ubuntu-latest moved to 26.04, which Playwright's Chromium install doesn't support yet
     # ("Playwright does not support chromium on ubuntu26.04-x64"). Unpin when it does.
@@ -44,7 +44,7 @@ jobs:
         with:
           python-version: "3.12"
       - uses: astral-sh/setup-uv@v9.0.0
-      - run: uv sync --project harness --locked --no-install-project --no-install-package tonekit-py --no-install-package pyworld
+      - run: uv sync --project harness --locked --no-install-project --no-install-package tonalkit-py --no-install-package pyworld
       # The kit's test requirements go into that env, which then leads the PATH.
       - run: uv pip install --python harness/.venv -r kit/tests/requirements.txt
       - run: echo "$PWD/harness/.venv/bin" >> "$GITHUB_PATH"
@@ -98,7 +98,7 @@ jobs:
 
   # The default builds stay free of UniFFI, and the Swift bindings generate with the expected API.
   # (`cargo test --workspace` compiles with the `ffi` feature on, because the workspace includes
-  # tonekit-ffi; this job builds the crates alone, as their other consumers do.)
+  # tonalkit-ffi; this job builds the crates alone, as their other consumers do.)
   ffi:
     runs-on: ubuntu-latest
     steps:
@@ -106,13 +106,13 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Default builds have no UniFFI
         run: |
-          cargo check -p tonekit-core -p tonekit -p tonekit-cli --locked
-          test "$(cargo tree -p tonekit-cli -e normal,build --locked | grep -c uniffi)" = 0
+          cargo check -p tonalkit-core -p tonalkit -p tonalkit-cli --locked
+          test "$(cargo tree -p tonalkit-cli -e normal,build --locked | grep -c uniffi)" = 0
       - name: Swift bindings generate and have the expected API
         run: scripts/check-swift-bindings.sh
 
   # Task 12: the iOS build, proven on the Simulator (spec 4.3). Builds the XCFramework, then runs
-  # the Swift tests in swift/TonekitSmoke against it.
+  # the Swift tests in swift/TonalkitSmoke against it.
   harness:
     runs-on: ubuntu-latest
     defaults:
@@ -120,7 +120,7 @@ jobs:
         working-directory: harness
     steps:
       - uses: actions/checkout@v4
-      # `uv sync` builds tonekit-py (a path dependency) with maturin, which needs cargo.
+      # `uv sync` builds tonalkit-py (a path dependency) with maturin, which needs cargo.
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - uses: astral-sh/setup-uv@v9.0.0
@@ -128,7 +128,7 @@ jobs:
       - run: uv run pytest
       - run: uv run tkh provenance --register ../data-register.csv --packs-root ../packs
 
-  # Task 13: the Python module (crates/tonekit-py). The harness depends on it, so `uv sync` builds
+  # Task 13: the Python module (crates/tonalkit-py). The harness depends on it, so `uv sync` builds
   # it with maturin (against the locked Cargo.lock), and its tests then check that Python gives the
   # CLI's numbers on the shared fixture (fixtures/spoken-413.*).
   python-bindings:
@@ -141,4 +141,4 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: astral-sh/setup-uv@v9.0.0
       - run: uv sync --locked
-      - run: uv run pytest ../crates/tonekit-py/tests
+      - run: uv run pytest ../crates/tonalkit-py/tests

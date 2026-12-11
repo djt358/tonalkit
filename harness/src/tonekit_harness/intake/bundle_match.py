@@ -1,5 +1,5 @@
 """Whether a file or folder is a bundle of one session: its name carries the code as a word (the
-kit names zips `tonekit-<deck>-<CODE>.zip`; a second download may add " 2" or "(1)"), or its
+kit names zips `tonalkit-<deck>-<CODE>.zip`; a second download may add " 2" or "(1)"), or its
 session.json says so (a renamed copy)."""
 
 from __future__ import annotations

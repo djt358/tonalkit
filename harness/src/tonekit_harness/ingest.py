@@ -1,4 +1,4 @@
-"""Convert recordings to the 16 kHz mono float32 WAV the tonekit pipeline expects."""
+"""Convert recordings to the 16 kHz mono float32 WAV the tonalkit pipeline expects."""
 
 from __future__ import annotations
 

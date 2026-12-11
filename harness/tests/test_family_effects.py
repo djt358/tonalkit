@@ -86,7 +86,7 @@ def test_neutral_full_gives_a_neutral_syllable_a_full_tone(src_neutral):
 
 
 def test_the_join_is_blended_over_two_frames_each_side_of_the_syllable(src):
-    """The source's syllable 2 has voiced frames (WORLD's, not tonekit's) just before its core;
+    """The source's syllable 2 has voiced frames (WORLD's, not tonalkit's) just before its core;
     they move 2/3 and then 1/3 of the way toward the new contour's onset; the frame after is
     untouched."""
     start, _ = src.voice.extents[2]

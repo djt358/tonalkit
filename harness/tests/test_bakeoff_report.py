@@ -31,7 +31,7 @@ PASSING = gate_scores([0.9, 0.8, 0.85], [0.1, 0.2, 0.15])  # every pair separate
 FAILING = gate_scores([0.5, 0.5, 0.5], [0.5, 0.5, 0.5])  # nothing separates them
 
 
-REPAIRED = "swift-f0 (after tonekit's octave repair)"
+REPAIRED = "swift-f0 (after tonalkit's octave repair)"
 
 
 def measured(pyin: Counts, swift: Counts, repaired: Counts) -> dict[str, Counts]:

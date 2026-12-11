@@ -42,7 +42,7 @@ def gate_results(scores):
 
 SYLLABLES = [
     Syllable("4", "4", 0.91, 0.3, "Full", []),
-    # tonekit's order (by z-score), which is neither by amount nor alphabetical
+    # tonalkit's order (by z-score), which is neither by amount nor alphabetical
     Syllable("1", "2", 0.22, 1.7, "Partial", [("WiderRange", 0.4), ("TurnLater", 45.0)]),
     Syllable("3", None, 0.0, None, "NotMeasured", []),
 ]
@@ -181,7 +181,7 @@ def test_failures_show_clip_id_scores_per_syllable_p_and_deltas(tmp_path):
     assert "LowSnr" in section
     assert "0.050" in section  # overall
     # Per-syllable table: p_correct, distance, measured kind and the deltas, in the order
-    # tonekit returned them (not re-sorted by amount, which would put 45 ms before 0.40 Chao).
+    # tonalkit returned them (not re-sorted by amount, which would put 45 ms before 0.40 Chao).
     assert "0.910" in section and "0.220" in section
     assert "WiderRange 0.40, TurnLater 45 ms" in section
     assert "NotMeasured" in section

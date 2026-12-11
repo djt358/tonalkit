@@ -1,0 +1,25 @@
+[package]
+name = "tonalkit-cli"
+version = "0.1.0"
+description = "The `tonalkit` command line: grade a WAV file's lexical tones, or print its open tone lattice, for quick local checks."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "tonalkit"
+path = "src/main.rs"
+# The facade library is also called `tonalkit`; without this, `cargo doc --workspace` writes both
+# to target/doc/tonalkit and warns about the collision.
+doc = false
+
+[dependencies]
+tonalkit = { path = "../tonalkit" }
+clap = { version = "4", features = ["derive"] }
+hound = "3"
+serde_json = { workspace = true }
+
+[dev-dependencies]
+tonalkit-testkit = { path = "../tonalkit-testkit" }
+tempfile = "3"

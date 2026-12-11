@@ -2,7 +2,7 @@
 asks to be said (not against the clip's current label: the page is about whether the label is
 right).
 
-Per syllable: the tone tonekit heard (its most likely tone, when that reaches the pack's
+Per syllable: the tone tonalkit heard (its most likely tone, when that reaches the pack's
 `heard_threshold`; otherwise none: the scorer is unsure) and p_correct, the probability it gives
 the intended tone. The *doubt* about a syllable's label is how likely the scorer thinks the card's
 tone was not said: 1 − p_correct where the card asks for the intended tone, p_correct where it
