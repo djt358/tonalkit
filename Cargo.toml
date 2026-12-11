@@ -31,6 +31,12 @@ pyin = { path = "third_party/pyin" }
 # avoids it on any toolchain; the libraries are only a little bigger.
 strip = "none"
 
+# The WebAssembly module (scripts/build-wasm.sh): release, linked as one unit for size and speed.
+[profile.wasm]
+inherits = "release"
+lto = true
+codegen-units = 1
+
 [profile.dev.package."*"]
 opt-level = 3
 
