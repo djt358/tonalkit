@@ -64,16 +64,18 @@ Related limits (spec §11.3–11.4):
 | `crates/tonalkit-pack` | Language packs: TOML schema, loading, validation, context-dependent expected shapes |
 | `crates/tonalkit-decode` | Closed-set candidate decoding and the open per-syllable tone lattice |
 | `crates/tonalkit-fuse` | Evidence fusion into calibrated probabilities, and the utterance assessment |
-| `crates/tonalkit` | The facade: `analyze` once, then `decode`, `lattice` or `assess` |
+| `crates/tonalkit` | The facade: `analyze` once, then `decode`, `lattice`, `assess` or `explain` |
 | `crates/tonalkit-cli` | The `tonalkit` command line, for quick local checks on WAV files |
 | `crates/tonalkit-ffi` | UniFFI bindings: the Swift API, built for iOS |
 | `crates/tonalkit-py` | PyO3 bindings: the same library for Python, JSON in and JSON out |
+| `crates/tonalkit-wasm` | wasm-bindgen bindings: the same library for the browser and Node, JSON in and JSON out |
 | `crates/tonalkit-testkit` | Dev-only deterministic synthetic voiced audio with exact f0 ground truth |
 | `packs/` | Language packs as data: the pack TOML, its calibration JSON and a `PROVENANCE.toml` per pack |
 | `harness/` | The Python evaluation harness (`tkh`): corpus manifest, gate metrics, synthetic tests, f0 bakeoff |
-| `scripts/` | Build and check scripts for the iOS XCFramework and the generated Swift bindings |
+| `scripts/` | Build and check scripts for the iOS XCFramework, the generated Swift bindings and the WebAssembly module |
 | `swift/` | The SwiftPM package that wraps the XCFramework, with the Swift tests |
-| `fixtures/` | A shared spoken example and the assessment every front end must reproduce |
+| `fixtures/` | A shared spoken example, and the assessment and explanation every front end must reproduce |
+| `third_party/pyin` | pyin 1.2.0, vendored with its C FFI left out on wasm32 ([R127](docs/decisions.md)) |
 | `docs/` | Design spec, plan, prior-art research, [decisions](docs/decisions.md) and iOS verification |
 
 ## Build and test
@@ -125,6 +127,26 @@ assessed = tonalkit_py.assess(analysis, pack_toml, calib_json, request_json)   #
 `analyze`, `decode`, `lattice` and `assess` are documented in `crates/tonalkit-py/tonalkit_py.pyi`.
 The harness depends on the module, so `uv sync` in `harness/` builds it (it needs a Rust
 toolchain).
+
+## WebAssembly
+
+`crates/tonalkit-wasm` builds the engine for the browser (it runs on the device; audio never leaves
+it). `scripts/build-wasm.sh OUT_DIR [--target web|nodejs]` needs `rustup target add
+wasm32-unknown-unknown` and the wasm-bindgen-cli version `Cargo.lock` pins (`--check` says which),
+and runs `wasm-opt -Oz` when binaryen is installed. The module is `tonalkit_wasm.js` plus
+`tonalkit_wasm_bg.wasm`, and mirrors the Python functions, with failures thrown as an `Error`:
+
+```js
+import init, { analyze, explain } from "./tonalkit_wasm.js";
+await init();
+const analysis = analyze(pcm, 16000);                                    // Float32Array, 16 kHz mono
+const shown = explain(analysis, packToml, calibJson, requestJson);       // "tonalkit.explain.v1"
+```
+
+`explain` takes `assess`'s request and returns what a readout draws: the pitch track in Chao, and
+per syllable its span, the contour it was judged on, the target contour in context, and `assess`'s
+grades ([R128](docs/decisions.md)). `scripts/ci-local.sh wasm` checks that Node reproduces
+`fixtures/spoken-413.assessment.json` and `fixtures/spoken-413.explain.json`.
 
 ## Evaluation harness
 
