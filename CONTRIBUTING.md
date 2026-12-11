@@ -9,6 +9,12 @@ issue first and say what you want to change and why.
 - For the harness and the Python bindings: Python 3.11+ and [uv](https://docs.astral.sh/uv/).
   `uv sync` in `harness/` builds the Rust extension, so it needs the Rust toolchain. pyworld builds
   from source on Linux and macOS, which needs a C++ compiler.
+- For the WebAssembly module: `rustup target add wasm32-unknown-unknown`, the wasm-bindgen-cli
+  version `Cargo.lock` pins (`scripts/build-wasm.sh --check` names it) and Node 22+. Optionally
+  binaryen's `wasm-opt` (`scripts/install-binaryen.sh DIR` installs the version CI pins).
+- For the site (`site/`): bun, and a Python with `site/e2e/requirements.txt` and Playwright's
+  Chromium for the e2e (`SITE_PYTHON` points `scripts/ci-local.sh site` at it). See
+  [`site/README.md`](site/README.md).
 - For iOS: a Mac with Xcode 15+ and an iOS 17+ Simulator. The steps are in
   [`docs/ios-verification.md`](docs/ios-verification.md).
 
@@ -51,9 +57,10 @@ covers Linux; on a Mac, `scripts/ci-local.sh ios`, or follow the Mac checklist.
   the bindings and the harness.
 - **Numbers crossing a boundary are finite.** JSON, Swift and Python never see NaN or infinity
   (R12).
-- **One set of numbers.** The CLI, Swift and Python must reproduce
-  `fixtures/spoken-413.assessment.json` within 1e-4. If a change moves it, regenerate it with
-  `UPDATE_FIXTURES=1 cargo test -p tonalkit-cli` and say why in the pull request.
+- **One set of numbers.** The CLI, Swift, Python and WebAssembly must reproduce
+  `fixtures/spoken-413.assessment.json` within 1e-4, and WebAssembly also
+  `fixtures/spoken-413.explain.json`. If a change moves them, regenerate them with
+  `UPDATE_FIXTURES=1 cargo test -p tonalkit-cli -p tonalkit` and say why in the pull request.
 
 ## Design decisions
 

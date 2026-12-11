@@ -1,5 +1,7 @@
 [workspace]
 members = ["crates/*"]
+# pyin is vendored for wasm32 (R127) and patched in below; it is not a workspace crate.
+exclude = ["third_party"]
 resolver = "2"
 
 [workspace.package]
@@ -16,6 +18,11 @@ approx = "0.5"
 proptest = "1"
 insta = { version = "1", features = ["json"] }
 
+# pyin 1.2.0 with its C FFI left out on wasm32, which has no libc (R127). Native builds compile
+# the same code as the crates.io release.
+[patch.crates-io]
+pyin = { path = "third_party/pyin" }
+
 # Dependencies are compiled once and reused across test runs; optimise them even in dev builds.
 [profile.release]
 # rustc below 1.98 strips release builds' debuginfo (Cargo's default `strip = "debuginfo"`) with an
@@ -23,6 +30,12 @@ insta = { version = "1", features = ["json"] }
 # refuses such a library ("mis-aligned LINKEDIT string pool", rust-lang/rust#158410). Not stripping
 # avoids it on any toolchain; the libraries are only a little bigger.
 strip = "none"
+
+# The WebAssembly module (scripts/build-wasm.sh): release, linked as one unit for size and speed.
+[profile.wasm]
+inherits = "release"
+lto = true
+codegen-units = 1
 
 [profile.dev.package."*"]
 opt-level = 3

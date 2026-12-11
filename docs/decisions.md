@@ -1,6 +1,6 @@
 # Decisions
 
-The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R126`. Code comments
+The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R128`. Code comments
 and tests cite them as "ruling R27" or just `R27`; this is where they are written down. Each entry
 says what was decided, why, and what it costs if it turns out wrong. The spec
 ([`docs/superpowers/specs/`](superpowers/specs/2026-09-28-tone-assessment-design.md)) says what
@@ -57,6 +57,21 @@ toolchain (the `msrv` job). **Why.** Several dependencies (proptest, indexmap, c
 is never linked into the iOS library, and the LLVM exception only relaxes Apache-2.0. The
 exception is scoped to the crate, like the UniFFI ones, rather than allowing the expression
 globally. **Cost if wrong.** None that matters.
+
+### R127: pyin is vendored for WebAssembly
+
+**Decision.** pyin 1.2.0 is vendored in `third_party/pyin` (the crates.io release, its MIT
+licence kept) and replaces the registry crate through `[patch.crates-io]`. The one change gates
+its C FFI (`pyin()`, which allocates with `libc::malloc`, and its imports) behind
+`#[cfg(not(target_arch = "wasm32"))]`; nothing else differs, so native builds compile the same
+code as before. The directory is excluded from the workspace, so it is not formatted, linted or
+tested as ours. We plan to send the gate upstream (Sytronik/pyin-rs) and drop the fork when a
+release carries it. **Why.** `wasm32-unknown-unknown` has no libc allocator, so the release does
+not build for the browser, and the tonalkit.tech demo must run the real engine there. A spike
+reproduced the shared fixture in Node with zero diffs once the FFI was gated. **Cost if wrong.**
+A fork to keep in step: a pyin upgrade means re-vendoring and re-applying a six-line patch, and
+security advisories against pyin need checking by hand, since cargo-deny no longer sees it as a
+registry crate.
 
 ## Signal, shape and scoring
 
@@ -713,6 +728,24 @@ P0 measures a 3-second utterance in the Swift latency test. **Why.** pYIN's dens
 four times over the latency budget on a server core and its memory is unbounded (about 500 MB at 120
 seconds), which can kill an iOS app; P0's latency is informational. **Cost if wrong.** The Mac run
 shows latency well over budget, which is expected until P1.
+
+### R128: `explain` gives a readout everything it draws
+
+**Decision.** The facade's `explain(analysis, pack, request)` returns an `Explanation`
+(`"tonalkit.explain.v1"`): the pitch track in Chao on the analysis's register (null where
+unvoiced), and per syllable its span, the contour it was judged on, the weight-averaged expected
+contour in context, and `assess`'s `p_correct`, `heard`, `deltas`, status, `overall` and
+`intended_rank`. It calls `assess` first, so its errors are `assess`'s, then
+`tonalkit_decode::syllable_evidence`, which decodes the intended candidate alone and reports
+each syllable's span, the shape of the evidence its path anchored on, its context and its
+expectation. Decoding the intended alone gives the same path as decoding it among distractors:
+each candidate's path is its own, and the shared caches only memoise. `duration_ms` is the frame
+count times 10 ms, which every span lies inside. **Why.** A front end (the tonalkit.tech demo)
+needs to draw measured against expected without reimplementing decoding, context resolution or
+the Chao mapping, and every number it shows must be the one `assess` gave. **Cost if wrong.** A
+second decode of one candidate per call (a few milliseconds, small next to pYIN). If the decoder
+ever lets candidates influence each other's paths, the spans could disagree with `assess`'s
+grades; the explain tests compare them on the shared fixture.
 
 ## Volunteer recordings and the engine (S0.5)
 
