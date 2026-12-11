@@ -34,3 +34,19 @@ export function topDeltas(deltas: readonly Delta[]): Delta[] {
 export function topAdvice(deltas: readonly Delta[]): string[] {
   return topDeltas(deltas).map(adviceFor);
 }
+
+const ICONS: Record<DeltaKind, string> = {
+  StartHigher: "↑",
+  EndHigher: "↑",
+  StartLower: "↓",
+  EndLower: "↓",
+  TurnEarlier: "←",
+  TurnLater: "→",
+  WiderRange: "↕",
+  NarrowerRange: "→←",
+};
+
+/** A small direction mark beside the advice (decorative: the text says it). */
+export function adviceIcon(kind: DeltaKind): string {
+  return ICONS[kind];
+}

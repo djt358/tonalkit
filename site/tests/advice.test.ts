@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { DELTA_KINDS, type DeltaKind } from "../src/engine/types";
-import { adviceFor, topAdvice, topDeltas } from "../src/readout/advice";
+import { adviceFor, adviceIcon, topAdvice, topDeltas } from "../src/readout/advice";
 
 const EXPECTED: Record<DeltaKind, string> = {
   StartHigher: "Start higher",
@@ -86,5 +86,21 @@ describe("topDeltas", () => {
       { kind: "StartHigher", amount: 1.2 },
       { kind: "TurnLater", amount: 0.5 },
     ]);
+  });
+});
+
+describe("adviceIcon", () => {
+  test("points the way the advice says, for every kind", () => {
+    const want: Record<DeltaKind, string> = {
+      StartHigher: "↑",
+      EndHigher: "↑",
+      StartLower: "↓",
+      EndLower: "↓",
+      TurnEarlier: "←",
+      TurnLater: "→",
+      WiderRange: "↕",
+      NarrowerRange: "→←",
+    };
+    for (const kind of DELTA_KINDS) expect(adviceIcon(kind)).toBe(want[kind]);
   });
 });

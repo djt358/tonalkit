@@ -32,7 +32,10 @@ describe("describeSyllable", () => {
       target: "Tone 4, falling",
       heard: "Heard tone 4",
       match: { p: explanation.syllables[0]!.p_correct!, label: "Close match" },
-      advice: ["Start higher", "Use more of your range"],
+      advice: [
+        { text: "Start higher", icon: "↑" },
+        { text: "Use more of your range", icon: "↕" },
+      ],
       measured: true,
     });
   });
