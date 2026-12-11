@@ -39,9 +39,14 @@ mod util;
 mod viterbi;
 mod windows;
 
+// tonalkit (R127): the C FFI below allocates with libc, which wasm32-unknown-unknown does not
+// have, so it is left out there. Nothing else in this crate differs from pyin 1.2.0.
+#[cfg(not(target_arch = "wasm32"))]
 use std::mem;
+#[cfg(not(target_arch = "wasm32"))]
 use std::slice;
 
+#[cfg(not(target_arch = "wasm32"))]
 use libc::{self, c_double, c_uint, c_void};
 
 pub use pad::{Framing, PadMode};
@@ -63,6 +68,7 @@ pub use pyin::PYINExecutor;
 ///
 /// The caller must call free on f0, voiced_flag, voiced_prob to
 /// prevent a memory leak.
+#[cfg(not(target_arch = "wasm32"))]
 #[no_mangle]
 pub unsafe extern "C" fn pyin(
     // outputs

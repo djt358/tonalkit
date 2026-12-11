@@ -794,8 +794,6 @@ dependencies = [
 [[package]]
 name = "pyin"
 version = "1.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "17b211ba2207b64a535af6fb35ee5c469a636c366ae6ed2f8968116e1f0e5102"
 dependencies = [
  "approx",
  "getset",

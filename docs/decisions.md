@@ -58,6 +58,21 @@ is never linked into the iOS library, and the LLVM exception only relaxes Apache
 exception is scoped to the crate, like the UniFFI ones, rather than allowing the expression
 globally. **Cost if wrong.** None that matters.
 
+### R127: pyin is vendored for WebAssembly
+
+**Decision.** pyin 1.2.0 is vendored in `third_party/pyin` (the crates.io release, its MIT
+licence kept) and replaces the registry crate through `[patch.crates-io]`. The one change gates
+its C FFI (`pyin()`, which allocates with `libc::malloc`, and its imports) behind
+`#[cfg(not(target_arch = "wasm32"))]`; nothing else differs, so native builds compile the same
+code as before. The directory is excluded from the workspace, so it is not formatted, linted or
+tested as ours. We plan to send the gate upstream (Sytronik/pyin-rs) and drop the fork when a
+release carries it. **Why.** `wasm32-unknown-unknown` has no libc allocator, so the release does
+not build for the browser, and the tonalkit.tech demo must run the real engine there. A spike
+reproduced the shared fixture in Node with zero diffs once the FFI was gated. **Cost if wrong.**
+A fork to keep in step: a pyin upgrade means re-vendoring and re-applying a six-line patch, and
+security advisories against pyin need checking by hand, since cargo-deny no longer sees it as a
+registry crate.
+
 ## Signal, shape and scoring
 
 ### R3: What "energy" measures
