@@ -1,0 +1,9 @@
+# Written by scripts/absurd-sync.sh --update. Do not edit; see djt358/absurd-tools.
+version v0.1.0
+commit 75f1855bf1e825474868d4e3d96e31dbe5c31dbf
+file scripts/absurd-sync.sh f3f4a9247209b088fcc0ce01fb96d9cb9d6e7c2d580dfca94793886aa5c26366
+file scripts/ci-local.sh c263f0fecdaaa98ee3e64532b028f8f923fc74520b9b6e197a86f512f96dcca1
+file scripts/ci/ci-self.sh 40670b2b9cf1141d225c3d0236bc740a89a53c3731d9f2703662505d67820496
+file scripts/ci/tests/ci-local-test.sh d3883892f752b695087b22abf9c002be9c9f8eef799b081e3254015363384e12
+block agent-rules AGENTS.md 31e5d057a68cffe4ac5d31ec738af9aa1e44bc259eb8ccc1e4c558058fee8fb8
+block local-ci CONTRIBUTING.md 60f5b3312219ef3f11d937137fe76192cd0f6bc4996f9064241ba912b1edb391

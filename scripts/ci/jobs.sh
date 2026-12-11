@@ -31,6 +31,7 @@ ci_jobs_for_path() {
   local p="$1"
   case "$p" in
     scripts/ci-local.sh | scripts/ci/jobs.sh | scripts/ci/ci-self.sh | scripts/ci/lib.sh | scripts/ci/tests/*) echo ci-self ;;
+    .absurd-tools.lock | scripts/absurd-sync.sh | AGENTS.md | CLAUDE.md | CONTRIBUTING.md) echo ci-self ;; # absurd-sync --check
     scripts/ci/*.sh) basename "$p" .sh ;;
   esac
   # Any new file could be a recording.
