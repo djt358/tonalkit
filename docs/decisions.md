@@ -714,6 +714,24 @@ four times over the latency budget on a server core and its memory is unbounded 
 seconds), which can kill an iOS app; P0's latency is informational. **Cost if wrong.** The Mac run
 shows latency well over budget, which is expected until P1.
 
+### R128: `explain` gives a readout everything it draws
+
+**Decision.** The facade's `explain(analysis, pack, request)` returns an `Explanation`
+(`"tonalkit.explain.v1"`): the pitch track in Chao on the analysis's register (null where
+unvoiced), and per syllable its span, the contour it was judged on, the weight-averaged expected
+contour in context, and `assess`'s `p_correct`, `heard`, `deltas`, status, `overall` and
+`intended_rank`. It calls `assess` first, so its errors are `assess`'s, then
+`tonalkit_decode::syllable_evidence`, which decodes the intended candidate alone and reports
+each syllable's span, the shape of the evidence its path anchored on, its context and its
+expectation. Decoding the intended alone gives the same path as decoding it among distractors:
+each candidate's path is its own, and the shared caches only memoise. `duration_ms` is the frame
+count times 10 ms, which every span lies inside. **Why.** A front end (the tonalkit.tech demo)
+needs to draw measured against expected without reimplementing decoding, context resolution or
+the Chao mapping, and every number it shows must be the one `assess` gave. **Cost if wrong.** A
+second decode of one candidate per call (a few milliseconds, small next to pYIN). If the decoder
+ever lets candidates influence each other's paths, the spans could disagree with `assess`'s
+grades; the explain tests compare them on the shared fixture.
+
 ## Volunteer recordings and the engine (S0.5)
 
 ### R63: Each card's sandhi is checked on its own surface tones

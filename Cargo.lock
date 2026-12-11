@@ -1361,6 +1361,7 @@ name = "tonalkit"
 version = "0.1.0"
 dependencies = [
  "approx",
+ "hound",
  "insta",
  "serde",
  "serde_json",
