@@ -32,7 +32,9 @@ jobs:
   # built-in checks before that). The harness env is installed without its native builds
   # (tonekit-py needs Rust, pyworld a C++ compiler): reading the contract needs pydantic only.
   kit:
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest moved to 26.04, which Playwright's Chromium install doesn't support yet
+    # ("Playwright does not support chromium on ubuntu26.04-x64"). Unpin when it does.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

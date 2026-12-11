@@ -9,11 +9,16 @@ version = 2
 # zip 0.5 (RUSTSEC-2026-0367, -0368, -0369: unsafe permission bits and symlinks when *extracting* an
 # archive) arrives only through pyin's default ndarray-npy "compressed_npz" feature. tonekit never reads
 # .npz files or extracts archives with it; upgrading needs a pyin that moves off ndarray-npy 0.8.
+# RUSTSEC-2026-0429 (ZipArchive::extract on a symlink entry) and -0548 (ZipStreamReader local-header
+# names) are the same shape: extraction paths that ndarray-npy 0.8.1 never calls (it reads entries
+# by name), and tonekit never calls zip at all. pyin 1.2.0 is still the latest release.
 ignore = [
     { id = "RUSTSEC-2024-0436", reason = "paste is unmaintained (not vulnerable); transitive proc-macro via pyin -> statrs -> nalgebra -> simba; revisit when pyin's dependencies move" },
     { id = "RUSTSEC-2026-0367", reason = "zip 0.5 via pyin -> ndarray-npy (compressed_npz); tonekit never extracts archives with it; revisit when pyin moves off ndarray-npy 0.8" },
     { id = "RUSTSEC-2026-0368", reason = "zip 0.5 via pyin -> ndarray-npy (compressed_npz); tonekit never extracts archives with it; revisit when pyin moves off ndarray-npy 0.8" },
     { id = "RUSTSEC-2026-0369", reason = "zip 0.5 via pyin -> ndarray-npy (compressed_npz); tonekit never extracts archives with it; revisit when pyin moves off ndarray-npy 0.8" },
+    { id = "RUSTSEC-2026-0429", reason = "zip 0.5 via pyin -> ndarray-npy (compressed_npz); ZipArchive::extract is never called; revisit when pyin moves off ndarray-npy 0.8" },
+    { id = "RUSTSEC-2026-0548", reason = "zip 0.5 via pyin -> ndarray-npy (compressed_npz); ZipStreamReader is never used; revisit when pyin moves off ndarray-npy 0.8" },
 ]
 
 [licenses]
