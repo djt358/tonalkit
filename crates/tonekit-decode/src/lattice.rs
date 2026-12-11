@@ -527,9 +527,10 @@ mod tests {
             }))
         };
         let forward = |p: usize| first[p] - z;
-        for c in 0..tones.len() {
+        assert_eq!(l.tbus[1].loglik.len(), tones.len());
+        for (c, &got) in l.tbus[1].loglik.iter().enumerate() {
             let want = mixed(&forward, c);
-            assert!((f64::from(l.tbus[1].loglik[c]) - want).abs() < 1e-4, "{c}");
+            assert!((f64::from(got) - want).abs() < 1e-4, "{c}");
         }
         let neutral = tones.iter().position(|t| t.0 == "5").unwrap();
         let full = |p: usize| f64::from(l.tbus[0].posterior[p]).ln();

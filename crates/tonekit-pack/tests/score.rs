@@ -221,9 +221,7 @@ fn t3_creak_gap_not_penalized() {
 fn too_short_uses_endpoints_only() {
     // Review Focus 5.
     let mut x = shape(vec![5., 1.]);
-    for k in 1..9 {
-        x.contour[k] = 5.0; // mangled middle
-    }
+    x.contour[1..9].fill(5.0); // mangled middle
     let j = cmn()
         .judge(
             &std_g(),
@@ -253,9 +251,7 @@ fn too_short_ignores_the_contour_interior_entirely() {
     // them changes nothing: not the llr, not the distance, not any loglik.
     let clean = shape(vec![5., 1.]);
     let mut mangled = clean.clone();
-    for k in 1..9 {
-        mangled.contour[k] = 5.0;
-    }
+    mangled.contour[1..9].fill(5.0);
     let c = ctx(None, false);
     let judge = |x: &ToneShape, issues: &[MeasureIssue]| {
         cmn().judge(&std_g(), x, &target("4"), &c, issues).unwrap()
