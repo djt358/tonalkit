@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import fixture from "../../fixtures/spoken-413.explain.json";
 import { ExplanationError, parseExplanation, validateExplanation } from "../src/engine/validate";
-import fixture from "../src/fixtures/explain-413.json";
 
 const good = () =>
   structuredClone(fixture) as unknown as Record<string, unknown> & {
@@ -8,18 +10,27 @@ const good = () =>
     syllables: Record<string, unknown>[];
   };
 
-describe("the fixture", () => {
+describe("the fixture (the engine's own, fixtures/spoken-413.explain.json)", () => {
   test("is a valid explanation of 3 syllables, tones 4 1 3, labels yi bei shui", () => {
     const e = validateExplanation(good());
     expect(e.syllables.map((s) => s.expected)).toEqual(["4", "1", "3"]);
     expect(e.syllables.map((s) => s.label)).toEqual(["yi", "bei", "shui"]);
-    expect(e.syllables.some((s) => s.deltas.some((d) => d.kind === "StartHigher"))).toBe(true);
+    expect(e.duration_ms).toBe(e.pitch.length * e.frame_ms);
+    expect(e.syllables[0]!.deltas.map((d) => d.kind)).toEqual(["WiderRange"]);
     for (const s of e.syllables) {
       for (const v of [...s.target, ...(s.measured ?? [])]) {
         expect(v).toBeGreaterThanOrEqual(1);
         expect(v).toBeLessThanOrEqual(5);
       }
     }
+  });
+
+  test("is the only copy: nothing under site/ carries a hand-written explanation", () => {
+    const glob = new Bun.Glob("{src,tests,public}/**/*.json");
+    const copies = [...glob.scanSync(join(import.meta.dir, ".."))].filter((f) =>
+      readFileSync(join(import.meta.dir, "..", f), "utf8").includes("tonalkit.explain.v1"),
+    );
+    expect(copies).toEqual([]);
   });
 
   test("parses from text", () => {

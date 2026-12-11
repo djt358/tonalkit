@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import fixture from "../../fixtures/spoken-413.explain.json";
 import type { FromWorker } from "../src/engine/protocol";
 import type { EngineModule } from "../src/engine/types";
 import { WorkerCore } from "../src/engine/worker-core";
-import fixture from "../src/fixtures/explain-413.json";
 
 function engine(over: Partial<EngineModule> = {}) {
   const calls: string[] = [];

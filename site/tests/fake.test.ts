@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import fixture from "../../fixtures/spoken-413.explain.json";
 import { CARDS, cardById } from "../src/demo/cards";
 import { fakeEngine } from "../src/engine/fake";
 import { buildRequest } from "../src/engine/request";
 import { validateExplanation } from "../src/engine/validate";
-import fixture from "../src/fixtures/explain-413.json";
 
 const pcm = new Float32Array(16000).map((_, i) => 0.2 * Math.sin(i / 10));
 const run = (cardId: string, scenario: Parameters<typeof fakeEngine>[0]) => {

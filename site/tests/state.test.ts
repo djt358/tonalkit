@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import fixture from "../../fixtures/spoken-413.explain.json";
 import { CAP_MS, type Phase, SILENCE_MS, SPEECH_DB, step } from "../src/demo/state";
 import type { Explanation } from "../src/engine/types";
-import fixture from "../src/fixtures/explain-413.json";
 
 const explanation = fixture as unknown as Explanation;
 const idle: Phase = { kind: "idle" };

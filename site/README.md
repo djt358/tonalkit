@@ -18,7 +18,7 @@ and `explain` against the card's tones and the bundled Mandarin pack, and return
 | `src/readout/` | Scales, advice text, chart annotations, the SVG readout and its animation, chip text |
 | `src/demo/` | Cards, copy, the state machine, the page controller |
 | `src/pages/` | `index.html`, `demo.html`, `style.css` |
-| `src/fixtures/explain-413.json` | A hand-written Explanation for 一杯水 (Task 2 replaces it with the engine's) |
+| `../fixtures/spoken-413.explain.json` | The engine's Explanation for 一杯水 (the repo fixture; the tests and the dev fake engine import it, no copy here) |
 | `public/` | `_headers` (CSP and policies), the favicon, `samples/` |
 | `tests/` | `bun test`: the pure modules, the worker client, the build |
 | `e2e/e2e.py` | Headless Chromium with the fixture as the microphone |

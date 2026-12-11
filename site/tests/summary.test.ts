@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import fixture from "../../fixtures/spoken-413.explain.json";
 import { cardById } from "../src/demo/cards";
 import { COPY } from "../src/demo/copy";
 import type { ExplainedSyllable, Explanation } from "../src/engine/types";
-import fixture from "../src/fixtures/explain-413.json";
 import { announce, describeSyllable, matchLabel } from "../src/readout/summary";
 
 const explanation = fixture as unknown as Explanation;
@@ -25,7 +25,15 @@ describe("matchLabel", () => {
 
 describe("describeSyllable", () => {
   test("a measured syllable: target, heard, match and advice", () => {
-    const d = describeSyllable(syl({}), card.syllables[0]!);
+    const d = describeSyllable(
+      syl({
+        deltas: [
+          { kind: "StartHigher", amount: 1.04 },
+          { kind: "WiderRange", amount: 0.62 },
+        ],
+      }),
+      card.syllables[0]!,
+    );
     expect(d).toEqual({
       text: "一",
       pinyin: "yì",
@@ -79,10 +87,10 @@ describe("describeSyllable", () => {
 });
 
 describe("announce", () => {
-  test("reads each syllable in order for the live region", () => {
+  test("reads each syllable in order for the live region (the engine's own explanation)", () => {
     const text = announce(explanation, card);
     expect(text).toBe(
-      "Result for 一杯水. yì: Tone 4, falling. Heard tone 4. Close match. Start higher. Use more of your range. " +
+      "Result for 一杯水. yì: Tone 4, falling. Heard tone 4. Close match. Use more of your range. " +
         "bēi: Tone 1, high and level. Heard tone 1. Close match. " +
         "shuǐ: Tone 3, low, dipping. Tone unclear.",
     );

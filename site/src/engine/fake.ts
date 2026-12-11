@@ -2,8 +2,8 @@
 // built. Built in only when TONALKIT_FAKE_ENGINE=1 (build.ts); the page then says so. It
 // listens to nothing: results are canned (the 一杯水 fixture) or drawn from the card's targets.
 
+import fixture from "../../../fixtures/spoken-413.explain.json";
 import { glyphShape } from "../demo/cards";
-import fixture from "../fixtures/explain-413.json";
 import { resampleContour } from "../readout/scale";
 import type { FakeScenario } from "./protocol";
 import type { Delta, EngineModule, ExplainedSyllable, Explanation, PitchFrame } from "./types";

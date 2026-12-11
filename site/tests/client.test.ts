@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import fixture from "../../fixtures/spoken-413.explain.json";
 import { cardById } from "../src/demo/cards";
 import { EngineClient, type WorkerLike } from "../src/engine/client";
 import type { FromWorker, ToWorker } from "../src/engine/protocol";
 import { buildRequest } from "../src/engine/request";
-import fixture from "../src/fixtures/explain-413.json";
 
 /** A stand-in Worker: records what the page posts and lets the test reply. */
 class FakeWorker implements WorkerLike {
