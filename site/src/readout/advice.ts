@@ -20,14 +20,17 @@ export function adviceFor(delta: Delta): string {
   return text;
 }
 
-/** At most two lines, largest amount first (stable on ties), each kind once. */
-export function topAdvice(deltas: readonly Delta[]): string[] {
+/** The deltas worth saying: at most two, largest amount first (stable on ties), each kind once. */
+export function topDeltas(deltas: readonly Delta[]): Delta[] {
   const ranked = deltas.map((d, i) => ({ d, i })).sort((a, b) => b.d.amount - a.d.amount || a.i - b.i);
-  const lines: string[] = [];
+  const out: Delta[] = [];
   for (const { d } of ranked) {
-    const text = adviceFor(d);
-    if (!lines.includes(text)) lines.push(text);
-    if (lines.length === MAX_ADVICE) break;
+    if (!out.some((o) => o.kind === d.kind)) out.push(d);
+    if (out.length === MAX_ADVICE) break;
   }
-  return lines;
+  return out;
+}
+
+export function topAdvice(deltas: readonly Delta[]): string[] {
+  return topDeltas(deltas).map(adviceFor);
 }

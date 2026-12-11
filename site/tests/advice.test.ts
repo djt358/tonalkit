@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { DELTA_KINDS, type DeltaKind } from "../src/engine/types";
-import { adviceFor, topAdvice } from "../src/readout/advice";
+import { adviceFor, topAdvice, topDeltas } from "../src/readout/advice";
 
 const EXPECTED: Record<DeltaKind, string> = {
   StartHigher: "Start higher",
@@ -71,5 +71,20 @@ describe("topAdvice", () => {
     ];
     topAdvice(deltas);
     expect(deltas[0]?.kind).toBe("EndLower");
+  });
+});
+
+describe("topDeltas", () => {
+  test("the deltas behind topAdvice, largest first, kinds unique, at most two", () => {
+    const deltas = [
+      { kind: "EndLower" as const, amount: 0.4 },
+      { kind: "StartHigher" as const, amount: 1.2 },
+      { kind: "StartHigher" as const, amount: 0.9 },
+      { kind: "TurnLater" as const, amount: 0.5 },
+    ];
+    expect(topDeltas(deltas)).toEqual([
+      { kind: "StartHigher", amount: 1.2 },
+      { kind: "TurnLater", amount: 0.5 },
+    ]);
   });
 });
