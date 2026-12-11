@@ -37,7 +37,7 @@ def test_the_environment_names_the_root_when_no_path_is_given(monkeypatch, tmp_p
     assert DataRoot(tmp_path / "flag").path == tmp_path / "flag"
 
 
-def test_the_default_root_is_tonekit_data_in_the_home_directory(monkeypatch, tmp_path):
+def test_the_default_root_is_tonalkit_data_in_the_home_directory(monkeypatch, tmp_path):
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.delenv("TONEKIT_DATA", raising=False)
     assert DataRoot().path == tmp_path / "tonekit-data"

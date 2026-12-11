@@ -1,5 +1,5 @@
 """Which calibration the harness grades with: `--calib`, else the `<pack stem>.calib.json` beside
-the pack (as the tonekit CLI does), else tonekit's compiled-in default; and that every report says
+the pack (as the tonalkit CLI does), else tonalkit's compiled-in default; and that every report says
 exactly what it used."""
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 
 import pytest
-import tonekit_py
+import tonalkit_py
 from support import gate_corpus, write_manifest
 from synth_support import quiet_clip
 
@@ -24,7 +24,7 @@ def sha(text: str) -> str:
 
 @pytest.fixture
 def pack_dir(tmp_path) -> Path:
-    """A copy of the cmn pack whose calibration differs from tonekit's compiled-in default, so
+    """A copy of the cmn pack whose calibration differs from tonalkit's compiled-in default, so
     that a command that does not read it is visibly grading with something else."""
     d = tmp_path / "packs"
     d.mkdir()
@@ -118,15 +118,15 @@ def test_the_hash_is_of_the_bytes_on_disk_not_of_the_decoded_text(tmp_path):
 
 @pytest.fixture
 def seen(monkeypatch) -> list[str | None]:
-    """The calibration JSON of every `tonekit_py.assess` call."""
+    """The calibration JSON of every `tonalkit_py.assess` call."""
     calls: list[str | None] = []
-    real = tonekit_py.assess
+    real = tonalkit_py.assess
 
     def spy(analysis_json, pack, calib, request_json):
         calls.append(calib)
         return real(analysis_json, pack, calib, request_json)
 
-    monkeypatch.setattr(evaluate.tonekit_py, "assess", spy)
+    monkeypatch.setattr(evaluate.tonalkit_py, "assess", spy)
     return calls
 
 
@@ -156,8 +156,8 @@ def test_tkh_eval_reports_the_pack_the_calibration_and_the_build_it_used(pack_di
     calib_text = (pack_dir / "cmn.calib.json").read_text(encoding="utf-8")
     assert f"sha256 {sha(pack_text)}" in text
     assert f"(beside the pack; sha256 {sha(calib_text)})" in text
-    assert f"- tonekit-py: {evaluate.tonekit_py_fingerprint()}" in text
-    assert "+" in evaluate.tonekit_py_fingerprint()  # the version and a hash of the extension
+    assert f"- tonalkit-py: {evaluate.tonalkit_py_fingerprint()}" in text
+    assert "+" in evaluate.tonalkit_py_fingerprint()  # the version and a hash of the extension
 
 
 def test_tkh_bakeoff_without_calib_grades_with_the_calibration_beside_the_pack(
@@ -173,7 +173,7 @@ def test_tkh_bakeoff_without_calib_grades_with_the_calibration_beside_the_pack(
     calib_text = (pack_dir / "cmn.calib.json").read_text(encoding="utf-8")
     assert f"sha256 {sha(pack_text)}" in text
     assert f"(beside the pack; sha256 {sha(calib_text)})" in text
-    assert f"- tonekit-py: {evaluate.tonekit_py_fingerprint()}" in text
+    assert f"- tonalkit-py: {evaluate.tonalkit_py_fingerprint()}" in text
 
 
 def test_load_sources_without_calib_uses_the_calibration_beside_the_pack(pack_dir, tmp_path):

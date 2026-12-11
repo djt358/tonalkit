@@ -1,5 +1,5 @@
 """Purge and `tkh eval`'s analysis cache. An entry holds a clip's analysis (its pitch track among
-it) under a hash of the WAV bytes, the register it was analysed with and the tonekit build, so one
+it) under a hash of the WAV bytes, the register it was analysed with and the tonalkit build, so one
 session's entries cannot be picked out of the rest: purge clears the whole cache, which costs only
 the time to recompute it."""
 

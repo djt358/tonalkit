@@ -15,7 +15,7 @@ import numpy as np
 from .manifest import Clip
 from .register_json import register_json
 
-MIN_REGISTER_ST = 4.0  # tonekit's minimum register width, expanded symmetrically
+MIN_REGISTER_ST = 4.0  # tonalkit's minimum register width, expanded symmetrically
 
 
 def register_bounds(voiced_st: np.ndarray) -> tuple[float, float]:

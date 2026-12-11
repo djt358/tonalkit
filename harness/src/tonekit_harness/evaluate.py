@@ -1,7 +1,7 @@
-"""Grade every manifest clip with tonekit and collect one `Result` per clip.
+"""Grade every manifest clip with tonalkit and collect one `Result` per clip.
 
-Per clip: read the 16 kHz mono WAV, `tonekit_py.analyze` it (cached on disk), then
-`tonekit_py.assess` the clip's intended reading against its distractors. The f0 is tonekit's own
+Per clip: read the 16 kHz mono WAV, `tonalkit_py.analyze` it (cached on disk), then
+`tonalkit_py.assess` the clip's intended reading against its distractors. The f0 is tonalkit's own
 pYIN unless a named provider (`f0=`, see `pitch_tracks`) supplies the track. A speaker's `register`
 clips are graded first, chained so each is analysed with the register learnt from the ones before
 it, and the final register is given to that speaker's other clips; a speaker with no register
@@ -24,7 +24,7 @@ from importlib import metadata
 from pathlib import Path
 
 import numpy as np
-import tonekit_py
+import tonalkit_py
 from scipy.io import wavfile
 
 from . import (
@@ -60,14 +60,14 @@ class EvalError(ValueError):
     """A clip could not be graded; the message names the clip."""
 
 
-# A shape delta as (kind, amount): kind is a tonekit `DeltaKind` name such as "WiderRange";
+# A shape delta as (kind, amount): kind is a tonalkit `DeltaKind` name such as "WiderRange";
 # amount is in Chao units, or in ms for "TurnEarlier" and "TurnLater".
 Delta = tuple[str, float]
 
 
 @dataclass
 class Syllable:
-    """One syllable of the intended reading, from tonekit's `SyllableAssessment`."""
+    """One syllable of the intended reading, from tonalkit's `SyllableAssessment`."""
 
     expected: str
     heard: str | None
@@ -75,12 +75,12 @@ class Syllable:
     distance: float | None
     measured: str  # "Full", "Partial" or "NotMeasured"
     deltas: list[Delta] = field(default_factory=list)
-    issues: list[str] = field(default_factory=list)  # tonekit `MeasureIssue` names, e.g. "TooShort"
+    issues: list[str] = field(default_factory=list)  # tonalkit `MeasureIssue` names, e.g. "TooShort"
 
     @property
     def fallback(self) -> bool:
         """No syllable of the utterance could hold it (ruling R102: no nucleus and no unpitched
-        candidate; tonekit says `NoNucleus`, before R102 `Partial [Unvoiced]` with no distance):
+        candidate; tonalkit says `NoNucleus`, before R102 `Partial [Unvoiced]` with no distance):
         its p_correct is the calibration's fixed prior (`unvoiced_syllable_llr`, 0.047 as
         shipped), not a measurement of its tone."""
         legacy = self.measured == "Partial" and self.distance is None and "Unvoiced" in self.issues
@@ -96,7 +96,7 @@ class Syllable:
 
 @dataclass
 class Result:
-    """How tonekit graded one clip."""
+    """How tonalkit graded one clip."""
 
     id: str
     set: str
@@ -113,7 +113,7 @@ class Result:
     @property
     def missing(self) -> bool:
         """A syllable of the card had no nucleus, pitched or unpitched (ruling R102): since ruling
-        R104 tonekit leaves such a clip unscored (`overall` None), a reject at every threshold."""
+        R104 tonalkit leaves such a clip unscored (`overall` None), a reject at every threshold."""
         return any(s.fallback for s in self.syllables)
 
     @property
@@ -147,31 +147,31 @@ def read_wav(path: Path, name: str) -> tuple[bytes, np.ndarray]:
     return data, to_float32(samples)
 
 
-def tonekit_py_version() -> str:
+def tonalkit_py_version() -> str:
     try:
-        return metadata.version("tonekit-py")
+        return metadata.version("tonalkit-py")
     except metadata.PackageNotFoundError:
         return "unknown"
 
 
 @cache
-def tonekit_py_fingerprint() -> str:
-    """The installed tonekit_py's version and a hash of its files. The version alone would not
+def tonalkit_py_fingerprint() -> str:
+    """The installed tonalkit_py's version and a hash of its files. The version alone would not
     change when the Rust code does, so a rebuilt extension must also invalidate the cache (and a
     report names the build it came from by this)."""
     h = hashlib.sha256()
-    package = Path(tonekit_py.__file__).resolve().parent
+    package = Path(tonalkit_py.__file__).resolve().parent
     for f in sorted(p for p in package.iterdir() if p.suffix in {".so", ".pyd", ".dylib"}):
         h.update(f.name.encode())
         h.update(f.read_bytes())
-    return f"{tonekit_py_version()}+{h.hexdigest()}"
+    return f"{tonalkit_py_version()}+{h.hexdigest()}"
 
 
 def _cache_key(wav: bytes, register_json: str | None, f0_identity: str | None = None) -> str:
-    """sha256 over the WAV bytes, the register JSON, the tonekit_py version and, for an f0
+    """sha256 over the WAV bytes, the register JSON, the tonalkit_py version and, for an f0
     provider, its name and version (each length-prefixed so the parts cannot run into each other).
     Without a provider the key is what it was before providers existed."""
-    parts = [wav, (register_json or "").encode(), tonekit_py_fingerprint().encode()]
+    parts = [wav, (register_json or "").encode(), tonalkit_py_fingerprint().encode()]
     if f0_identity is not None:
         parts.append(f0_identity.encode())
     h = hashlib.sha256()
@@ -209,12 +209,12 @@ def base_accent(pack_toml: str) -> str:
 
 
 def _measured_kind(measured: str | dict) -> str:
-    """ "Full", "Partial" or "NotMeasured" from tonekit's serde form (a string or a one-key map)."""
+    """ "Full", "Partial" or "NotMeasured" from tonalkit's serde form (a string or a one-key map)."""
     return measured if isinstance(measured, str) else next(iter(measured))
 
 
 def _measured_issues(measured: str | dict) -> list[str]:
-    """The `MeasureIssue` names of tonekit's serde form: a `Partial`'s issues, a `NotMeasured`'s
+    """The `MeasureIssue` names of tonalkit's serde form: a `Partial`'s issues, a `NotMeasured`'s
     one issue, none for `Full`."""
     if isinstance(measured, str):
         return []
@@ -223,17 +223,17 @@ def _measured_issues(measured: str | dict) -> list[str]:
 
 
 def analyze_pcm(name: str, pcm: np.ndarray, register_json: str | None = None, f0: str | None = None) -> str:
-    """`tonekit_py.analyze` of 16 kHz samples, with the f0 track of the provider `f0` (None:
-    tonekit's own pYIN). A tonekit or provider failure is an `EvalError` naming `name`."""
+    """`tonalkit_py.analyze` of 16 kHz samples, with the f0 track of the provider `f0` (None:
+    tonalkit's own pYIN). A tonalkit or provider failure is an `EvalError` naming `name`."""
     try:
         f0_json = None if f0 is None else pitch_tracks.provider_track(f0, pcm)
-        return tonekit_py.analyze(pcm, TARGET_SR, register_json, f0_json)
+        return tonalkit_py.analyze(pcm, TARGET_SR, register_json, f0_json)
     except ValueError as e:
         raise EvalError(f"{name}: {e}") from e
 
 
 def grading_target(accent: str) -> dict:
-    """The tonekit `GradingTarget` JSON object for `accent`: no imprint style."""
+    """The tonalkit `GradingTarget` JSON object for `accent`: no imprint style."""
     return {"accent": accent, "style": None, "style_weight": 0.0}
 
 
@@ -244,7 +244,7 @@ class Grader:
     accent: str
     root: Path
     cache_dir: Path | None  # None: no cache
-    f0: str | None = None  # a name in `pitch_tracks.EXTERNAL_PROVIDERS`; None: tonekit's own pYIN
+    f0: str | None = None  # a name in `pitch_tracks.EXTERNAL_PROVIDERS`; None: tonalkit's own pYIN
     # Per speaker (`Clip.speaker`): the accent their clips are graded against (R82); `accent` for
     # a speaker not in it.
     accents: Mapping[str, str] | None = None
@@ -289,7 +289,7 @@ class Grader:
             "compare_accents": [],
         }
         try:
-            assessed = tonekit_py.assess(analysis_json, self.pack_toml, self.calib_json, json.dumps(request))
+            assessed = tonalkit_py.assess(analysis_json, self.pack_toml, self.calib_json, json.dumps(request))
         except ValueError as e:
             raise EvalError(f"{clip.id}: {e}") from e
         assessment = json.loads(assessed)
@@ -343,7 +343,7 @@ def _chain_registers(clips: list[Clip], grader: Grader) -> tuple[dict[str, str |
 
 
 def speaker_registers(clips: list[Clip], grader: Grader) -> dict[str, str | None]:
-    """Each speaker's register as tonekit `Register` JSON (None if they have no register clips or
+    """Each speaker's register as tonalkit `Register` JSON (None if they have no register clips or
     none measured anything): what `run` analyses that speaker's other clips with."""
     return _chain_registers(clips, grader)[0]
 
@@ -395,8 +395,8 @@ def run(
     `accent` defaults to the pack's `base_accent`; `accents` (speaker id to accent, R82) overrides
     it for the speakers it names. Each clip's `path` is relative to `root`.
     Analyses are cached under `cache_dir` (default `DEFAULT_CACHE_DIR`) unless `use_cache` is
-    false. `f0` names the pitch provider whose track tonekit analyses (one of
-    `pitch_tracks.EXTERNAL_PROVIDERS`); None is tonekit's own pYIN. `register_from` says where a
+    false. `f0` names the pitch provider whose track tonalkit analyses (one of
+    `pitch_tracks.EXTERNAL_PROVIDERS`); None is tonalkit's own pYIN. `register_from` says where a
     clip's register comes from (`clip_registers`). Raises `EvalError` (naming the clip) if a clip
     cannot be read or graded, or if `f0` or `register_from` is unknown.
     """
@@ -437,7 +437,7 @@ def register_context(register_from: str, pack_toml: str, calib_json: str | None)
     `rolling-lite`, with the calibration's parameters."""
     if register_from not in ROLLING:
         return REGISTER_HELP[register_from]
-    p = json.loads(tonekit_py.rolling_params(pack_toml, calib_json))
+    p = json.loads(tonalkit_py.rolling_params(pack_toml, calib_json))
     half_life = "no decay" if p["half_life_s"] is None else f"half-life {p['half_life_s']:g} s of voiced speech"
     cap = "no cap" if p["max_share"] is None else f"at most {p['max_share']:g} of a full pool per clip"
     return f"{REGISTER_HELP[register_from]}: {half_life}, {cap}"
@@ -487,12 +487,12 @@ def _run(args: argparse.Namespace) -> int:
                 **files.context(),
                 "register": register_context(args.register_from, files.pack_toml, files.calib_json),
                 "clips": ", ".join(f"{name} {n}" for name, n in given.sets.items()),
-                "tonekit-py": tonekit_py_fingerprint(),
+                "tonalkit-py": tonalkit_py_fingerprint(),
             },
         )
         if args.results:
             document = eval_results.results_document(
-                results, register_from=args.register_from, tonekit_py=tonekit_py_fingerprint()
+                results, register_from=args.register_from, tonekit_py=tonalkit_py_fingerprint()
             )
             eval_results.write_results(args.results, document)
     except (
@@ -541,7 +541,7 @@ def register(subparsers) -> None:
     p.add_argument(
         "--calib",
         help="calibration JSON (default: <pack stem>.calib.json beside the pack if it exists, "
-        "as the tonekit CLI does, else tonekit's compiled-in default)",
+        "as the tonalkit CLI does, else tonalkit's compiled-in default)",
     )
     p.add_argument(
         "--accent",

@@ -1,5 +1,5 @@
 {
-  "schema": "tonekit.assessment.v1",
+  "schema": "tonalkit.assessment.v1",
   "intended": "intended",
   "intended_rank": 1,
   "margin_llr": 1.9831667,

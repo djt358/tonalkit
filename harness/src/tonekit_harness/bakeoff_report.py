@@ -20,16 +20,16 @@ if TYPE_CHECKING:
 
 def _method() -> str:
     return (
-        "Each clip's f0 is compared frame by frame, on tonekit's 10 ms grid, with the exact f0 "
-        "that WORLD was given. **pyin** is tonekit's own track as its Analysis holds it, after "
+        "Each clip's f0 is compared frame by frame, on tonalkit's 10 ms grid, with the exact f0 "
+        "that WORLD was given. **pyin** is tonalkit's own track as its Analysis holds it, after "
         "octave repair (the raw pYIN track is not exposed to Python). **swift-f0** is SwiftF0's "
         f"track searched over {pitch_tracks.F0_MIN_HZ:g}-{pitch_tracks.F0_MAX_HZ:g} Hz and "
-        "resampled onto the grid as tonekit receives it, before octave repair: a grid frame is "
+        "resampled onto the grid as tonalkit receives it, before octave repair: a grid frame is "
         f"voiced where the interpolated confidence is at least {pitch_tracks.GRID_VOICED:g}. "
         f"A clip peaking below {pitch_tracks.QUIET_PEAK_DBFS:g} dBFS is scaled up to a peak of "
-        f"{pitch_tracks.QUIET_TARGET_PEAK:g} before SwiftF0 sees it (its README's rule); tonekit "
-        "always gets the original samples. **swift-f0 (after tonekit's octave repair)** is the "
-        "f0 tonekit ends up with when it is handed that track, so it compares with pyin like for "
+        f"{pitch_tracks.QUIET_TARGET_PEAK:g} before SwiftF0 sees it (its README's rule); tonalkit "
+        "always gets the original samples. **swift-f0 (after tonalkit's octave repair)** is the "
+        "f0 tonalkit ends up with when it is handed that track, so it compares with pyin like for "
         "like. GPE is the fraction of frames voiced in both whose pitch is more than "
         f"{pitch_metrics.GROSS_ERROR:.0%} off; VDE is the fraction of all frames whose voicing "
         "differs. GPE is conditional on each provider's own voicing: a provider that is voiced "

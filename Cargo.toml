@@ -27,7 +27,7 @@ strip = "none"
 [profile.dev.package."*"]
 opt-level = 3
 
-# tonekit-f0 instantiates pyin's generic PYINExecutor itself, so that code is compiled here rather
+# tonalkit-f0 instantiates pyin's generic PYINExecutor itself, so that code is compiled here rather
 # than in the (already optimised) pyin crate; without this, pYIN is ~10x slower in dev builds.
-[profile.dev.package.tonekit-f0]
+[profile.dev.package.tonalkit-f0]
 opt-level = 3

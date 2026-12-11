@@ -1,13 +1,13 @@
-"""f0 tracks on tonekit's 10 ms grid: frame i is centred at i * 160 samples and a clip of n samples
+"""f0 tracks on tonalkit's 10 ms grid: frame i is centred at i * 160 samples and a clip of n samples
 has n // 160 + 1 frames, whoever computed the track.
 
-- `pyin_track` reads tonekit's own track back out of an Analysis.
+- `pyin_track` reads tonalkit's own track back out of an Analysis.
 - `swiftf0_track` runs SwiftF0 and resamples its frames onto the grid, as the `F0Track` JSON that
-  `tonekit_py.analyze(..., f0_json=...)` accepts. `resample` is that step on its own.
+  `tonalkit_py.analyze(..., f0_json=...)` accepts. `resample` is that step on its own.
 - `provider_track` and `provider_identity` are the named providers `evaluate.run(f0=...)` takes.
 
 A track is a `list[float | None]` in Hz, `None` where unvoiced. A frame is voiced when it has a
-pitch (ruling R32: `voiced_p` is only a confidence weight), which is how tonekit reads it too.
+pitch (ruling R32: `voiced_p` is only a confidence weight), which is how tonalkit reads it too.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ import numpy as np
 SAMPLE_RATE = 16_000
 HOP = 160  # samples per grid frame
 
-# SwiftF0 is given the band of tonekit's own pYIN (50-600 Hz), so a frame whose best pitch lies
+# SwiftF0 is given the band of tonalkit's own pYIN (50-600 Hz), so a frame whose best pitch lies
 # outside it is unvoiced rather than an octave error that pYIN could not make.
 F0_MIN_HZ = 50.0
 F0_MAX_HZ = 600.0
@@ -45,7 +45,7 @@ RESAMPLE_VERSION = 1
 
 def _hz(frames: Sequence[dict]) -> list[float | None]:
     """The pitch of each F0Track frame, `None` unless it is a finite positive number (the frames
-    tonekit would call unvoiced)."""
+    tonalkit would call unvoiced)."""
     out: list[float | None] = []
     for frame in frames:
         hz = frame["hz"]
@@ -59,7 +59,7 @@ def track_hz(f0_json: str) -> list[float | None]:
 
 
 def pyin_track(analysis_json: str) -> list[float | None]:
-    """tonekit's own f0 track, as the Analysis JSON has it (after octave repair)."""
+    """tonalkit's own f0 track, as the Analysis JSON has it (after octave repair)."""
     return _hz(json.loads(analysis_json)["f0"]["frames"])
 
 
@@ -140,7 +140,7 @@ def _detector():
 
 def swiftf0_input(pcm: np.ndarray) -> np.ndarray:
     """What SwiftF0 is fed: `pcm` as it is, unless it is quiet (`0 < peak < QUIET_PEAK_DBFS`), when
-    it is scaled to a peak of `QUIET_TARGET_PEAK`, as SwiftF0's README asks. tonekit itself always
+    it is scaled to a peak of `QUIET_TARGET_PEAK`, as SwiftF0's README asks. tonalkit itself always
     gets the original samples."""
     pcm = np.asarray(pcm, dtype=np.float32)
     peak = float(np.abs(pcm).max()) if pcm.size else 0.0
@@ -150,7 +150,7 @@ def swiftf0_input(pcm: np.ndarray) -> np.ndarray:
 
 
 def swiftf0_track(pcm: np.ndarray) -> str:
-    """SwiftF0's f0 for 16 kHz mono `pcm`, on tonekit's grid, as `F0Track` JSON whose provider is
+    """SwiftF0's f0 for 16 kHz mono `pcm`, on tonalkit's grid, as `F0Track` JSON whose provider is
     the provider identity (`"swift-f0 <version>; ..."`; see `resample`, `swiftf0_input`)."""
     pcm = np.asarray(pcm, dtype=np.float32)
     try:

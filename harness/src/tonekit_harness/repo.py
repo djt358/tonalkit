@@ -10,5 +10,5 @@ def repo_root() -> Path:
     editable by `uv sync`)."""
     root = Path(__file__).resolve().parents[3]
     if not (root / "packs").is_dir():
-        raise RuntimeError(f"{root} is not the tonekit repository root (no packs/ directory)")
+        raise RuntimeError(f"{root} is not the tonalkit repository root (no packs/ directory)")
     return root

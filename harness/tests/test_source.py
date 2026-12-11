@@ -97,7 +97,7 @@ def test_the_core_needs_min_voiced_frames_in_the_run_itself():
 
 
 def test_a_stray_voiced_frame_at_a_span_edge_does_not_stretch_the_extent(src, monkeypatch):
-    """Through `_extents`: tonekit's span is 0..60, the voiced frames are a stray one at 2, the
+    """Through `_extents`: tonalkit's span is 0..60, the voiced frames are a stray one at 2, the
     syllable at 20..40 and a stray one at 57."""
     voiced = mask(60, (2, 3), (20, 40), (57, 58))
     frames = [{"hz": 150.0 if v else None} for v in voiced]
@@ -106,7 +106,7 @@ def test_a_stray_voiced_frame_at_a_span_edge_does_not_stretch_the_extent(src, mo
         {"candidates": [{"syllables": [{"span": {"start_frame": 0, "end_frame": 60}}]}]}
     )
     monkeypatch.setattr(source.evaluate, "analyze_pcm", lambda *args: analysis)
-    monkeypatch.setattr(source.tonekit_py, "decode", lambda *args: decoded)
+    monkeypatch.setattr(source.tonalkit_py, "decode", lambda *args: decoded)
     clip = src.clip.model_copy(update={"intended": candidate(["1"])})
 
     extents = source._extents(clip, src.pcm, voiced, "", None, "cmn-standard", None)

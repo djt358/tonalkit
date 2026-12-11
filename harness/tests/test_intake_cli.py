@@ -59,7 +59,7 @@ def test_taking_the_same_bundle_twice_says_purge_first(tmp_path, capsys):
     assert "already in corpus volunteers-s05-v1" in err and "tkh purge --session K7Q2MD" in err
 
 
-def test_the_data_root_defaults_to_tonekit_data(tmp_path, capsys, monkeypatch):
+def test_the_data_root_defaults_to_tonalkit_data(tmp_path, capsys, monkeypatch):
     monkeypatch.setenv("TONEKIT_DATA", str(tmp_path / "env-data"))
     code, _, _ = tkh(capsys, "intake", str(kit_bundle(tmp_path / "in")))
     assert code == 0 and (tmp_path / "env-data" / "corpora" / "volunteers-s05-v1" / "corpus.toml").is_file()

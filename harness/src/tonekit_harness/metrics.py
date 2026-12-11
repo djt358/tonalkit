@@ -258,13 +258,13 @@ def has_gate_clips(results: Sequence[Result]) -> bool:
 
 @dataclass(frozen=True)
 class SentenceAccuracy:
-    """How tonekit heard the sentences of public corpora, whose transcripts say what was spoken
+    """How tonalkit heard the sentences of public corpora, whose transcripts say what was spoken
     (R121): a diagnostic, never part of a gate."""
 
     clips: int
     unscored: int  # sentence clips with no overall (tone not checked)
     syllables: int  # the sentences' syllables
-    heard: int  # syllables tonekit gave a tone (`heard` is not None)
+    heard: int  # syllables tonalkit gave a tone (`heard` is not None)
     agreed: int  # ... and the tone is the transcript's
 
     @property

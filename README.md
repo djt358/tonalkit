@@ -1,4 +1,4 @@
-# tonekit
+# tonalkit
 
 [![CI](https://github.com/djt358/tonalkit/actions/workflows/ci.yml/badge.svg)](https://github.com/djt358/tonalkit/actions/workflows/ci.yml)
 
@@ -6,9 +6,8 @@ Grades lexical tone (Mandarin first) from a short recording, on-device. A Rust l
 iOS-first build (UniFFI to a Swift XCFramework). Audio is analysed once and can then be decoded
 against many candidate readings, or turned into a tone lattice for other systems to rescore.
 
-`tonekit` is the working name of the crates and APIs; the repository is
-[`djt358/tonalkit`](https://github.com/djt358/tonalkit). The name will be settled before a
-release.
+The repository is [`djt358/tonalkit`](https://github.com/djt358/tonalkit); the library was
+formerly named `tonekit` (see `docs/decisions.md`, R126).
 
 **Status:** P0 is built. The Rust library, the CLI, the Swift and Python bindings and the
 evaluation harness are done and tested on Linux. Two things are still to come: the first build and
@@ -21,7 +20,7 @@ made along the way in [`docs/decisions.md`](docs/decisions.md).
 
 ## Scope
 
-- Input is 16 kHz mono PCM. Everything runs locally: there is no network access. tonekit keeps no
+- Input is 16 kHz mono PCM. Everything runs locally: there is no network access. tonalkit keeps no
   audio: it returns results and drops the samples; apps should discard recordings unless the user
   explicitly saves a clip (spec §11.3).
 - The output is a distance and a likelihood, not a classification, plus advice such as "start
@@ -32,7 +31,7 @@ made along the way in [`docs/decisions.md`](docs/decisions.md).
 ## Misuse boundary
 
 Grading, decoding and accent fit are always relative to **caller-supplied targets and accents**.
-tonekit ships no L1, dialect, origin or nativeness identification API or model, and won't accept
+tonalkit ships no L1, dialect, origin or nativeness identification API or model, and won't accept
 one. Accent fit over a learner-chosen short list, on the learner's own audio, on-device, is inside
 that boundary.
 
@@ -40,7 +39,7 @@ Related limits (spec §11.3–11.4):
 
 - No speaker embeddings, ever. A `Register` is four numbers and a `StyleProfile` is per-tone mean
   contours: pitch-shape statistics, not timbre.
-- tonekit ships the mechanism for style profiles and no profiles of named people. It does no voice
+- tonalkit ships the mechanism for style profiles and no profiles of named people. It does no voice
   modelling.
 
 ## Data and licensing
@@ -58,18 +57,18 @@ Related limits (spec §11.3–11.4):
 
 | Path | Contents |
 |---|---|
-| `crates/tonekit-core` | Plain data types shared by every crate |
-| `crates/tonekit-f0` | f0 and energy tracks: the pYIN provider, subharmonic and octave repair, signal-quality checks |
-| `crates/tonekit-segment` | Speech region, syllable nuclei and candidate syllable boundaries |
-| `crates/tonekit-shape` | Speaker register, Chao-scale normalisation, tone-shape extraction, style fitting |
-| `crates/tonekit-pack` | Language packs: TOML schema, loading, validation, context-dependent expected shapes |
-| `crates/tonekit-decode` | Closed-set candidate decoding and the open per-syllable tone lattice |
-| `crates/tonekit-fuse` | Evidence fusion into calibrated probabilities, and the utterance assessment |
-| `crates/tonekit` | The facade: `analyze` once, then `decode`, `lattice` or `assess` |
-| `crates/tonekit-cli` | The `tonekit` command line, for quick local checks on WAV files |
-| `crates/tonekit-ffi` | UniFFI bindings: the Swift API, built for iOS |
-| `crates/tonekit-py` | PyO3 bindings: the same library for Python, JSON in and JSON out |
-| `crates/tonekit-testkit` | Dev-only deterministic synthetic voiced audio with exact f0 ground truth |
+| `crates/tonalkit-core` | Plain data types shared by every crate |
+| `crates/tonalkit-f0` | f0 and energy tracks: the pYIN provider, subharmonic and octave repair, signal-quality checks |
+| `crates/tonalkit-segment` | Speech region, syllable nuclei and candidate syllable boundaries |
+| `crates/tonalkit-shape` | Speaker register, Chao-scale normalisation, tone-shape extraction, style fitting |
+| `crates/tonalkit-pack` | Language packs: TOML schema, loading, validation, context-dependent expected shapes |
+| `crates/tonalkit-decode` | Closed-set candidate decoding and the open per-syllable tone lattice |
+| `crates/tonalkit-fuse` | Evidence fusion into calibrated probabilities, and the utterance assessment |
+| `crates/tonalkit` | The facade: `analyze` once, then `decode`, `lattice` or `assess` |
+| `crates/tonalkit-cli` | The `tonalkit` command line, for quick local checks on WAV files |
+| `crates/tonalkit-ffi` | UniFFI bindings: the Swift API, built for iOS |
+| `crates/tonalkit-py` | PyO3 bindings: the same library for Python, JSON in and JSON out |
+| `crates/tonalkit-testkit` | Dev-only deterministic synthetic voiced audio with exact f0 ground truth |
 | `packs/` | Language packs as data: the pack TOML, its calibration JSON and a `PROVENANCE.toml` per pack |
 | `harness/` | The Python evaluation harness (`tkh`): corpus manifest, gate metrics, synthetic tests, f0 bakeoff |
 | `scripts/` | Build and check scripts for the iOS XCFramework and the generated Swift bindings |
@@ -94,9 +93,9 @@ cargo deny check        # the dependency policy in deny.toml
 ## Command line
 
 ```sh
-cargo run --release -p tonekit-cli -- assess --pack packs/cmn/cmn.toml \
+cargo run --release -p tonalkit-cli -- assess --pack packs/cmn/cmn.toml \
   --tones "4 1 3" fixtures/spoken-413.wav          # one row per syllable, then the utterance
-cargo run --release -p tonekit-cli -- lattice --pack packs/cmn/cmn.toml fixtures/spoken-413.wav
+cargo run --release -p tonalkit-cli -- lattice --pack packs/cmn/cmn.toml fixtures/spoken-413.wav
 ```
 
 Both commands take `--calib` (default: `<pack stem>.calib.json` beside the pack, if it exists),
@@ -105,25 +104,25 @@ Input is a 16 kHz mono WAV, PCM16 or 32-bit float (`tkh ingest` converts recordi
 
 ## Swift and iOS
 
-`tonekit-ffi` exports the library to Swift through UniFFI. `scripts/build-xcframework.sh` (macOS
+`tonalkit-ffi` exports the library to Swift through UniFFI. `scripts/build-xcframework.sh` (macOS
 with Xcode) builds the static libraries for the device and the Apple-silicon Simulator, generates
-the bindings and packages `build/Tonekit.xcframework` into the Swift package in
-`swift/TonekitSmoke`. [`docs/ios-verification.md`](docs/ios-verification.md) is the checklist for
+the bindings and packages `build/Tonalkit.xcframework` into the Swift package in
+`swift/TonalkitSmoke`. [`docs/ios-verification.md`](docs/ios-verification.md) is the checklist for
 building it and running the Swift tests on the iOS Simulator. On Linux,
 `scripts/check-swift-bindings.sh` checks the generated API.
 
 ## Python
 
-`crates/tonekit-py` builds the `tonekit_py` module with maturin. Every function takes and returns
+`crates/tonalkit-py` builds the `tonalkit_py` module with maturin. Every function takes and returns
 JSON text in the same serde format as the CLI and the Swift package, so the numbers are the same:
 
 ```python
-import tonekit_py
-analysis = tonekit_py.analyze(pcm, 16_000)                                    # 16 kHz mono floats
-assessed = tonekit_py.assess(analysis, pack_toml, calib_json, request_json)   # "tonekit.assessment.v1"
+import tonalkit_py
+analysis = tonalkit_py.analyze(pcm, 16_000)                                    # 16 kHz mono floats
+assessed = tonalkit_py.assess(analysis, pack_toml, calib_json, request_json)   # "tonalkit.assessment.v1"
 ```
 
-`analyze`, `decode`, `lattice` and `assess` are documented in `crates/tonekit-py/tonekit_py.pyi`.
+`analyze`, `decode`, `lattice` and `assess` are documented in `crates/tonalkit-py/tonalkit_py.pyi`.
 The harness depends on the module, so `uv sync` in `harness/` builds it (it needs a Rust
 toolchain).
 
@@ -150,5 +149,5 @@ turns out wrong, are in [`docs/decisions.md`](docs/decisions.md). Code comments 
 ## Contributing and licence
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md) for setup, the checks CI runs and the project's
-conventions. tonekit is dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at
+conventions. tonalkit is dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at
 your option.

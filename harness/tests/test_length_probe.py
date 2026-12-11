@@ -1,5 +1,5 @@
 """The length probe behind R123 (harness/scripts/length_probe.py) still runs: two short spaced
-phrases of the synthetic voice, in the index format tonekit-testkit's probe_phrases example
+phrases of the synthetic voice, in the index format tonalkit-testkit's probe_phrases example
 writes, graded by `tkh eval`'s and `tkh fit`'s code paths."""
 
 from __future__ import annotations

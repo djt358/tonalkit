@@ -1,5 +1,5 @@
 """`synth.perturb` and `tkh synth`: what a perturbed clip is (audio, ground-truth f0, manifest row),
-determinism, refusals, and the direction check that asks tonekit itself. The families' effects are
+determinism, refusals, and the direction check that asks tonalkit itself. The families' effects are
 in test_family_effects.py, the source in test_source.py, the files written in test_corpus.py."""
 
 from __future__ import annotations
@@ -172,7 +172,7 @@ def test_output_never_exceeds_full_scale_and_the_limiter_gain_is_recorded(root, 
 def test_a_tone_swap_scores_lower_than_the_identity_resynthesis(
     src, pack_toml, calib_json, record_property
 ):
-    """Not a threshold, just the sign: if tonekit rates a wrong tone no lower than the same clip
+    """Not a threshold, just the sign: if tonalkit rates a wrong tone no lower than the same clip
     said right, the perturbation or the scoring is broken. The scores are recorded as the
     test's `overall` property (`-o junit_family=xunit1 --junitxml=...`), for the task report."""
     grader = evaluate.Grader(pack_toml, calib_json, src.accent, root=Path("."), cache_dir=None)

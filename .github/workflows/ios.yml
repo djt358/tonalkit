@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
-      - "crates/tonekit-ffi/**"
+      - "crates/tonalkit-ffi/**"
       - "swift/**"
       - "scripts/build-xcframework.sh"
       - "scripts/check-ffi-symbols.sh"
@@ -48,31 +48,31 @@ jobs:
             exit 1
           fi
       - name: Swift tests on the iOS Simulator
-        working-directory: swift/TonekitSmoke
+        working-directory: swift/TonalkitSmoke
         env:
           # xcodebuild passes TEST_RUNNER_* variables to the tests without the prefix: the
           # latency test then does 5 timed runs instead of XCTest's measure block plus 20 (a
           # shared CI VM gives noisy numbers anyway; the Mac checklist runs the full test).
-          TEST_RUNNER_TONEKIT_QUICK_LATENCY: "1"
+          TEST_RUNNER_TONALKIT_QUICK_LATENCY: "1"
         run: |
           set -o pipefail
           destination='platform=iOS Simulator,name=iPhone 15'
           log=../../build/xcodebuild-test.log
           # SwiftPM names the scheme after the library product; if this Xcode only offers the
           # package-wide scheme, use that.
-          scheme=TonekitSmoke
+          scheme=TonalkitSmoke
           schemes=$(xcodebuild -list)
-          grep -Eq '^[[:space:]]+TonekitSmoke$' <<<"$schemes" || scheme=TonekitSmoke-Package
+          grep -Eq '^[[:space:]]+TonalkitSmoke$' <<<"$schemes" || scheme=TonalkitSmoke-Package
           echo "scheme: $scheme"
           if ! xcodebuild test -scheme "$scheme" -destination "$destination" 2>&1 | tee "$log"; then
             # The library scheme can be listed yet not testable ("not currently configured for the
             # test action"); the package-wide scheme then still runs the tests. Any other failure
             # is the real one: stop there. Both attempts stay in the log.
-            [ "$scheme" = TonekitSmoke ] || exit 1
+            [ "$scheme" = TonalkitSmoke ] || exit 1
             grep -q 'not currently configured for the test action' "$log" || exit 1
-            echo "::warning::xcodebuild test -scheme TonekitSmoke failed; retrying with TonekitSmoke-Package"
-            echo "=== retry: -scheme TonekitSmoke-Package ===" | tee -a "$log"
-            xcodebuild test -scheme TonekitSmoke-Package -destination "$destination" 2>&1 | tee -a "$log"
+            echo "::warning::xcodebuild test -scheme TonalkitSmoke failed; retrying with TonalkitSmoke-Package"
+            echo "=== retry: -scheme TonalkitSmoke-Package ===" | tee -a "$log"
+            xcodebuild test -scheme TonalkitSmoke-Package -destination "$destination" 2>&1 | tee -a "$log"
           fi
       - name: Report a Swift test failure as an annotation
         if: failure()
@@ -86,7 +86,7 @@ jobs:
       - name: Latency on the Simulator (informational)
         if: always()
         run: |
-          grep -E 'measured \[Time|TONEKIT_LATENCY' build/xcodebuild-test.log 2>/dev/null |
+          grep -E 'measured \[Time|TONALKIT_LATENCY' build/xcodebuild-test.log 2>/dev/null |
             while read -r line; do echo "::notice title=Simulator latency::$line"; done || true
       - name: Keep the logs
         if: always()

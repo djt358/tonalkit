@@ -1,0 +1,30 @@
+[package]
+name = "tonalkit"
+version = "0.1.0"
+description = "Lexical-tone assessment facade: analyse audio once, then decode candidates, build the open tone lattice or grade an utterance."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[features]
+# UniFFI derive on `AssessRequest` and the `ffi` feature of tonalkit-core, for the Swift bindings in
+# `tonalkit-ffi`. Off by default: the CLI, the Python module and plain library users compile no
+# UniFFI code.
+ffi = ["tonalkit-core/ffi", "dep:uniffi"]
+
+[dependencies]
+tonalkit-core = { path = "../tonalkit-core" }
+tonalkit-decode = { path = "../tonalkit-decode" }
+tonalkit-f0 = { path = "../tonalkit-f0" }
+tonalkit-fuse = { path = "../tonalkit-fuse" }
+tonalkit-pack = { path = "../tonalkit-pack" }
+tonalkit-segment = { path = "../tonalkit-segment" }
+tonalkit-shape = { path = "../tonalkit-shape" }
+serde = { workspace = true }
+uniffi = { version = "0.32", default-features = false, optional = true }
+
+[dev-dependencies]
+tonalkit-testkit = { path = "../tonalkit-testkit" }
+approx = { workspace = true }
+insta = { workspace = true }
+serde_json = { workspace = true }

@@ -84,7 +84,7 @@ def kit_bundle(
         for i, c in enumerate(session["clips"])
     }
     where.mkdir(parents=True, exist_ok=True)
-    name = f"tonekit-{DECK_ID}-{code}"
+    name = f"tonalkit-{DECK_ID}-{code}"
     if not folder:
         return make_bundle(where / f"{name}.zip", session, wavs)
     out = where / name

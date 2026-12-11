@@ -132,7 +132,7 @@ def write(path: str | Path, clips: list[Clip]) -> None:
 
 
 def to_candidate_json(c: Candidate) -> str:
-    """The tonekit candidate JSON for `c`; missing or empty labels become null."""
+    """The tonalkit candidate JSON for `c`; missing or empty labels become null."""
     targets = [
         {
             "tone": tone,

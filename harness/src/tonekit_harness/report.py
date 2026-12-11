@@ -48,7 +48,7 @@ def _delta(kind: str, amount: float) -> str:
 
 
 def _deltas(deltas: Sequence[tuple[str, float]]) -> str:
-    """The deltas in the order tonekit returns them: at most two, most significant (by z-score)
+    """The deltas in the order tonalkit returns them: at most two, most significant (by z-score)
     first. They are not re-sorted by amount, which mixes ms with Chao units."""
     return ", ".join(_delta(kind, amount) for kind, amount in deltas) or "none"
 

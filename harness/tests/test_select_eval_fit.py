@@ -157,19 +157,19 @@ def test_fit_composes_a_public_corpus_with_volunteers_moved_to_calib(own, tmp_pa
 
 def test_eval_composes_corpora_and_grades_each_speaker_against_their_accent(data, tmp_path, capsys, monkeypatch):
     sent: dict[str, str] = {}  # clip id -> the accent its assessment asked for
-    real_assess, real_tonekit = evaluate.Grader.assess, evaluate.tonekit_py.assess
+    real_assess, real_tonalkit = evaluate.Grader.assess, evaluate.tonalkit_py.assess
     current = {}
 
     def assess(self, clip, analysis_json):
         current["id"] = clip.id
         return real_assess(self, clip, analysis_json)
 
-    def tonekit_assess(analysis, pack, calib, request):
+    def tonalkit_assess(analysis, pack, calib, request):
         sent[current["id"]] = json.loads(request)["grading"]["accent"]
-        return real_tonekit(analysis, pack, calib, request)
+        return real_tonalkit(analysis, pack, calib, request)
 
     monkeypatch.setattr(evaluate.Grader, "assess", assess)
-    monkeypatch.setattr(evaluate.tonekit_py, "assess", tonekit_assess)
+    monkeypatch.setattr(evaluate.tonalkit_py, "assess", tonalkit_assess)
     code, out, err = eval_run(capsys, tmp_path / "e", "--data", str(data), "--select", "aishell3:calib",
                               "--select", "volunteers-*")  # fmt: skip
     assert code == 0, err

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-import tonekit_py
+import tonalkit_py
 from support import gate_corpus, make_clip
 from test_session_order import recorded, write_session
 
@@ -49,13 +49,13 @@ def test_each_clip_is_graded_with_the_register_of_the_clips_before_it_only(
     clips += [make_clip(tmp_path, f"{who}-drill", ["1", "2", "3", "4"], set="register", speaker=who)
               for who in ("ann", "bo")]  # fmt: skip
     calls: list[str | None] = []  # the register_json of each analyze call, in order
-    real_analyze = tonekit_py.analyze
+    real_analyze = tonalkit_py.analyze
 
     def spy(pcm, sample_rate, register_json=None, f0_json=None):
         calls.append(register_json)
         return real_analyze(pcm, sample_rate, register_json, f0_json)
 
-    monkeypatch.setattr(evaluate.tonekit_py, "analyze", spy)
+    monkeypatch.setattr(evaluate.tonalkit_py, "analyze", spy)
     got = evaluate.run(
         clips, pack_toml, calib_json, None, root=tmp_path, use_cache=False, register_from=register_from
     )
@@ -79,7 +79,7 @@ def test_without_decay_the_rolled_register_is_the_speakers_pool(tmp_path, pack_t
     for clip in clips:
         analysis = grader.analysis(clip, None)
         _, assessment = grader.assess(clip, analysis)
-        rolled = tonekit_py.roll_register(
+        rolled = tonalkit_py.roll_register(
             rolled, analysis, json.dumps(assessment), pack_toml, calib_json,
             json.dumps({"half_life_s": None, "max_share": None}),
         )  # fmt: skip
@@ -119,7 +119,7 @@ def test_without_decay_the_lite_register_is_the_register_update_chain(tmp_path, 
     for clip in clips:
         analysis = grader.analysis(clip, lite)
         _, assessment = grader.assess(clip, analysis)
-        lite = tonekit_py.roll_register_lite(
+        lite = tonalkit_py.roll_register_lite(
             lite, analysis, json.dumps(assessment), pack_toml, calib_json,
             json.dumps({"half_life_s": None, "max_share": None}),
         )  # fmt: skip

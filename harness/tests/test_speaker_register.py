@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
-import tonekit_py
+import tonalkit_py
 from support import gate_corpus, make_clip
 
 from tonekit_harness import evaluate, speaker_register
@@ -72,13 +72,13 @@ def test_eval_with_registers_from_the_speaker_gives_each_clip_a_register_from_th
     clips = gate_corpus(tmp_path)
     alone = make_clip(tmp_path, "gate-03-correct", ["1", "1", "1"], pair="gate-03", speaker="ann")
     registers: list[str | None] = []  # the register_json of each analyze call
-    real_analyze = tonekit_py.analyze
+    real_analyze = tonalkit_py.analyze
 
     def spy(pcm, sample_rate, register_json=None, f0_json=None):
         registers.append(register_json)
         return real_analyze(pcm, sample_rate, register_json, f0_json)
 
-    monkeypatch.setattr(evaluate.tonekit_py, "analyze", spy)
+    monkeypatch.setattr(evaluate.tonalkit_py, "analyze", spy)
     got = evaluate.run(
         [*clips, alone], pack_toml, calib_json, None, root=tmp_path, cache_dir=tmp_path / "c",
         register_from="speaker",

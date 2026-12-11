@@ -30,13 +30,13 @@ while IFS='|' read -r path want; do
   [[ -z "$path" || "$path" == \#* ]] && continue
   check "jobs for $path" "$want" "$(ci_jobs_for_path "$path" | dedupe)"
 done <<'ROWS'
-crates/tonekit-core/src/lib.rs|no-audio fmt clippy test msrv ffi python-bindings harness
-crates/tonekit-ffi/src/lib.rs|no-audio fmt clippy test msrv ffi python-bindings harness ios
-crates/tonekit-ffi/uniffi.toml|no-audio test python-bindings ios ffi
+crates/tonalkit-core/src/lib.rs|no-audio fmt clippy test msrv ffi python-bindings harness
+crates/tonalkit-ffi/src/lib.rs|no-audio fmt clippy test msrv ffi python-bindings harness ios
+crates/tonalkit-ffi/uniffi.toml|no-audio test python-bindings ios ffi
 Cargo.lock|no-audio fmt clippy test msrv deny ffi python-bindings harness
 deny.toml|no-audio deny
 fixtures/spoken-413.json|no-audio test python-bindings
-swift/TonekitSmoke/Package.swift|no-audio ios
+swift/TonalkitSmoke/Package.swift|no-audio ios
 kit/index.html|no-audio kit
 harness/src/tonekit_harness/contracts/bundle.py|no-audio kit harness
 harness/pyproject.toml|no-audio harness

@@ -1,12 +1,12 @@
-# Verifying tonekit on the iOS Simulator (Task 12)
+# Verifying tonalkit on the iOS Simulator (Task 12)
 
-Checklist for a Mac. tonekit's top priority is that it runs on-device on iOS without issue
+Checklist for a Mac. tonalkit's top priority is that it runs on-device on iOS without issue
 (spec §4.3). The Rust side of the iOS bridge was built and tested on Linux, but nothing here has
 been compiled by Xcode or run on a Simulator yet: this is the run that proves it.
 
 ## What is already verified (Linux)
 
-- `tonekit-ffi` builds and its Rust tests pass: the exported `Pack`, `analyze`, `decode`,
+- `tonalkit-ffi` builds and its Rust tests pass: the exported `Pack`, `analyze`, `decode`,
   `lattice` and `assess` reproduce `fixtures/spoken-413.assessment.json` within 1e-4.
 - UniFFI generates the Swift bindings in library mode, and `scripts/check-swift-bindings.sh`
   checks the API shape and that every FFI function the C headers declare is defined in the static
@@ -36,18 +36,18 @@ From the repository root:
 
 ```sh
 # 1. Build the Rust static libraries for device and Simulator, generate the Swift bindings,
-#    create build/Tonekit.xcframework and copy everything into swift/TonekitSmoke.
+#    create build/Tonalkit.xcframework and copy everything into swift/TonalkitSmoke.
 #    The first run compiles the whole dependency tree twice (device and Simulator) and the
 #    bindings generator for the host: expect several minutes on a first run. Re-running is safe.
 scripts/build-xcframework.sh
 
 # 2. Run the Swift tests on the iOS Simulator.
-cd swift/TonekitSmoke
-xcodebuild test -scheme TonekitSmoke \
+cd swift/TonalkitSmoke
+xcodebuild test -scheme TonalkitSmoke \
   -destination 'platform=iOS Simulator,name=iPhone 15' 2>&1 | tee ../../build/xcodebuild-test.log
 
 # 3. The latency numbers.
-grep -E 'measured \[Time|TONEKIT_LATENCY' ../../build/xcodebuild-test.log
+grep -E 'measured \[Time|TONALKIT_LATENCY' ../../build/xcodebuild-test.log
 ```
 
 The first `xcodebuild` also resolves the package and boots a Simulator, which takes a minute.
@@ -58,11 +58,11 @@ Step 1 ends with:
 
 ```
 ==> done
-    XCFramework:  build/Tonekit.xcframework
-    Swift bindings in swift/TonekitSmoke/Sources/Tonekit/Generated/
+    XCFramework:  build/Tonalkit.xcframework
+    Swift bindings in swift/TonalkitSmoke/Sources/Tonalkit/Generated/
 ```
 
-and before that, `OK: all 177 FFI functions declared in the headers are defined in libtonekit_ffi.a`
+and before that, `OK: all 177 FFI functions declared in the headers are defined in libtonalkit_ffi.a`
 twice (once per library) and a line beginning `note: native-static-libs:` naming the system
 libraries the static library needs.
 
@@ -87,11 +87,11 @@ the 3 s of the spec's latency budget (R52); `analyze` then `assess` of the match
 reading, cold-start register, no distractors):
 
 ```
-Test Case '-[TonekitSmokeTests.SmokeTests testAssessLatency]' measured [Time, seconds] average: 0.xxx, ...
-TONEKIT_LATENCY audio_ms=4390 analyze_plus_assess_median_ms=xxx.x p95_ms=xxx.x runs=20
+Test Case '-[TonalkitSmokeTests.SmokeTests testAssessLatency]' measured [Time, seconds] average: 0.xxx, ...
+TONALKIT_LATENCY audio_ms=4390 analyze_plus_assess_median_ms=xxx.x p95_ms=xxx.x runs=20
 ```
 
-Please send back the `TONEKIT_LATENCY` line, the stripped library size (next section), the Mac
+Please send back the `TONALKIT_LATENCY` line, the stripped library size (next section), the Mac
 model and chip, the macOS and Xcode versions.
 This is informational in P0: the Simulator runs the Rust code natively on the Mac's CPU, so it
 is not the device number. The P1 gate is p95 on a physical iPhone 12. For scale, the whole CLI run
@@ -107,7 +107,7 @@ stripped size of both slices at its end. To get it by hand, from the repository 
 
 ```sh
 target=$(cargo metadata --no-deps --format-version 1 | sed -n 's/.*"target_directory":"\([^"]*\)".*/\1/p')
-cp "$target/aarch64-apple-ios/release/libtonekit_ffi.a" build/stripped-device.a
+cp "$target/aarch64-apple-ios/release/libtonalkit_ffi.a" build/stripped-device.a
 strip -S -x build/stripped-device.a      # debug and local symbols out, as a release app would have
 ls -l build/stripped-device.a            # the number to report: bytes
 ```
@@ -125,9 +125,9 @@ The workspace sets no `[profile.release]`, so the library is built with cargo's 
 (no LTO, 16 codegen units). `lto = true` and `codegen-units = 1` are the first settings to try if
 the size or the latency needs help; they are not applied in P0.
 
-`rand` and `getrandom` are in the library even though tonekit never draws random numbers (the core
+`rand` and `getrandom` are in the library even though tonalkit never draws random numbers (the core
 crates have no randomness): they arrive through `pyin → statrs → nalgebra → rand 0.8 →
-getrandom 0.2` (`cargo tree -p tonekit-ffi -i rand`). `Package.swift` links `Security` (with
+getrandom 0.2` (`cargo tree -p tonalkit-ffi -i rand`). `Package.swift` links `Security` (with
 `iconv` and `Foundation`) as a first guess at the list rustc's `native-static-libs` note gives;
 step 1 prints the real list, which decides, and it does not say which dependency needs which
 library. `getrandom` 0.2 asks the OS for entropy through CommonCrypto (`CCRandomGenerateBytes`) on
@@ -149,39 +149,39 @@ Send back the first error message (not the last: later ones cascade) and the two
 
 ```sh
 xcrun simctl list devices available | grep iPhone     # pick any listed name
-xcodebuild test -scheme TonekitSmoke -destination 'platform=iOS Simulator,name=<that name>'
+xcodebuild test -scheme TonalkitSmoke -destination 'platform=iOS Simulator,name=<that name>'
 ```
 
 If the list is empty, install a Simulator runtime: Xcode > Settings > Components. The device name
 does not matter to the test; the CI job pins `iPhone 15` on the macos-14 runner image.
 
-### 2. The package is not wired up: hundreds of `cannot find type 'RustBuffer' in scope` errors, `does not contain a scheme named "TonekitSmoke"` (or `not configured for the test action`), or `binary target ... does not contain a binary artifact`
+### 2. The package is not wired up: hundreds of `cannot find type 'RustBuffer' in scope` errors, `does not contain a scheme named "TonalkitSmoke"` (or `not configured for the test action`), or `binary target ... does not contain a binary artifact`
 
-The last one means step 1 did not finish: `swift/TonekitSmoke/Frameworks/Tonekit.xcframework`
-must exist. If the C module `TonekitFFI` is not wired up, you do **not** get
-`No such module 'TonekitFFI'`: the generated Swift wraps `import TonekitFFI` in
-`#if canImport(TonekitFFI)`, so the missing module goes unreported and everything that needs it
-fails instead. The symptoms are hundreds of errors in `Sources/Tonekit/Generated/*.swift` such as
+The last one means step 1 did not finish: `swift/TonalkitSmoke/Frameworks/Tonalkit.xcframework`
+must exist. If the C module `TonalkitFFI` is not wired up, you do **not** get
+`No such module 'TonalkitFFI'`: the generated Swift wraps `import TonalkitFFI` in
+`#if canImport(TonalkitFFI)`, so the missing module goes unreported and everything that needs it
+fails instead. The symptoms are hundreds of errors in `Sources/Tonalkit/Generated/*.swift` such as
 `cannot find type 'RustBuffer' in scope` and
-`cannot find 'ffi_tonekit_..._rustbuffer_from_bytes' in scope`, or
-`missing required module 'TonekitFFI'` in the test target. Check that the module map made it into
+`cannot find 'ffi_tonalkit_..._rustbuffer_from_bytes' in scope`, or
+`missing required module 'TonalkitFFI'` in the test target. Check that the module map made it into
 the Simulator slice:
 
 ```sh
-# from swift/TonekitSmoke (where step 2 leaves you); from the repository root, prefix the path
-# with swift/TonekitSmoke/
-cat Frameworks/Tonekit.xcframework/ios-arm64-simulator/Headers/module.modulemap
+# from swift/TonalkitSmoke (where step 2 leaves you); from the repository root, prefix the path
+# with swift/TonalkitSmoke/
+cat Frameworks/Tonalkit.xcframework/ios-arm64-simulator/Headers/module.modulemap
 ```
 
-It must say `module TonekitFFI` and list `tonekitFFI.h`, `tonekit_coreFFI.h` and
-`tonekit_ffiFFI.h`, which must sit next to it. All three generated Swift files import the same C
-module (`TonekitFFI`) on purpose: they pass `RustBuffer` values between each other, so it has to
+It must say `module TonalkitFFI` and list `tonalkitFFI.h`, `tonalkit_coreFFI.h` and
+`tonalkit_ffiFFI.h`, which must sit next to it. All three generated Swift files import the same C
+module (`TonalkitFFI`) on purpose: they pass `RustBuffer` values between each other, so it has to
 be one type. If the scheme is the problem, list them with `xcodebuild -list` in
-`swift/TonekitSmoke` and use `-scheme TonekitSmoke-Package`.
+`swift/TonalkitSmoke` and use `-scheme TonalkitSmoke-Package`.
 
 ### 3. Undefined symbols when linking (`_iconv_open`, a `_Sec...` symbol, ...)
 
-The static library needs some system libraries that `swift/TonekitSmoke/Package.swift` must name.
+The static library needs some system libraries that `swift/TonalkitSmoke/Package.swift` must name.
 It links `iconv`, `Security` and `Foundation`. Step 1 prints the list rustc reports (the
 `native-static-libs` line, also in `build/rustc-aarch64-apple-ios.log`). Add anything else to
 `linkerSettings` (`.linkedLibrary("name")` for `-lname`, `.linkedFramework("Name")` for
@@ -189,8 +189,8 @@ It links `iconv`, `Security` and `Foundation`. Step 1 prints the list rustc repo
 
 ### Also possible
 
-- **Swift compile errors** in `Sources/Tonekit/Generated/*.swift` (UniFFI 0.32.2 output, written for
-  Swift 5.8+, so Xcode 15+) or in `Tests/TonekitSmokeTests/SmokeTests.swift`. The test file was
+- **Swift compile errors** in `Sources/Tonalkit/Generated/*.swift` (UniFFI 0.32.2 output, written for
+  Swift 5.8+, so Xcode 15+) or in `Tests/TonalkitSmokeTests/SmokeTests.swift`. The test file was
   parsed but never compiled, so a typo is possible: the error message names the line. Fix it and
   re-run step 2; the bindings need no rebuild.
 - **`testAVAudioFileReadsTheFixture` fails but the others pass**: `AVAudioFile` could not read the
@@ -208,13 +208,13 @@ It links `iconv`, `Security` and `Foundation`. Step 1 prints the list rustc repo
 
 | Path | What |
 |---|---|
-| `crates/tonekit-ffi/` | the exported Rust API (`Pack`, `analyze`, `decode`, `lattice`, `assess`) and the two generator binaries (`--features cli`) |
-| `crates/tonekit-ffi/uniffi.toml` | one C module, `TonekitFFI`, for the three UniFFI crates (tonekit-core, tonekit, tonekit-ffi) |
+| `crates/tonalkit-ffi/` | the exported Rust API (`Pack`, `analyze`, `decode`, `lattice`, `assess`) and the two generator binaries (`--features cli`) |
+| `crates/tonalkit-ffi/uniffi.toml` | one C module, `TonalkitFFI`, for the three UniFFI crates (tonalkit-core, tonalkit, tonalkit-ffi) |
 | `scripts/build-xcframework.sh` | step 1 of the checklist |
 | `scripts/check-swift-bindings.sh`, `scripts/check-ffi-symbols.sh` | checks that also run on Linux, in CI |
-| `swift/TonekitSmoke/` | the SwiftPM package: binary target on the XCFramework, the generated bindings, the tests |
+| `swift/TonalkitSmoke/` | the SwiftPM package: binary target on the XCFramework, the generated bindings, the tests |
 | `.github/workflows/ci.yml` | the `ffi` job (Linux): the bindings and FFI-symbol checks on every change |
 | `.github/workflows/ios.yml` | the `ios` job (macos-14: the same two commands as above), on demand (Actions > ios > Run workflow) and on pull requests that touch the iOS bridge; its latency test runs in a quick mode (5 runs) |
 
-Generated files (`build/`, `swift/TonekitSmoke/Frameworks/`, `.../Generated/`, `.../Fixtures/`)
+Generated files (`build/`, `swift/TonalkitSmoke/Frameworks/`, `.../Generated/`, `.../Fixtures/`)
 are git-ignored.

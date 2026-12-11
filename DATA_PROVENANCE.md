@@ -1,6 +1,6 @@
 # Data provenance
 
-Every dataset, model and service that touches tonekit is listed in
+Every dataset, model and service that touches tonalkit is listed in
 [`data-register.csv`](data-register.csv). Every shipped pack directory carries a `PROVENANCE.toml`
 that lists each of the pack's data files (the pack TOML and its calibration), and CI checks that
 file against the register.

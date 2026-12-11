@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-import tonekit_py
+import tonalkit_py
 from scipy.io import wavfile
 from support import RATE, gate_corpus, make_clip
 
@@ -73,7 +73,7 @@ def test_each_result_has_a_syllable_per_intended_tone_with_the_right_shapes(corp
 
 
 def test_the_synthetic_correct_clips_are_measured(results):
-    """The generator is good enough that tonekit finds the syllables (an all-NotMeasured result
+    """The generator is good enough that tonalkit finds the syllables (an all-NotMeasured result
     would make every shape test above vacuous)."""
     correct = [r for r in results if r.label == "correct"]
     assert [r.overall is not None for r in correct] == [True, True]
@@ -110,13 +110,13 @@ def test_the_request_names_the_accent_and_distractors(
     )  # fmt: skip
 
     requests: list[dict] = []  # the request of each assess call
-    real_assess = tonekit_py.assess
+    real_assess = tonalkit_py.assess
 
     def spy(analysis_json, pack, calib, request_json):
         requests.append(json.loads(request_json))
         return real_assess(analysis_json, pack, calib, request_json)
 
-    monkeypatch.setattr(evaluate.tonekit_py, "assess", spy)
+    monkeypatch.setattr(evaluate.tonalkit_py, "assess", spy)
     (result,) = evaluate.run([clip], pack_toml, calib_json, "cmn-TW", root=root, cache_dir=tmp_path)
 
     (request,) = requests
@@ -169,13 +169,13 @@ def test_register_clips_give_the_speakers_other_clips_a_given_register(
     mixed = [clips[0], *register, other]  # the register clips are not first in the manifest
 
     registers: list[str | None] = []  # the register_json of each analyze call, in call order
-    real_analyze = tonekit_py.analyze
+    real_analyze = tonalkit_py.analyze
 
     def spy(pcm, sample_rate, register_json=None, f0_json=None):
         registers.append(register_json)
         return real_analyze(pcm, sample_rate, register_json, f0_json)
 
-    monkeypatch.setattr(evaluate.tonekit_py, "analyze", spy)
+    monkeypatch.setattr(evaluate.tonalkit_py, "analyze", spy)
     got = evaluate.run(mixed, pack_toml, calib_json, None, root=root, cache_dir=tmp_path)
     by_id = {r.id: r for r in got}
 
@@ -230,7 +230,7 @@ def test_analyses_are_cached_by_content_and_reused(
     def boom(*args, **kwargs):
         raise AssertionError("analyze called although the analysis is cached")
 
-    monkeypatch.setattr(evaluate.tonekit_py, "analyze", boom)
+    monkeypatch.setattr(evaluate.tonalkit_py, "analyze", boom)
     again = evaluate.run(clips, pack_toml, calib_json, None, root=root, cache_dir=tmp_path)
     assert again == first
 

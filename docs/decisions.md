@@ -1,11 +1,12 @@
 # Decisions
 
-The choices that shaped tonekit's behaviour, data and build, numbered `R1` to `R125`. Code comments
+The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R126`. Code comments
 and tests cite them as "ruling R27" or just `R27`; this is where they are written down. Each entry
 says what was decided, why, and what it costs if it turns out wrong. The spec
 ([`docs/superpowers/specs/`](superpowers/specs/2026-09-28-tone-assessment-design.md)) says what
-tonekit is meant to do; these entries are the places where the spec was ambiguous, contradicted
-itself or could not be built as written, and the answer is now fixed.
+tonalkit is meant to do; these entries are the places where the spec was ambiguous, contradicted
+itself or could not be built as written, and the answer is now fixed. Entries written before R126
+name the library `tonekit` (its crates were `tonekit-*`); they are kept as written.
 
 An entry can amend an earlier one (R48 amends R47, R50 supersedes part of R33). The latest entry
 on a point wins. Entries about how the work was organised are one line each under
@@ -1128,6 +1129,23 @@ speakers with tones transcribed per recording, far more than the five or more ca
 speakers the template fit was waiting for. **Cost if wrong.** zh-TW and zh-HK speakers (Common
 Voice is the register's only source of them) wait; adding the reader later is one more corpus
 module plus the trust mark.
+
+### R126: The library is tonalkit
+
+**Decision.** The library, its crates (`tonalkit`, `tonalkit-*`), the CLI binary, the Python module
+(`tonalkit_py`), the Swift module and XCFramework (`Tonalkit`) and its public schema strings
+(`"tonalkit.assessment.v1"`, `"tonalkit.lattice.v1"`) are named tonalkit. The recording kit's wire
+formats and ids (`tonekit.session.v1`, `tonekit-s05-v1-*` bundle names, `kit/schema/`), the
+harness package `tonekit_harness`, its `tkh` command, `TONEKIT_DATA` and the harness's own file
+schemas (`tonekit.relabels.v1`, `tonekit.eval-results.v1`, `tonekit.review-page.v1`) keep their
+names. Dated documents (`docs/research/`, `docs/superpowers/`, `docs/s05/`) and earlier entries
+here keep the old name. **Why.** The brand matches tonalkit.tech and the repository. `tonekit`
+collides with guitar-tone and fitness products. `tōnkit` was rejected: package registries are
+ASCII-only and the npm name `tonkit` is taken. The kit and harness ids stay because volunteers'
+existing bundles must still pass intake and existing data must still read. **Cost if wrong.**
+Two names live in the tree until the harness and kit ids are migrated; anyone searching for
+`tonekit` in old documents has to know it is the same library. A later rename of the kit ids
+needs a versioned schema (`v2`) and intake that reads both.
 
 ## Process
 

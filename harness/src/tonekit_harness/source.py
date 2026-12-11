@@ -1,9 +1,9 @@
 """Source clips for the synthetic corpus: a correct recording analysed once with WORLD and
-tonekit, ready to be perturbed many times (`prepare`), and the loader that prepares every correct
+tonalkit, ready to be perturbed many times (`prepare`), and the loader that prepares every correct
 clip of a manifest with its speaker's register, one at a time (`load_sources`).
 
-A syllable's extent is its voiced core (`voiced_core`): within the span tonekit decoded for it, the
-longest run of frames that WORLD and tonekit's pitch tracker both call voiced, so a stray voiced
+A syllable's extent is its voiced core (`voiced_core`): within the span tonalkit decoded for it, the
+longest run of frames that WORLD and tonalkit's pitch tracker both call voiced, so a stray voiced
 frame at the edge of a span does not stretch it."""
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-import tonekit_py
+import tonalkit_py
 
 from . import calibration, evaluate, manifest, world
 from .family import SynthError
@@ -85,17 +85,17 @@ def _extents(
 ) -> list[tuple[int, int] | None]:
     """The voiced core [start, end) of each intended syllable, or None if it has none to redraw.
 
-    tonekit decodes the clip against its own intended reading (analysed with the speaker's
+    tonalkit decodes the clip against its own intended reading (analysed with the speaker's
     register, so the same way the grader will see it) to say where each syllable is. A decoded span
     can include silence or a neighbour's tail, and WORLD calls some noise voiced, so the core is
-    the longest run (`voiced_core`) of frames that both WORLD and tonekit's pitch tracker call
+    the longest run (`voiced_core`) of frames that both WORLD and tonalkit's pitch tracker call
     voiced within the span."""
     analysis_json = evaluate.analyze_pcm(clip.id, pcm, register_json)
     analysis = json.loads(analysis_json)
     voiced = world_voiced & np.array([f["hz"] is not None for f in analysis["f0"]["frames"]])
     intended = json.loads(manifest.to_candidate_json(clip.intended))
     try:
-        decoded = tonekit_py.decode(
+        decoded = tonalkit_py.decode(
             analysis_json,
             pack_toml,
             calib_json,
@@ -107,7 +107,7 @@ def _extents(
     syllables = json.loads(decoded)["candidates"][0]["syllables"]
     if len(syllables) != len(clip.intended.tones):
         raise SynthError(
-            f"{clip.id}: tonekit found {len(syllables)} syllables, "
+            f"{clip.id}: tonalkit found {len(syllables)} syllables, "
             f"not the intended {len(clip.intended.tones)}"
         )
     extents: list[tuple[int, int] | None] = []

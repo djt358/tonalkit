@@ -5,8 +5,8 @@ Each speaker's clips are graded causally, as Bendy would meet them: first the å¦
 clips, then the rest in the order they were read (`session_order`). Each clip is graded with the
 register rolled from the drill and that speaker's earlier clips only, never later ones, and is
 then rolled in under the calibration's `rolling_register` parameters: into a `RollingRegister`
-(`tonekit_py.roll_register`, a time-weighted pool of voiced frames) for `rolling`, into a plain
-four-number `Register` (`tonekit_py.roll_register_lite`) for `rolling-lite`. A clip that measured
+(`tonalkit_py.roll_register`, a time-weighted pool of voiced frames) for `rolling`, into a plain
+four-number `Register` (`tonalkit_py.roll_register_lite`) for `rolling-lite`. A clip that measured
 nothing teaches nothing.
 """
 
@@ -17,7 +17,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import tonekit_py
+import tonalkit_py
 
 from .manifest import Clip
 from .register_json import register_json
@@ -47,7 +47,7 @@ def rolling_registers(
 ) -> tuple[dict[str, str | None], dict[str, Result]]:
     """Clip id -> the register JSON its clip was graded with (None: a cold start, nothing rolled
     in yet), and every clip's result, graded on the way. `lite` rolls the four-number form."""
-    roll = tonekit_py.roll_register_lite if lite else tonekit_py.roll_register
+    roll = tonalkit_py.roll_register_lite if lite else tonalkit_py.roll_register
     registers: dict[str, str | None] = {}
     by_id: dict[str, Result] = {}
     rolling: dict[str, str] = {}  # speaker -> what was rolled (JSON), once it has learnt something

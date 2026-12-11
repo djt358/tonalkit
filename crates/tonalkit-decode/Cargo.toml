@@ -1,0 +1,18 @@
+[package]
+name = "tonalkit-decode"
+version = "0.1.0"
+description = "Closed-set candidate decoding of any syllable count and the open per-syllable tone lattice for tonalkit."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+tonalkit-core = { path = "../tonalkit-core" }
+tonalkit-pack = { path = "../tonalkit-pack" }
+tonalkit-shape = { path = "../tonalkit-shape" }
+tonalkit-segment = { path = "../tonalkit-segment" }
+
+[dev-dependencies]
+tonalkit-f0 = { path = "../tonalkit-f0" }
+tonalkit-testkit = { path = "../tonalkit-testkit" }
+approx = { workspace = true }

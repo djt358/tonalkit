@@ -2,7 +2,7 @@
 (`fit.observe`) and `tkh eval` cope with sentence-length clips.
 
 Public corpora are read sentences of 5 to 47 syllables. This grades fluent synthetic phrases of
-4 to 48 syllables (tonekit-testkit's `synth_fluent`, four voices, six phrases each per length,
+4 to 48 syllables (tonalkit-testkit's `synth_fluent`, four voices, six phrases each per length,
 each level and with one Chao step of declination) as `sentence` clips, the way
 `tkh eval --register-from speaker` and `tkh fit` read them, and prints, per length and
 declination:
@@ -15,7 +15,7 @@ declination:
 
 From harness/:
 
-    cargo run -p tonekit-testkit --example probe_phrases --release -- /tmp/probe
+    cargo run -p tonalkit-testkit --example probe_phrases --release -- /tmp/probe
     uv run python scripts/length_probe.py /tmp/probe
 
 Synthetic audio only; nothing is written but the WAVs the example makes.

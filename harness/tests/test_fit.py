@@ -8,7 +8,7 @@ import math
 from pathlib import Path
 
 import pytest
-import tonekit_py
+import tonalkit_py
 
 from tonekit_harness import cli
 from tonekit_harness.fit import cli as fit_cli
@@ -76,7 +76,7 @@ def test_tkh_fit_refuses_a_gate_speaker(corpus, tmp_path, capsys):
     assert not out.exists()
 
 
-def test_tkh_fit_writes_a_calibration_tonekit_loads(corpus, tmp_path):
+def test_tkh_fit_writes_a_calibration_tonalkit_loads(corpus, tmp_path):
     root, _ = corpus
     corpus_toml(root / "corpus.toml", {"dj": "calib"})
     out = tmp_path / "fitted.calib.json"
@@ -91,10 +91,10 @@ def test_tkh_fit_writes_a_calibration_tonekit_loads(corpus, tmp_path):
         for place in ("phrase_final", "other"):
             assert sorted(fitted[section][place]) == TONES
             assert all(v <= 0 for v in fitted[section][place].values())
-    # tonekit accepts it: a lattice of silence loads the pack with it.
-    analysis = tonekit_py.analyze([0.0] * 1600, 16000)
+    # tonalkit accepts it: a lattice of silence loads the pack with it.
+    analysis = tonalkit_py.analyze([0.0] * 1600, 16000)
     grading = json.dumps({"accent": "cmn-standard", "style": None, "style_weight": 0.0})
-    tonekit_py.lattice(analysis, (PACKS / "cmn.toml").read_text(encoding="utf-8"), out.read_text(encoding="utf-8"), grading)
+    tonalkit_py.lattice(analysis, (PACKS / "cmn.toml").read_text(encoding="utf-8"), out.read_text(encoding="utf-8"), grading)
 
 
 def test_a_fit_starts_without_the_start_calibrations_evidence(corpus, monkeypatch):
@@ -134,7 +134,7 @@ def test_tkh_fit_writes_a_fitted_pack_and_refuses_a_component_weight_out_of_rang
     text = pack.read_text(encoding="utf-8")
     assert text.startswith("# cmn pack, fitted by `tkh fit` (ruling R109)")
     grading = json.dumps({"accent": "cmn-standard", "style": None, "style_weight": 0.0})
-    tonekit_py.lattice(tonekit_py.analyze([0.0] * 1600, 16000), text, out.read_text(encoding="utf-8"), grading)
+    tonalkit_py.lattice(tonalkit_py.analyze([0.0] * 1600, 16000), text, out.read_text(encoding="utf-8"), grading)
 
 
 def obs(tone: str, kind: str, final: bool = True, creaky: bool = False) -> Observation:

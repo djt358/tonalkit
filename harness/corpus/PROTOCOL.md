@@ -21,7 +21,7 @@ under the self-release in `RELEASE-dj.md` so that derived calibration can ship.
 | `diag_minimal` | 10 tone-minimal spell sets of 2 members each (买/卖, 水/睡 patterns). Record each member once; list the other member as a `distractor`. | 20 |
 | `diag_context` | Not recorded for this corpus. The volunteer deck's contrasts of the citation (`isolated`) and sandhi (`phrase`) readings of the same syllables (一 / 一杯 / 一块); all `correct`. | n/a |
 | `quiet` | 5 gate pairs re-recorded in a quiet room. | 10 |
-| `register` | 妈麻马骂 ×8 (eight clips). Eight clips make 32 syllables, above tonekit's 30-syllable cold-start threshold, so gate clips are graded with a warm register and no ×1.5 tolerance widening. | 8 |
+| `register` | 妈麻马骂 ×8 (eight clips). Eight clips make 32 syllables, above tonalkit's 30-syllable cold-start threshold, so gate clips are graded with a warm register and no ×1.5 tolerance widening. | 8 |
 | `synthetic` | Not recorded. Derived clips (WORLD resynthesis) for tests and diagnostics only. | n/a |
 
 The recorded sets total 128 clips (40 + 40 + 10 + 20 + 10 + 8). After writing the manifest, check
@@ -51,7 +51,7 @@ From `harness/`:
    synthetic clips: the headline then reads `SMOKE (synthetic)`. A manifest that mixes
    `set: "synthetic"` rows with `gate` rows is an error. A speaker's `register` clips are graded first and their register is
    used for that speaker's other clips. Analyses are cached in `.cache/analysis/` (keyed by the
-   WAV bytes, the register and the installed `tonekit_py`); `--no-cache` bypasses the cache.
+   WAV bytes, the register and the installed `tonalkit_py`); `--no-cache` bypasses the cache.
 
 ## Volunteer bundles (the S0.5 kit)
 

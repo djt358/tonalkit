@@ -1,4 +1,4 @@
-"""A tonekit `Register` as the one JSON text the harness passes to `analyze` (and keys the
+"""A tonalkit `Register` as the one JSON text the harness passes to `analyze` (and keys the
 analysis cache on): sorted keys, no spaces, so equal registers are equal text."""
 
 from __future__ import annotations

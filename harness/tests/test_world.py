@@ -1,4 +1,4 @@
-"""The WORLD wrapper: analysis on tonekit's frame grid, and resynthesis that keeps the pitch."""
+"""The WORLD wrapper: analysis on tonalkit's frame grid, and resynthesis that keeps the pitch."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from tonekit_harness import synth, world
 
 
 @pytest.mark.parametrize("extra", [0, 1, 79, 159])
-def test_world_analysis_is_on_tonekits_grid(extra):
+def test_world_analysis_is_on_tonalkits_grid(extra):
     pcm = np.concatenate([utterance(["1", "2"]), np.zeros(extra, dtype=np.float32)])
     w = world.analyse(pcm)
     assert len(w.f0) == len(w.sp) == len(w.ap) == len(pcm) // 160 + 1

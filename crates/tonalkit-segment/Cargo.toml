@@ -1,0 +1,16 @@
+[package]
+name = "tonalkit-segment"
+version = "0.1.0"
+description = "Speech region, syllable nuclei and candidate syllable boundaries for tonalkit."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+tonalkit-core = { path = "../tonalkit-core" }
+
+[dev-dependencies]
+tonalkit-f0 = { path = "../tonalkit-f0" }
+tonalkit-testkit = { path = "../tonalkit-testkit" }
+approx = { workspace = true }
+proptest = { workspace = true }

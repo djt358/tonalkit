@@ -1,4 +1,4 @@
-"""`evaluate.run(..., f0=...)`: grading with an f0 provider other than tonekit's own pYIN. The
+"""`evaluate.run(..., f0=...)`: grading with an f0 provider other than tonalkit's own pYIN. The
 default (`f0=None`) must stay exactly what it was: the same results and the same cache keys."""
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ def corpus(tmp_path_factory):
 def old_cache_key(wav: bytes, register_json: str | None) -> str:
     """The analysis cache key as it was before f0 providers existed."""
     h = hashlib.sha256()
-    for part in (wav, (register_json or "").encode(), evaluate.tonekit_py_fingerprint().encode()):
+    for part in (wav, (register_json or "").encode(), evaluate.tonalkit_py_fingerprint().encode()):
         h.update(len(part).to_bytes(8, "big"))
         h.update(part)
     return h.hexdigest()
@@ -51,20 +51,20 @@ def test_a_named_provider_hands_its_track_to_analyze_as_f0_json(
 ):
     root, clips = corpus
     seen: list[str | None] = []
-    real = evaluate.tonekit_py.analyze
+    real = evaluate.tonalkit_py.analyze
 
     def spy(pcm, sample_rate, register_json=None, f0_json=None):
         seen.append(f0_json)
         return real(pcm, sample_rate, register_json, f0_json)
 
-    monkeypatch.setattr(evaluate.tonekit_py, "analyze", spy)
+    monkeypatch.setattr(evaluate.tonalkit_py, "analyze", spy)
     evaluate.run(clips[:1], pack_toml, calib_json, None, root=root, use_cache=False, f0="swift-f0")
     (f0_json,) = seen
     assert json.loads(f0_json)["provider"] == pitch_tracks.provider_identity("swift-f0")
 
     seen.clear()
     evaluate.run(clips[:1], pack_toml, calib_json, None, root=root, use_cache=False)
-    assert seen == [None]  # pYIN: tonekit computes its own track
+    assert seen == [None]  # pYIN: tonalkit computes its own track
 
 
 def test_swift_f0_grades_a_support_clip(corpus, pack_toml, calib_json):
@@ -97,7 +97,7 @@ def test_the_provider_joins_the_cache_key_and_its_entries_are_reused(
         raise AssertionError("the provider ran although its analysis is cached")
 
     monkeypatch.setattr(pitch_tracks, "provider_track", boom)
-    monkeypatch.setattr(evaluate.tonekit_py, "analyze", boom)
+    monkeypatch.setattr(evaluate.tonalkit_py, "analyze", boom)
     again = evaluate.run(*args, root=root, cache_dir=tmp_path, f0="swift-f0")
     assert again == swift
 

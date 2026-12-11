@@ -1,4 +1,4 @@
-"""`tkh eval --results PATH`: how tonekit graded each clip, as JSON (`tonekit.eval-results.v1`).
+"""`tkh eval --results PATH`: how tonalkit graded each clip, as JSON (`tonekit.eval-results.v1`).
 
 The report is the human-readable view; this file is for tools that need the scorer's view clip by
 clip and syllable by syllable, such as `tkh review` (heard tone and p_correct per syllable). It
@@ -30,11 +30,11 @@ class ResultsError(ValueError):
 
 class SyllableResult(StrictModel):
     expected: str  # the intended reading's tone
-    heard: str | None  # tonekit's best tone for the syllable; None: not measured
+    heard: str | None  # tonalkit's best tone for the syllable; None: not measured
     p_correct: float
     distance: float | None
     measured: str  # "Full", "Partial" or "NotMeasured"
-    issues: list[str] = []  # tonekit `MeasureIssue` names
+    issues: list[str] = []  # tonalkit `MeasureIssue` names
 
     def syllable(self) -> Syllable:
         """As `evaluate.Syllable`, whose properties (`fallback`, `unpitched`) say how to read it."""

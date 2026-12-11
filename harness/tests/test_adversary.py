@@ -1,5 +1,5 @@
 """The random-search adversary: what counts as a find, the order and files it returns, and that a
-failing trial never stops the search. Most tests replace tonekit's grader with a scripted one, so
+failing trial never stops the search. Most tests replace tonalkit's grader with a scripted one, so
 they check the search's bookkeeping quickly; the θ = 1.01 test and the CLI run the real grader."""
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-import tonekit_py
+import tonalkit_py
 from support import utterance, write_clip, write_manifest
 
 from tonekit_harness import adversary, cli, evaluate, families, manifest, source, synth
@@ -154,14 +154,14 @@ def test_an_unscored_reject_sorts_before_every_scored_one(sources, tmp_path, mon
 # ---- robustness and determinism ------------------------------------------------------------------
 
 
-def test_a_trial_that_fails_inside_tonekit_is_counted_and_skipped(sources, tmp_path, monkeypatch):
+def test_a_trial_that_fails_inside_tonalkit_is_counted_and_skipped(sources, tmp_path, monkeypatch):
     calls, failed_ids = [], []
 
     def score(clip):
         calls.append(clip.id)
         if len(calls) % 3 == 0:
             failed_ids.append(clip.id)
-            raise EvalError(f"{clip.id}: tonekit said no")
+            raise EvalError(f"{clip.id}: tonalkit said no")
         return None
 
     scripted(monkeypatch, score)
@@ -423,13 +423,13 @@ def test_a_source_carries_its_speakers_register_and_is_analysed_with_it(
     register_manifest, monkeypatch
 ):
     registers = []  # the register_json of each analyze call, in call order
-    real_analyze = tonekit_py.analyze
+    real_analyze = tonalkit_py.analyze
 
     def spy(pcm, sample_rate, register_json=None, f0_json=None):
         registers.append(register_json)
         return real_analyze(pcm, sample_rate, register_json, f0_json)
 
-    monkeypatch.setattr(evaluate.tonekit_py, "analyze", spy)
+    monkeypatch.setattr(evaluate.tonalkit_py, "analyze", spy)
     by_id = {s.clip.id: s for s in load(register_manifest)}
 
     dj = json.loads(by_id["dj-413"].register_json)

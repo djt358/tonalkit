@@ -74,7 +74,7 @@ def test_the_environment_beats_the_default(tmp_path):
     assert data_root(None, environ={"TONEKIT_DATA": str(tmp_path / "env")}) == tmp_path / "env"
 
 
-def test_the_default_is_tonekit_data_in_the_home_directory(monkeypatch, tmp_path):
+def test_the_default_is_tonalkit_data_in_the_home_directory(monkeypatch, tmp_path):
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.delenv("TONEKIT_DATA", raising=False)
     assert data_root() == tmp_path / "tonekit-data"
