@@ -37,7 +37,7 @@ export function describeSyllable(s: ExplainedSyllable, card: Syllable | undefine
   return {
     ...base,
     heard: s.heard === null ? COPY.unclear : `Heard tone ${s.heard}`,
-    match: s.p_correct === null ? null : { p: s.p_correct, label: matchLabel(s.p_correct) },
+    match: s.heard === null || s.p_correct === null ? null : { p: s.p_correct, label: matchLabel(s.p_correct) },
     advice: topDeltas(s.deltas).map((d) => ({ text: adviceFor(d), icon: adviceIcon(d.kind) })),
     measured: true,
   };

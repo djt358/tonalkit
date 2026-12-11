@@ -120,13 +120,14 @@ async function runSample(): Promise<void> {
   const sample = card.sample;
   if (!sample) return;
   analysedCard = card;
+  // Start playback now, inside the click gesture: iOS Safari blocks play() after an await.
+  const audio = new Audio(sample.url);
+  audio.play().catch((e) => console.warn("sample playback was blocked", e));
   dispatch({ type: "sample" });
   try {
     const res = await fetch(sample.url);
     if (!res.ok) throw new Error(`sample: HTTP ${res.status}`);
     const buffer = await res.arrayBuffer();
-    // Play it too (same-origin URL: the CSP allows no blob: media), so the visitor hears it.
-    new Audio(sample.url).play().catch(() => {});
     const { samples, rate } = parseWav(buffer);
     analyse(resample(samples, rate, TARGET_RATE));
   } catch (e) {
@@ -293,8 +294,10 @@ el.errorSample.addEventListener("click", () => void runSample());
 document.addEventListener("keydown", (ev) => {
   if (ev.key !== " " || ev.repeat || ev.metaKey || ev.ctrlKey || ev.altKey) return;
   const t = ev.target as HTMLElement | null;
-  // Buttons, links and inputs keep their own Space behaviour.
-  if (t?.closest("button, a, input, select, textarea, summary, [contenteditable]")) return;
+  // The focused card radio is where focus lands after picking a card, so Space still records there.
+  const onCardRadio = t?.matches("input[type=radio][name=card]") === true;
+  // Buttons, links and other inputs keep their own Space behaviour.
+  if (!onCardRadio && t?.closest("button, a, input, select, textarea, summary, [contenteditable]")) return;
   ev.preventDefault();
   if (!el.record.hidden) toggle();
 });

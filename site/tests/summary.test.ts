@@ -44,6 +44,16 @@ describe("describeSyllable", () => {
     expect(describeSyllable(syl({ heard: null }), card.syllables[0]!).heard).toBe("Tone unclear");
   });
 
+  test("an unclear tone shows no match word or meter, since they would contradict it", () => {
+    const d = describeSyllable(syl({ heard: null, p_correct: 0.9 }), card.syllables[0]!);
+    expect(d.heard).toBe("Tone unclear");
+    expect(d.match).toBeNull();
+  });
+
+  test("a heard tone keeps its match", () => {
+    expect(describeSyllable(syl({ heard: "4", p_correct: 0.9 }), card.syllables[0]!).match).not.toBeNull();
+  });
+
   test("a different tone heard is named", () => {
     expect(describeSyllable(syl({ heard: "2" }), card.syllables[0]!).heard).toBe("Heard tone 2");
   });
@@ -74,7 +84,7 @@ describe("announce", () => {
     expect(text).toBe(
       "Result for 一杯水. yì: Tone 4, falling. Heard tone 4. Close match. Start higher. Use more of your range. " +
         "bēi: Tone 1, high and level. Heard tone 1. Close match. " +
-        "shuǐ: Tone 3, low, dipping. Tone unclear. Close match.",
+        "shuǐ: Tone 3, low, dipping. Tone unclear.",
     );
   });
 

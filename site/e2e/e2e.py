@@ -218,6 +218,18 @@ def space_and_tap_stop(run: Run) -> None:
     run.clean(page)
 
 
+def space_after_card_click(run: Run) -> None:
+    """The natural flow: click a card (focus lands on its radio), then Space starts a take."""
+    page = run.page()
+    page.goto(run.base + "/demo")
+    page.locator("input[value='yi-bei-shui']").locator("xpath=..").click()
+    expect(page.locator("input[value='yi-bei-shui']")).to_be_focused()
+    page.keyboard.press("Space")
+    expect(page.locator("body")).to_have_attribute("data-phase", "recording", timeout=10_000)
+    expect(page.locator("input[value='yi-bei-shui']")).to_be_checked()
+    run.clean(page)
+
+
 def quiet_take(run: Run) -> None:
     page = run.page()
     page.goto(run.base + "/demo")
@@ -287,14 +299,14 @@ def axe_scan(run: Run) -> None:
             if action == "sample":
                 page.click("#sample")
                 expect(page.locator("#chips > li")).to_have_count(3, timeout=30_000)
-                page.wait_for_timeout(3500)
+                settle(page)
             elif action == "record" and not REAL:
                 page.click("#record")
                 expect(page.locator("body")).to_have_attribute("data-phase", "recording", timeout=10_000)
                 page.wait_for_timeout(600)
                 page.click("#record")
                 expect(page.locator("body")).to_have_attribute("data-phase", "result", timeout=30_000)
-                page.wait_for_timeout(3500)
+                settle(page)
             page.add_script_tag(path=str(AXE))
             result = page.evaluate(
                 "axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] })"
@@ -303,6 +315,18 @@ def axe_scan(run: Run) -> None:
                 nodes = ", ".join(n["target"][0] if isinstance(n["target"][0], str) else str(n["target"]) for n in v["nodes"][:4])
                 run.problems.append(f"axe {path} {action or ''} {scheme}: {v['id']} ({v['impact']}): {nodes}")
             page.context.close()
+
+
+def settle(page) -> None:
+    """Wait until every animation (readout and card glyph) has finished, so shots show the resting state."""
+    # Poll with evaluate: wait_for_function's string eval is blocked by the page's CSP.
+    for _ in range(75):
+        if page.evaluate("() => document.getAnimations().every(a => a.playState === 'finished')"):
+            break
+        page.wait_for_timeout(200)
+    else:
+        raise AssertionError("animations did not settle within 15 s")
+    page.wait_for_timeout(200)
 
 
 def shots(run: Run, mic: str, out: Path) -> None:
@@ -343,7 +367,7 @@ def shots(run: Run, mic: str, out: Path) -> None:
                 page.wait_for_timeout(900)
                 page.click("#record")
                 expect(page.locator("body")).to_have_attribute("data-phase", "result", timeout=30_000)
-                page.wait_for_timeout(3500)
+                settle(page)
                 page.screenshot(path=out / f"result-{scenario}-{tag}.png", full_page=True)
                 page.context.close()
 
@@ -352,7 +376,7 @@ def shots(run: Run, mic: str, out: Path) -> None:
             page.goto(run.base + "/demo")
             page.click("#sample")
             expect(page.locator("#chips > li")).to_have_count(3, timeout=30_000)
-            page.wait_for_timeout(3500)
+            settle(page)
             page.screenshot(path=out / f"result-sample-{tag}.png", full_page=True)
             page.context.close()
 
@@ -402,7 +426,7 @@ def main() -> int:
                     )
                     run = Run(browser, base, problems)
                     checks = {
-                        "pausing": [lambda: mic_path(run, "silence"), lambda: sample_path(run), lambda: space_and_tap_stop(run)],
+                        "pausing": [lambda: mic_path(run, "silence"), lambda: sample_path(run), lambda: space_and_tap_stop(run), lambda: space_after_card_click(run)],
                         "talking": [lambda: mic_path(run, "cap"), lambda: denied(run), lambda: in_app(run),
                                     lambda: reduced_motion(run), lambda: developer_page(run), lambda: axe_scan(run)],
                         "quiet": [lambda: quiet_take(run)],
