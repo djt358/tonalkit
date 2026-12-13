@@ -18,6 +18,7 @@ export default defineConfig({
     starlight({
       title: "tonalkit",
       description: "Lexical tone assessment from a short recording, on-device. Rust, Swift, Python, WebAssembly.",
+      customCss: ["./src/styles/tonalkit.css"],
       social: [{ icon: "github", label: "GitHub", href: "https://github.com/djt358/tonalkit" }],
       editLink: { baseUrl: "https://github.com/djt358/tonalkit/edit/main/site/docs/" },
       lastUpdated: false,

@@ -185,6 +185,23 @@ describe("build", () => {
       expect(csp).not.toMatch(/script-src[^;]*unsafe-inline/);
     });
 
+    test("the developer page and the demo link to the docs from their nav", () => {
+      for (const f of ["index.html", "demo.html"]) {
+        const nav = read(out, f).match(/<nav aria-label="Site">([\s\S]*?)<\/nav>/)?.[1] ?? "";
+        expect(nav).toContain('<a href="/docs/">Docs</a>');
+      }
+    });
+
+    test("the docs wear the site's palette: its accent and gradient, in both themes", () => {
+      const css = (readdirSync(join(out, "docs/_astro")) as string[])
+        .filter((f) => f.endsWith(".css"))
+        .map((f) => read(out, `docs/_astro/${f}`))
+        .join("\n")
+        .toLowerCase();
+      for (const colour of ["#2f4fd6", "#8ea2ff", "#0a85a8", "#6f45dc", "#b2387f", "#fbfaf7", "#111214"])
+        expect(css).toContain(colour);
+    });
+
     test("every _headers line fits Cloudflare's limit", () => {
       expect(overlongLines(read(out, "_headers"))).toEqual([]);
     });
