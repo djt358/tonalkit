@@ -1,14 +1,15 @@
 // Builds tonalkit.tech into site/dist/: the two pages (the developer page's code highlighted
 // here, at build time) and their stylesheet, the page bundle
 // (demo.js), the engine worker (worker.js, with the Mandarin pack baked in as text), the kit's
-// capture worklet, the WASM engine from ENGINE_DIR (scripts/build-wasm.sh output), the samples
-// and _headers. Static output only.
+// capture worklet, the WASM engine from ENGINE_DIR (scripts/build-wasm.sh output), the samples,
+// _headers, and the docs under docs/ (docs.ts: Astro + Starlight). Static output only.
 //
 //   ENGINE_DIR=/path/to/wasm-out bun build.ts       release
 //   TONALKIT_FAKE_ENGINE=1 bun build.ts             dev: canned results, the page says so
 //   OUT=/somewhere bun build.ts                     another output directory
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { buildDocs } from "./docs";
 import { highlightHtml } from "./src/build/highlight";
 
 const SITE = import.meta.dir;
@@ -75,6 +76,7 @@ export async function build({ out, engineDir, fake }: BuildOptions): Promise<voi
 
   const headers = readFileSync(join(out, "_headers"), "utf8");
   if (!headers.includes(`Content-Security-Policy: ${CSP}`)) throw new Error("public/_headers does not carry the CSP");
+  await buildDocs(out);
   const page = readFileSync(join(out, "demo.js"), "utf8");
   if (page.includes("tonalkit_wasm")) throw new Error("demo.js names the engine: only the worker may load it");
   writeFileSync(join(out, "build.json"), `${JSON.stringify({ fake, engine: Boolean(engineDir) && !fake })}\n`);

@@ -1,8 +1,10 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { build, CSP } from "../build";
+import { headersFor } from "../dev";
+import { inlineScripts, overlongLines, sha256 } from "../src/docs/csp";
 
 const tmp = mkdtempSync(join(tmpdir(), "tonalkit-site-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
@@ -115,6 +117,104 @@ describe("build", () => {
 
     test("leaves the demo page's markup as written", () => {
       expect(read(out, "demo.html")).toBe(readFileSync(join(import.meta.dir, "../src/pages/demo.html"), "utf8"));
+    });
+  });
+
+  describe("the docs (/docs, Astro + Starlight)", async () => {
+    const out = join(tmp, "docs-release");
+    await build({ out, engineDir: engineDir(), fake: false });
+    const pages = (readdirSync(join(out, "docs"), { recursive: true }) as string[])
+      .filter((f) => f.endsWith(".html"))
+      .map((f) => `docs/${f}`);
+
+    test("builds every docs page under /docs, beside the landing page and the demo", () => {
+      for (const f of [
+        "docs/index.html",
+        "docs/quickstart/index.html",
+        "docs/status/index.html",
+        "docs/bindings/rust/index.html",
+        "docs/bindings/swift/index.html",
+        "docs/bindings/python/index.html",
+        "docs/bindings/javascript/index.html",
+        "docs/favicon.svg",
+        "index.html",
+        "demo.html",
+      ])
+        expect(existsSync(join(out, f))).toBe(true);
+      expect(pages.length).toBeGreaterThanOrEqual(12);
+    });
+
+    test("docs pages load nothing from another origin, and only assets under /docs", () => {
+      for (const f of pages) {
+        const page = read(out, f);
+        // What the browser loads: scripts, images, frames, and stylesheets, icons and preloads.
+        const loads = [
+          ...page.matchAll(/<(?:script|img|iframe)\b[^>]*\ssrc="([^"]+)"/g),
+          ...page.matchAll(
+            /<link\b(?=[^>]*\srel="(?:stylesheet|icon|shortcut icon|modulepreload|preload)")[^>]*\shref="([^"]+)"/g,
+          ),
+        ].map((m) => m[1]!);
+        expect(loads.length).toBeGreaterThan(0);
+        for (const url of loads) expect(url).toStartWith("/docs/");
+      }
+    });
+
+    test("_headers keeps the site-wide block as is and adds the docs' own policy after it", () => {
+      const h = read(out, "_headers");
+      expect(h.startsWith(read(join(import.meta.dir, ".."), "public/_headers").trimEnd())).toBe(true);
+      expect(headersFor(h, "/")["Content-Security-Policy"]).toBe(CSP);
+      expect(headersFor(h, "/demo")["Permissions-Policy"]).toBe("microphone=(self)");
+      const docs = headersFor(h, "/docs/quickstart/");
+      expect(docs["Content-Security-Policy"]).not.toBe(CSP);
+      expect(docs["Content-Security-Policy"]).not.toContain(",");
+      expect(docs["Permissions-Policy"]).toBe("microphone=()");
+      expect(docs["Referrer-Policy"]).toBe("no-referrer");
+      expect(docs["X-Content-Type-Options"]).toBe("nosniff");
+    });
+
+    test("the docs' policy allows exactly the inline scripts the pages hold", () => {
+      const csp = headersFor(read(out, "_headers"), "/docs/")["Content-Security-Policy"]!;
+      const allowed = new Set(csp.match(/'sha256-[^']+'/g));
+      const used = new Set<string>();
+      for (const f of pages) {
+        const page = read(out, f);
+        for (const s of inlineScripts(page)) used.add(sha256(s));
+      }
+      expect(used.size).toBeGreaterThan(0);
+      expect([...allowed].sort()).toEqual([...used].sort());
+      expect(csp).not.toMatch(/script-src[^;]*unsafe-inline/);
+    });
+
+    test("the developer page and the demo link to the docs from their nav", () => {
+      for (const f of ["index.html", "demo.html"]) {
+        const nav = read(out, f).match(/<nav aria-label="Site">([\s\S]*?)<\/nav>/)?.[1] ?? "";
+        expect(nav).toContain('<a href="/docs/">Docs</a>');
+      }
+    });
+
+    test("the docs wear the site's palette: its accent and gradient, in both themes", () => {
+      const css = (readdirSync(join(out, "docs/_astro")) as string[])
+        .filter((f) => f.endsWith(".css"))
+        .map((f) => read(out, `docs/_astro/${f}`))
+        .join("\n")
+        .toLowerCase();
+      for (const colour of ["#2f4fd6", "#8ea2ff", "#0a85a8", "#6f45dc", "#b2387f", "#fbfaf7", "#111214"])
+        expect(css).toContain(colour);
+    });
+
+    test("every _headers line fits Cloudflare's limit", () => {
+      expect(overlongLines(read(out, "_headers"))).toEqual([]);
+    });
+
+    test("the same docs give the same _headers, byte for byte", async () => {
+      const again = join(tmp, "docs-again");
+      await build({ out: again, engineDir: engineDir(), fake: false });
+      expect(read(again, "_headers")).toBe(read(out, "_headers"));
+    });
+
+    test("the docs say plainly that scores are uncalibrated", () => {
+      expect(read(out, "docs/status/index.html")).toContain("unfitted");
+      expect(read(out, "docs/index.html")).toContain("Research preview");
     });
   });
 

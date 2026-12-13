@@ -1,0 +1,52 @@
+---
+title: tonalkit docs
+description: Grade lexical tone from a short recording, on-device. One engine for Rust, Swift, Python and the browser.
+---
+
+import { Aside, Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
+
+tonalkit listens to a short recording of someone saying a word or phrase in a tonal language and
+tells you how close each syllable's pitch came to the tone they were aiming for, and what to change
+("start higher", "fall further"). Mandarin first; languages and accents are data, not code.
+
+It is one Rust engine with the same numbers everywhere: Rust, Swift (iOS), Python, and WebAssembly
+in the browser or Node. Audio is analysed on the device and never kept.
+
+<Aside type="caution" title="Research preview">
+  The engine and bindings are built and tested; the Mandarin scores are not yet calibrated on real
+  speech. Read [Status](/docs/status/) before you rely on a number.
+</Aside>
+
+<CardGrid>
+  <LinkCard title="Quickstart" description="Grade one word in Rust, Swift, Python or JavaScript." href="/docs/quickstart/" />
+  <LinkCard title="Live demo" description="Say a word and see its tone, in your browser." href="/demo" />
+</CardGrid>
+
+## What you can build with it
+
+<CardGrid>
+  <Card title="Pronunciation feedback" icon="seti:audio">
+    Grade a learner's take against the tones they meant, per syllable, with advice they can act
+    on. [Grade a word](/docs/guides/grade-a-word/)
+  </Card>
+  <Card title="Did they say A or B?" icon="random">
+    Score candidate readings (妈 mā vs 马 mǎ) against one recording, best first.
+    [Compare readings](/docs/guides/compare-readings/)
+  </Card>
+  <Card title="Tone evidence for ASR" icon="seti:pipeline">
+    An open-set tone lattice per syllable, for a recogniser or LLM to rescore.
+    [Tone lattice](/docs/guides/tone-lattice/)
+  </Card>
+  <Card title="Pitch readouts" icon="seti:image">
+    The pitch track and target contours, ready to draw, as the demo does.
+    [Draw a readout](/docs/guides/draw-a-readout/)
+  </Card>
+</CardGrid>
+
+## Principles
+
+- **On-device.** No network, no accounts, no audio kept. The core crates have no threads,
+  filesystem, clock or randomness: the same input always gives the same output.
+- **Likelihoods, not verdicts.** You get distances and probabilities; thresholds and UI are yours.
+- **Relative to targets you choose.** No accent, dialect or nativeness identification, ever. See
+  [Privacy and scope](/docs/guides/privacy-and-scope/).
