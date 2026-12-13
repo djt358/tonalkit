@@ -13,6 +13,7 @@ import { announce, describeSyllable } from "../readout/summary";
 import { html } from "../readout/svg";
 import { CARDS, type Card, cardById, DEFAULT_CARD, TONE_NAMES } from "./cards";
 import { COPY } from "./copy";
+import { type Held, press, release } from "./ptt";
 import { CAP_MS, type Event, type Phase, step } from "./state";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -56,6 +57,10 @@ let analysedCard: Card = card;
 let ticker = 0;
 let stopLevel: (() => void) | null = null;
 let shownResult: Phase | null = null;
+/** The press of Record or Space being held, if any (push to talk, ptt.ts). */
+let held: Held | null = null;
+/** A mouse press already handled the click that follows it. */
+let pointerPressed = false;
 /** The sample playing aloud, if any: paused when a take starts, so the mic doesn't hear it. */
 let sampleAudio: HTMLAudioElement | null = null;
 
@@ -118,6 +123,21 @@ function toggle(): void {
       dispatch({ type: "micReady", now: performance.now() });
     })
     .catch((kind) => dispatch({ type: "micFailed", error: kind }));
+}
+
+function pressDown(): void {
+  const a = press(held, phase.kind, performance.now());
+  held = a.held;
+  if (a.toggle) toggle();
+  render();
+}
+
+function pressUp(): void {
+  if (!held) return;
+  const a = release(held, phase.kind, performance.now());
+  held = a.held;
+  if (a.toggle) toggle();
+  render();
 }
 
 async function runSample(): Promise<void> {
@@ -185,7 +205,7 @@ function buildCards(): void {
 function statusText(p: Phase): string {
   switch (p.kind) {
     case "idle":
-      return COPY.hint;
+      return matchMedia("(hover: hover) and (pointer: fine)").matches ? COPY.hint : COPY.hintTouch;
     case "opening":
       return COPY.opening;
     case "recording":
@@ -270,8 +290,15 @@ function render(): void {
   // do nothing because the state machine ignores them while opening or analysing.
   el.record.setAttribute("aria-disabled", String(p.kind === "opening" || p.kind === "analysing"));
   el.record.classList.toggle("recording", p.kind === "recording");
-  el.recordLabel.textContent =
-    p.kind === "recording" ? COPY.stop : p.kind === "result" ? COPY.recordAgain : COPY.record;
+  const holding = p.kind === "recording" && held?.started === true;
+  document.body.dataset.held = String(holding);
+  el.recordLabel.textContent = holding
+    ? COPY.release
+    : p.kind === "recording"
+      ? COPY.stop
+      : p.kind === "result"
+        ? COPY.recordAgain
+        : COPY.record;
   meter();
 
   el.status.textContent = statusText(p);
@@ -297,19 +324,52 @@ function render(): void {
   }
 }
 
-el.record.addEventListener("click", toggle);
+// Mouse: press to start, release after a hold to stop (push to talk); a quick click toggles.
+// Touch and Enter keep the click: a touch press isn't a user gesture for audio on every browser.
+el.record.addEventListener("pointerdown", (ev) => {
+  if (ev.pointerType !== "mouse" || ev.button !== 0) return;
+  pointerPressed = true;
+  el.record.setPointerCapture(ev.pointerId);
+  pressDown();
+});
+for (const type of ["pointerup", "pointercancel"] as const)
+  el.record.addEventListener(type, (ev) => {
+    if (ev.pointerType === "mouse") pressUp();
+  });
+el.record.addEventListener("click", () => {
+  if (pointerPressed) {
+    pointerPressed = false;
+    return;
+  }
+  toggle();
+});
 el.sample.addEventListener("click", () => void runSample());
 el.errorSample.addEventListener("click", () => void runSample());
-document.addEventListener("keydown", (ev) => {
-  if (ev.key !== " " || ev.repeat || ev.metaKey || ev.ctrlKey || ev.altKey) return;
-  const t = ev.target as HTMLElement | null;
+
+/** Whether Space on this target is push to talk, rather than the element's own Space. */
+function spaceTalks(t: EventTarget | null): boolean {
+  const e = t as HTMLElement | null;
+  if (e === el.record) return true;
   // The focused card radio is where focus lands after picking a card, so Space still records there.
-  const onCardRadio = t?.matches("input[type=radio][name=card]") === true;
+  if (e?.matches("input[type=radio][name=card]")) return true;
   // Buttons, links and other inputs keep their own Space behaviour.
-  if (!onCardRadio && t?.closest("button, a, input, select, textarea, summary, [contenteditable]")) return;
+  return !e?.closest("button, a, input, select, textarea, summary, [contenteditable]");
+}
+
+document.addEventListener("keydown", (ev) => {
+  if (ev.key !== " " || ev.metaKey || ev.ctrlKey || ev.altKey || !spaceTalks(ev.target)) return;
   ev.preventDefault();
-  if (!el.record.hidden) toggle();
+  if (ev.repeat || el.record.hidden) return;
+  pressDown();
 });
+document.addEventListener("keyup", (ev) => {
+  if (ev.key !== " ") return;
+  // Stops the record button's own click on Space, which would toggle a second time.
+  if (held || spaceTalks(ev.target)) ev.preventDefault();
+  pressUp();
+});
+// A press can't end while the page is in the background: count leaving it as letting go.
+window.addEventListener("blur", pressUp);
 
 let drawnWidth = 0;
 new ResizeObserver(() => {

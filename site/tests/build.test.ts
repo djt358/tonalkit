@@ -90,6 +90,34 @@ describe("build", () => {
     });
   });
 
+  describe("the developer page", async () => {
+    const out = join(tmp, "home");
+    await build({ out, engineDir: undefined, fake: true });
+    const page = read(out, "index.html");
+
+    test("ships its code blocks highlighted at build time, as classes", () => {
+      for (const lang of ["rust", "swift", "python", "javascript", "bash", "json"])
+        expect(page).toContain(`<code class="hljs language-${lang}">`);
+      expect(page).toContain('<span class="hljs-keyword">let</span>');
+      expect(page).not.toMatch(/<code class="language-/);
+    });
+
+    test("needs no script at all: tabs and highlighting are plain HTML and CSS", () => {
+      expect(page).not.toMatch(/<script/);
+    });
+
+    test("styles every highlight class it emits", () => {
+      const css = read(out, "style.css");
+      const used = new Set([...page.matchAll(/class="(hljs-[\w-]+)/g)].map((m) => m[1]));
+      expect(used.size).toBeGreaterThan(3);
+      for (const c of used) expect(css).toContain(`.${c}`);
+    });
+
+    test("leaves the demo page's markup as written", () => {
+      expect(read(out, "demo.html")).toBe(readFileSync(join(import.meta.dir, "../src/pages/demo.html"), "utf8"));
+    });
+  });
+
   test("a fake-engine dev build needs no ENGINE_DIR and says it is fake", async () => {
     const out = join(tmp, "dev");
     await build({ out, engineDir: undefined, fake: true });
