@@ -1,6 +1,6 @@
 # Decisions
 
-The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R128`. Code comments
+The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R129`. Code comments
 and tests cite them as "ruling R27" or just `R27`; this is where they are written down. Each entry
 says what was decided, why, and what it costs if it turns out wrong. The spec
 ([`docs/superpowers/specs/`](superpowers/specs/2026-09-28-tone-assessment-design.md)) says what
@@ -1179,6 +1179,28 @@ existing bundles must still pass intake and existing data must still read. **Cos
 Two names live in the tree until the harness and kit ids are migrated; anyone searching for
 `tonekit` in old documents has to know it is the same library. A later rename of the kit ids
 needs a versioned schema (`v2`) and intake that reads both.
+
+### R129: Seed packs for Cantonese, Yoruba and English intonation
+
+**Decided.** The demo gets three packs beyond Mandarin, each a seed (citation tone letters from
+the literature, the engine's default calibration, no recordings): `yue` (Hong Kong Cantonese, the
+six Jyutping tones), `yor` (Standard Yoruba, H M L with the H-after-L rise, L-after-H fall and
+final L lowering as accent rules) and `eng` (English intonation, read as a per-syllable pitch
+target: nuclear fall, final rise, high, mid, post-focus low). Cantonese was chosen over
+Vietnamese: its six tones differ in pitch alone, so the existing schema maps all of them with no
+engine change, where Vietnamese ngã and nặng are told apart by glottalisation, which the engine
+models only as fitted creaky-tail evidence it has no data for. `yue`'s tolerance is tighter than
+`cmn`'s (contour 0.5, onset 0.6, offset 0.5 against 0.7, 0.8, 0.8): at Mandarin's widths a
+synthetic citation tone 4 (21) and tone 5 (23) were heard as tone 6 (22), because a one-step
+difference in offset barely moved the likelihood and the prior decided. 0.5/0.6/0.5 is the widest
+tried that hears every citation contour as itself for a low, a mid and a high synthetic voice.
+English needs no new scoring path for the demo; a phrase-level intonation model is future work.
+**Why.** The grant demo should show the engine is language-agnostic data, and show honestly how
+far each language has to go. **Cost if wrong.** Real Cantonese level tones depend on the
+register, and a cold start on a short clip has little of it, so 3 and 6 may be confused on real
+speech; the tighter tolerance also grades real speakers more harshly. The English pack may
+reward a reading of a sentence that native listeners would not hear as the intended focus. All
+three need recordings and a fit before any claim beyond "it runs".
 
 ## Process
 

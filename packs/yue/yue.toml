@@ -1,0 +1,71 @@
+# Cantonese (Hong Kong). A seed pack: citation tone letters from the literature, not fitted on any
+# recordings. The six Jyutping tones; the entering (checked) syllables in -p, -t, -k take tones 1,
+# 3 and 6, as Jyutping writes them, so they need no tones of their own.
+[pack]
+lect = "yue"
+version = "0.1.0"
+tbu = "syllable"
+capabilities = ["register"]
+base_accent = "yue-HK"
+heard_threshold = 0.6
+# Rough shares of running speech; not counted from a corpus.
+prior = { "1" = 0.20, "2" = 0.13, "3" = 0.19, "4" = 0.14, "5" = 0.08, "6" = 0.26 }
+
+[[tone]]
+id = "1"
+name = "陰平 high level"
+chao = [5, 5]
+
+[[tone]]
+id = "2"
+name = "陰上 high rising"
+chao = [2, 5]
+
+[[tone]]
+id = "3"
+name = "陰去 mid level"
+chao = [3, 3]
+
+[[tone]]
+id = "4"
+name = "陽平 low falling"
+chao = [2, 1]
+
+[[tone]]
+id = "5"
+name = "陽上 low rising"
+chao = [2, 3]
+
+[[tone]]
+id = "6"
+name = "陽去 low level"
+chao = [2, 2]
+
+# Tighter than Mandarin's (0.7, 0.8, 0.8): the three low tones (21, 23, 22) end one Chao step
+# apart, and at Mandarin's widths the prior, not the pitch, picks between them (ruling R129).
+[tolerance]
+contour = 0.5
+onset = 0.6
+offset = 0.5
+turning_point = 0.2
+
+# The mergers Hong Kong speakers are documented to be making: the two rising tones (2 and 5) and
+# the mid and low level tones (3 and 6), plus the low pair (4 and 6).
+[confusions]
+pairs = [["2", "5"], ["3", "6"], ["4", "6"]]
+
+[[accent]]
+id = "yue-HK"
+name = "香港粵語 (Hong Kong)"
+
+# Tone 1 is level for most speakers; an older high-falling form (Chao 5-3) survives. Not fitted.
+[[accent.realize]]
+label = "t1-falling"
+when = { tone = "1" }
+mixture = [ { chao = [5, 5], weight = 0.85 }, { chao = [5, 3], weight = 0.15 } ]
+
+# Tone 4 is often low level rather than falling.
+[[accent.realize]]
+label = "t4-low"
+when = { tone = "4" }
+mixture = [ { chao = [2, 1], weight = 0.7 }, { chao = [1, 1], weight = 0.3 } ]

@@ -1,0 +1,3 @@
+artifacts = ["packs/yor/yor.toml"]
+corpora = []
+note = "yor.toml: seed pack, not fitted. Three register tones with the contextual rise of H after L, fall of L after H and final lowering of L, as the phonetics literature describes Standard Yoruba; the Chao values and weights are estimates. No calibration file: the engine's seed calibration applies. No recordings were used."

@@ -1,0 +1,52 @@
+# English intonation. Not lexical tone: English pitch marks questions, statements and focus, not
+# word meaning. This seed pack lets the same syllable-by-syllable engine grade an intonation
+# pattern by giving each syllable the pitch target that pattern implies (a simplified,
+# ToBI-like reading: a nuclear fall or rise, a high accent, mid and low stretches). It is a
+# demonstration, not a model of English intonation: a phrase-level path is future work.
+[pack]
+lect = "eng"
+version = "0.1.0"
+tbu = "syllable"
+capabilities = ["register"]
+base_accent = "eng-general"
+heard_threshold = 0.6
+# Not counted from a corpus.
+prior = { "fall" = 0.15, "rise" = 0.15, "high" = 0.15, "mid" = 0.35, "low" = 0.20 }
+
+[[tone]]
+id = "fall"
+name = "nuclear fall (statement, focus)"
+chao = [5, 1]
+
+[[tone]]
+id = "rise"
+name = "final rise (yes-no question)"
+chao = [2, 5]
+
+[[tone]]
+id = "high"
+name = "high accent"
+chao = [4, 4]
+
+[[tone]]
+id = "mid"
+name = "unaccented, mid"
+chao = [3, 3]
+
+[[tone]]
+id = "low"
+name = "low (after the focus)"
+chao = [1, 1]
+
+[tolerance]
+contour = 0.8
+onset = 0.9
+offset = 0.9
+turning_point = 0.25
+
+[confusions]
+pairs = [["fall", "rise"], ["high", "mid"], ["mid", "low"]]
+
+[[accent]]
+id = "eng-general"
+name = "General English"

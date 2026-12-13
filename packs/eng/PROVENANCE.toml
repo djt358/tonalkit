@@ -1,0 +1,3 @@
+artifacts = ["packs/eng/eng.toml"]
+corpora = []
+note = "eng.toml: seed pack, not fitted. Per-syllable pitch targets for a simplified reading of English intonation (nuclear fall, final rise, high accent, mid, post-focus low), estimated from the intonation literature. No calibration file: the engine's seed calibration applies. No recordings were used."
