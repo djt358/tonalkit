@@ -1182,7 +1182,7 @@ needs a versioned schema (`v2`) and intake that reads both.
 
 ### R129: Seed packs for Cantonese, Yoruba and English intonation
 
-**Decided.** The demo gets three packs beyond Mandarin, each a seed (citation tone letters from
+**Decision.** The demo gets three packs beyond Mandarin, each a seed (citation tone letters from
 the literature, the engine's default calibration, no recordings): `yue` (Hong Kong Cantonese, the
 six Jyutping tones), `yor` (Standard Yoruba, H M L with the H-after-L rise, L-after-H fall and
 final L lowering as accent rules) and `eng` (English intonation, read as a per-syllable pitch

@@ -1989,32 +1989,44 @@ body.page-demo[data-tier="hard"] .targets {
 }
 
 @media (max-width: 36rem) {
-  /* Phones: the pickers and the cards share one horizontal scroller, so the chart keeps its room. */
+  /* Phones: the languages on one row; the level and the cards share the next, the cards scrolling. */
+  .page-demo main {
+    row-gap: 0.75rem;
+  }
   .page-demo .cards {
-    display: flex;
-    flex-wrap: nowrap;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "lang lang" "tier cards";
     align-items: center;
-    gap: 0.5rem;
-    overflow-x: auto;
-    padding: 2px;
-    margin: -2px;
+    gap: 0.3rem 0.5rem;
+  }
+  .page-demo .cards .card-option {
+    min-height: 40px;
+    padding-block: 0.2rem 0.15rem;
+  }
+  .page-demo .cards .pickers {
+    display: contents;
+  }
+  .page-demo .stage .aim {
+    margin-top: 0.4rem;
+  }
+  .page-demo .cards .seg-lang {
+    grid-area: lang;
+    justify-self: start;
+  }
+  .page-demo .cards .seg-tier {
+    grid-area: tier;
   }
   .page-demo .cards .card-list {
-    flex: none;
-    overflow: visible;
-    padding: 0;
-    margin: 0;
-  }
-  .pickers {
-    flex: none;
-    flex-wrap: nowrap;
-    margin: 0;
+    grid-area: cards;
   }
   .seg {
     flex: none;
+    padding: 1px;
   }
   .seg-option {
-    padding: 0 0.6rem;
+    min-height: 26px;
+    padding: 0 0.55rem;
     font-size: 0.8rem;
   }
   .lang-note {
