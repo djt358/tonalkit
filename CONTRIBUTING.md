@@ -1,7 +1,8 @@
 # Contributing
 
 tonalkit is early (P0), so expect the design to move. For anything larger than a small fix, open an
-issue first and say what you want to change and why.
+issue first and say what you want to change and why. [docs/DEVELOPING.md](docs/DEVELOPING.md) covers the
+layout, each binding and the harness.
 
 ## Setup
 
@@ -86,7 +87,7 @@ cited id has an entry.
 
 ## Scope limits
 
-Some contributions won't be accepted, however they're framed ([README](README.md#misuse-boundary),
+Some contributions won't be accepted, however they're framed ([README](README.md#-misuse-boundary),
 spec §11):
 
 - identifying a speaker's first language, dialect, origin or nativeness;

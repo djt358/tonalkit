@@ -24,7 +24,7 @@
   <div class="intro">
     <p class="badge">Research preview: scores use unfitted starting values.</p>
     <h1>Say a word. See its tone.</h1>
-    <p class="lede">In Mandarin, pitch changes meaning: mā is mother, mà is to scold. Pick a word, say it, and see how the pitch of each syllable compares with the shape it should have.</p>
+    <p class="lede">In Mandarin, pitch changes meaning: mā is mother, mà is to scold. Pick a word, say it, and compare your pitch with the shape each syllable should have.</p>
   </div>
 
   <fieldset id="cards" class="cards">
@@ -60,29 +60,30 @@
       <ol id="chips" class="chips"></ol>
     </section>
 
-    <div class="controls">
-      <button id="record" class="record" type="button" aria-describedby="status">
-        <span id="record-ring" class="record-ring" aria-hidden="true"></span>
-        <svg class="record-progress" viewBox="0 0 100 100" aria-hidden="true"><circle id="record-progress" cx="50" cy="50" r="47" pathLength="1"/></svg>
-        <svg class="record-icon icon-mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg>
-        <svg class="record-icon icon-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>
-        <span id="record-label" class="record-label">Record</span>
-      </button>
-      <p id="status" class="status" role="status" aria-live="polite"></p>
-
-      <div id="error" class="error" role="alert" hidden>
-        <p id="error-text"></p>
-        <button id="error-sample" class="button-primary" type="button">Try a sample</button>
-      </div>
-
-      <p class="sample-row">
-        <button id="sample" class="button-quiet" type="button">Try a sample</button>
-        <span class="sample-note">Synthetic voice, 一杯水</span>
-      </p>
-    </div>
-
     <p id="announcer" class="visually-hidden" aria-live="polite"></p>
   </section>
+
+  <div class="controls">
+    <button id="record" class="record" type="button" aria-describedby="status">
+      <span id="record-ring" class="record-ring" aria-hidden="true"></span>
+      <svg class="record-progress" viewBox="0 0 100 100" aria-hidden="true"><circle id="record-progress" cx="50" cy="50" r="47" pathLength="1"/></svg>
+      <svg class="record-icon icon-mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg>
+      <svg class="record-icon icon-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>
+      <span id="record-label" class="record-label">Record</span>
+    </button>
+    <p class="kbd-hint" aria-hidden="true">or hold <kbd>Space</kbd> to talk</p>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+
+    <div id="error" class="error" role="alert" hidden>
+      <p id="error-text"></p>
+      <button id="error-sample" class="button-primary" type="button">Try a sample</button>
+    </div>
+
+    <p class="sample-row">
+      <button id="sample" class="button-quiet" type="button">Try a sample</button>
+      <span class="sample-note">Synthetic voice, 一杯水</span>
+    </p>
+  </div>
 </main>
 
 <footer class="site-footer">

@@ -6,10 +6,14 @@ export const COPY = {
   privacy: "Your voice never leaves this device. No accounts, no analytics, no cookies.",
   notMeasured: "Couldn't hear a clear tone here. Try again a little louder or closer.",
   aim: "Aim for this shape",
-  hint: "Tap Record or press Space, then say the word. It stops when you pause.",
+  hint: "Hold Record or Space while you speak, or tap once and it stops when you pause.",
+  /** Touch screens: a tap starts a take (holding is for a mouse or Space). */
+  hintTouch: "Tap Record, then say the word. It stops when you pause.",
   record: "Record",
   recordAgain: "Record again",
   stop: "Stop",
+  /** While Record or Space is held down (push to talk). */
+  release: "Release to stop",
   opening: "Waiting for the microphone",
   listening: "Listening",
   sample: "Try a sample",

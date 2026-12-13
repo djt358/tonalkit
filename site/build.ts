@@ -1,4 +1,5 @@
-// Builds tonalkit.tech into site/dist/: the two pages and their stylesheet, the page bundle
+// Builds tonalkit.tech into site/dist/: the two pages (the developer page's code highlighted
+// here, at build time) and their stylesheet, the page bundle
 // (demo.js), the engine worker (worker.js, with the Mandarin pack baked in as text), the kit's
 // capture worklet, the WASM engine from ENGINE_DIR (scripts/build-wasm.sh output), the samples,
 // _headers, and the docs under docs/ (docs.ts: Astro + Starlight). Static output only.
@@ -9,6 +10,7 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { buildDocs } from "./docs";
+import { highlightHtml } from "./src/build/highlight";
 
 const SITE = import.meta.dir;
 const ROOT = resolve(SITE, "..");
@@ -61,7 +63,8 @@ export async function build({ out, engineDir, fake }: BuildOptions): Promise<voi
 
   // capture.js loads its worklet relative to its own module URL: next to demo.js.
   cpSync(join(ROOT, "kit/app/capture-worklet.js"), join(out, "capture-worklet.js"));
-  for (const page of ["index.html", "demo.html", "style.css"]) cpSync(join(SITE, "src/pages", page), join(out, page));
+  for (const page of ["demo.html", "style.css"]) cpSync(join(SITE, "src/pages", page), join(out, page));
+  writeFileSync(join(out, "index.html"), highlightHtml(readFileSync(join(SITE, "src/pages/index.html"), "utf8")));
   cpSync(join(SITE, "public"), out, { recursive: true, filter: (src) => !src.endsWith("README.md") });
   mkdirSync(join(out, "samples"), { recursive: true });
   cpSync(join(ROOT, "fixtures/spoken-413.wav"), join(out, "samples/spoken-413.wav"));
