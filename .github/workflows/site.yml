@@ -1,0 +1,100 @@
+name: site
+
+# Builds tonalkit.tech (site/) on the real engine, runs ci.yml's `site` job on it
+# (scripts/ci/site.sh: parity of the optimised WASM module, biome, tsc, bun test, the
+# headless-Chromium e2e), then deploys site/dist to Cloudflare Workers static assets
+# (site/wrangler.jsonc). One-time setup: site/README.md.
+#
+# The deploy step needs the repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
+# Until both are set it is skipped, with a notice, and the run stays green.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "crates/**"
+      - "packs/**"
+      - "third_party/**"
+      # Also built into the site: the kit's capture modules, the fixture sample, the lockfile
+      # and the WASM build scripts.
+      - "kit/app/**"
+      - "fixtures/**"
+      - "Cargo.lock"
+      - "Cargo.toml"
+      - "scripts/build-wasm.sh"
+      - "scripts/install-binaryen.sh"
+      - "scripts/ci/site.sh"
+      # site.sh sources it (the require helpers and the pinned wasm-opt check).
+      - "scripts/ci/lib.sh"
+      - ".github/workflows/site.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time; a newer push waits rather than cancelling one half-way.
+concurrency:
+  group: site-deploy
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  deploy:
+    # Pinned for Playwright's Chromium, as ci.yml's kit and site jobs are.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: The wasm-bindgen version Cargo.lock pins
+        id: bindgen
+        run: echo "version=$(scripts/build-wasm.sh --bindgen-version)" >> "$GITHUB_OUTPUT"
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen@${{ steps.bindgen.outputs.version }}
+      - name: wasm-opt (binaryen, the version scripts/install-binaryen.sh pins)
+        run: |
+          scripts/install-binaryen.sh "$RUNNER_TEMP/binaryen"
+          echo "$RUNNER_TEMP/binaryen/bin" >> "$GITHUB_PATH"
+      - run: pip install -r site/e2e/requirements.txt
+      - run: python -m playwright install --with-deps chromium
+      # Tests the module and the site, then leaves the release build in site/dist.
+      - run: scripts/ci/site.sh
+
+      # Secrets can't appear in `if:`, so this step reads them and says whether to deploy.
+      - name: Cloudflare secrets present?
+        id: cloudflare
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [[ -n "$TOKEN" && -n "$ACCOUNT" ]]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Deploy skipped::Set the repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID to deploy (site/README.md)."
+          fi
+      - name: Deploy to Cloudflare
+        # Only main deploys: a workflow_dispatch from another branch builds and tests, no more.
+        if: steps.cloudflare.outputs.deploy == 'true' && github.ref == 'refs/heads/main'
+        uses: cloudflare/wrangler-action@v3
+        env:
+          WRANGLER_SEND_METRICS: "false"
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.173.1"
+          workingDirectory: site
+          command: deploy

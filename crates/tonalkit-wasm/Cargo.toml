@@ -1,0 +1,27 @@
+[package]
+name = "tonalkit-wasm"
+version = "0.1.0"
+description = "WebAssembly bindings for tonalkit: JSON in, JSON out, the same numbers as the CLI, Swift and Python."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+# Its exports only run inside a JavaScript host; their tests are node, in tests/, against a build
+# from scripts/build-wasm.sh.
+test = false
+doctest = false
+
+[dependencies]
+# Only the facade, with no `ffi` feature (no UniFFI code in the module).
+tonalkit = { path = "../tonalkit" }
+serde_json = { workspace = true }
+wasm-bindgen = "0.2"
+
+# pyin reaches `getrandom` 0.2 (through statrs and rand), which builds for wasm32-unknown-unknown
+# only with its `js` feature. tonalkit draws no random numbers (core crates stay pure); this only
+# lets the dependency compile.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.2", features = ["js"] }

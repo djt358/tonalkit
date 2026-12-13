@@ -40,10 +40,12 @@ uniffi::setup_scaffolding!();
 
 mod analyze;
 mod assess;
+mod explain;
 mod roll;
 
 pub use analyze::{analyze, AnalyzeOptions, F0Choice};
 pub use assess::{assess, AssessRequest};
+pub use explain::explain;
 pub use roll::{roll_register, roll_register_lite};
 pub use tonalkit_core::*;
 pub use tonalkit_decode::{decode, lattice};

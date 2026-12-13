@@ -424,19 +424,29 @@ impl<'a> Decoder<'a> {
         cand: &Candidate,
         keys: &[TargetKey],
     ) -> Result<CandidateScore, AssessError> {
+        self.score_anchored(cand, keys).map(|(score, _)| score)
+    }
+
+    /// [`Decoder::score`], with each syllable's anchor: the index of the evidence it was judged
+    /// on in the scorer's table, or `None` for a syllable without one.
+    pub(crate) fn score_anchored(
+        &mut self,
+        cand: &Candidate,
+        keys: &[TargetKey],
+    ) -> Result<(CandidateScore, Vec<Option<usize>>), AssessError> {
         let Some((path, which)) = self.search(keys)? else {
-            return Ok(self.no_path(cand));
+            return Ok((self.no_path(cand), vec![None; cand.targets.len()]));
         };
 
         let ctxs = contexts(&cand.targets);
         let unvoiced = self.scorer.unvoiced_llr();
         let mut syllables = Vec::with_capacity(path.syllables.len());
-        let mut anchored = Vec::with_capacity(path.syllables.len());
+        let mut anchors = Vec::with_capacity(path.syllables.len());
         for ((&(i, j), target), ctx) in path.syllables.iter().zip(&cand.targets).zip(&ctxs) {
             let stage = self.stage(which);
             let (from, to) = (stage.bounds[i], stage.bounds[j]);
             let anchor = stage.filler.nucleus_in(from, to).map(|n| stage.offset + n);
-            anchored.push(anchor.is_some());
+            anchors.push(anchor);
             let fit = match anchor {
                 Some(n) => self.scorer.fit(n, target, ctx)?,
                 None => SyllableFit {
@@ -449,13 +459,15 @@ impl<'a> Decoder<'a> {
             };
             syllables.push(fit);
         }
+        let anchored: Vec<bool> = anchors.iter().map(Option::is_some).collect();
         clip_unanchored(&mut syllables, &anchored);
-        Ok(CandidateScore {
+        let score = CandidateScore {
             id: cand.id.clone(),
             llr: clamp_log(path.score),
             posterior: 0.0,
             syllables,
-        })
+        };
+        Ok((score, anchors))
     }
 
     /// The best strict path in the nuclei's stage; failing that, the best strict one in the count

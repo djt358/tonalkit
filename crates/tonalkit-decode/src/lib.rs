@@ -24,9 +24,10 @@ mod lattice;
 mod null;
 
 use tonalkit_core::{
-    Analysis, AssessError, Candidate, DecodeResult, GradingTarget, ToneId, ToneLattice,
+    Analysis, AssessError, Candidate, DecodeResult, GradingTarget, TbuSpan, ToneId, ToneLattice,
+    ToneShape,
 };
-use tonalkit_pack::{LanguagePack, PackError, TargetContext};
+use tonalkit_pack::{Expectation, LanguagePack, PackError, TargetContext};
 
 use crate::closed::Decoder;
 
@@ -65,12 +66,7 @@ pub fn decode(
 ) -> Result<DecodeResult, AssessError> {
     check_candidates(pack, candidates)?;
     check_grading(pack, g)?;
-    let nuclei = evidence::tbus(a);
-    let extended = evidence::extended(a);
-    let mut tbus = nuclei.clone();
-    if let Some(x) = &extended {
-        tbus.extend(x.tbus.iter().cloned());
-    }
+    let (nuclei, extended, tbus) = evidence_table(a);
     let mut decoder = Decoder::new(a, pack, g, &tbus, extended.as_ref());
     let plans = candidates
         .iter()
@@ -97,6 +93,80 @@ pub fn decode(
         null_llr,
         null_posterior,
     })
+}
+
+/// What one syllable of a decoded candidate was judged on (ruling R128).
+#[derive(Clone, Debug, PartialEq)]
+pub struct SyllableEvidence {
+    /// The syllable's `span` in [`decode`]'s result.
+    pub span: TbuSpan,
+    /// The shape its tone was judged on: its anchor's, or `None` when it has no anchor or its
+    /// anchor has no shape (unvoiced, unpitched, too short).
+    pub shape: Option<ToneShape>,
+    /// The context its target was judged in.
+    pub context: TargetContext,
+    /// What its target was expected to sound like there: the pack's expectation for the whole
+    /// target (lexical variants and imprint style included) in `context`.
+    pub expectation: Expectation,
+}
+
+/// The evidence behind each syllable of `candidate` as [`decode`] places it: decoding
+/// `candidate` alone gives the path it gets among any others, since each candidate's path is its
+/// own and the caches only memoise. For a front end that draws what was measured against what was
+/// expected (ruling R128); [`decode`] stays the one that scores.
+///
+/// Errors as [`decode`] for a one-candidate set.
+pub fn syllable_evidence(
+    a: &Analysis,
+    pack: &LanguagePack,
+    g: &GradingTarget,
+    candidate: &Candidate,
+) -> Result<Vec<SyllableEvidence>, AssessError> {
+    check_candidates(pack, std::slice::from_ref(candidate))?;
+    check_grading(pack, g)?;
+    let (_, extended, tbus) = evidence_table(a);
+    let mut decoder = Decoder::new(a, pack, g, &tbus, extended.as_ref());
+    let plan = decoder.plan(candidate)?;
+    let (score, anchors) = decoder.score_anchored(candidate, &plan)?;
+    score
+        .syllables
+        .into_iter()
+        .zip(anchors)
+        .zip(
+            candidate
+                .targets
+                .iter()
+                .zip(closed::contexts(&candidate.targets)),
+        )
+        .map(|((fit, anchor), (target, context))| {
+            Ok(SyllableEvidence {
+                span: fit.span,
+                shape: anchor
+                    .and_then(|n| tbus[n].segment.as_ref().ok())
+                    .map(|ex| ex.shape.clone()),
+                expectation: pack.expect(g, target, &context).map_err(pack_err)?,
+                context,
+            })
+        })
+        .collect()
+}
+
+/// The decoder's evidence: the nuclei's, the count stage's (ruling R102) if there is one, and the
+/// table of both that the decoder indexes (the nuclei's first).
+fn evidence_table(
+    a: &Analysis,
+) -> (
+    Vec<evidence::Tbu>,
+    Option<evidence::Extended>,
+    Vec<evidence::Tbu>,
+) {
+    let nuclei = evidence::tbus(a);
+    let extended = evidence::extended(a);
+    let mut tbus = nuclei.clone();
+    if let Some(x) = &extended {
+        tbus.extend(x.tbus.iter().cloned());
+    }
+    (nuclei, extended, tbus)
 }
 
 /// The open tone lattice of `a` under `g`: one TBU per nucleus, each bounded by the nearest

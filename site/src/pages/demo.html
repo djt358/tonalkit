@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo · tonalkit</title>
+<meta name="description" content="Say a Mandarin word and see how the pitch of each syllable compares with its tone. Runs in your browser; your voice never leaves this device.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/demo.js"></script>
+</head>
+<body class="page-demo" data-phase="idle">
+<a class="skip" href="#main">Skip to the demo</a>
+<header class="site-header">
+  <a class="wordmark" href="/">tonalkit</a>
+  <nav aria-label="Site">
+    <a href="/">For developers</a>
+    <a href="https://github.com/djt358/tonalkit">GitHub</a>
+  </nav>
+</header>
+
+<main id="main" class="demo">
+  <div class="intro">
+    <p class="badge">Research preview: scores use unfitted starting values.</p>
+    <h1>Say a word. See its tone.</h1>
+    <p class="lede">In Mandarin, pitch changes meaning: mā is mother, mà is to scold. Pick a word, say it, and see how the pitch of each syllable compares with the shape it should have.</p>
+  </div>
+
+  <fieldset id="cards" class="cards">
+    <legend>Choose a word</legend>
+  </fieldset>
+
+  <section class="stage" aria-labelledby="card-hanzi">
+    <div class="card-head">
+      <h2 id="card-hanzi" class="hanzi" lang="zh-Hans"></h2>
+      <p class="card-sub"><span id="card-pinyin" class="pinyin" lang="zh-Latn-pinyin"></span> <span id="card-gloss" class="gloss"></span></p>
+    </div>
+
+    <div class="aim">
+      <p class="aim-label">Aim for this shape</p>
+      <ol id="card-targets" class="targets"></ol>
+    </div>
+
+    <figure class="readout">
+      <svg id="readout" class="readout-svg" role="img" aria-labelledby="readout-desc"></svg>
+      <figcaption>
+        <span id="readout-desc" class="visually-hidden">Pitch chart: high to low on the Chao scale from 5 to 1, scaled to your voice, over time.</span>
+        <ul class="legend" aria-label="Legend">
+          <li><svg viewBox="0 0 28 12" aria-hidden="true"><path class="ghost" d="M3 6L25 6"/></svg>Target shape</li>
+          <li><svg viewBox="0 0 28 12" aria-hidden="true"><path class="measured legend-measured" d="M3 6L21 6"/><circle class="measured-dot" cx="22" cy="6" r="3"/></svg>Your tone</li>
+          <li><svg viewBox="0 0 28 12" aria-hidden="true"><path class="trace legend-trace" d="M3 7L9 5L15 6L25 4"/></svg>Your pitch</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <section id="result" class="result" aria-labelledby="result-title" hidden>
+      <h2 id="result-title" class="visually-hidden">Result</h2>
+      <p id="result-note" class="result-note" hidden></p>
+      <ol id="chips" class="chips"></ol>
+    </section>
+
+    <div class="controls">
+      <button id="record" class="record" type="button" aria-describedby="status">
+        <span id="record-ring" class="record-ring" aria-hidden="true"></span>
+        <svg class="record-progress" viewBox="0 0 100 100" aria-hidden="true"><circle id="record-progress" cx="50" cy="50" r="47" pathLength="1"/></svg>
+        <svg class="record-icon icon-mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg>
+        <svg class="record-icon icon-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>
+        <span id="record-label" class="record-label">Record</span>
+      </button>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+
+      <div id="error" class="error" role="alert" hidden>
+        <p id="error-text"></p>
+        <button id="error-sample" class="button-primary" type="button">Try a sample</button>
+      </div>
+
+      <p class="sample-row">
+        <button id="sample" class="button-quiet" type="button">Try a sample</button>
+        <span class="sample-note">Synthetic voice, 一杯水</span>
+      </p>
+    </div>
+
+    <p id="announcer" class="visually-hidden" aria-live="polite"></p>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <p class="privacy">Your voice never leaves this device. No accounts, no analytics, no cookies.</p>
+  <p>Made by Absurdscale · <a href="https://github.com/djt358/tonalkit">Source on GitHub</a> · MIT OR Apache-2.0</p>
+</footer>
+</body>
+</html>

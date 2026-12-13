@@ -1,0 +1,85 @@
+// Builds tonalkit.tech into site/dist/: the two pages and their stylesheet, the page bundle
+// (demo.js), the engine worker (worker.js, with the Mandarin pack baked in as text), the kit's
+// capture worklet, the WASM engine from ENGINE_DIR (scripts/build-wasm.sh output), the samples
+// and _headers. Static output only.
+//
+//   ENGINE_DIR=/path/to/wasm-out bun build.ts       release
+//   TONALKIT_FAKE_ENGINE=1 bun build.ts             dev: canned results, the page says so
+//   OUT=/somewhere bun build.ts                     another output directory
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+
+const SITE = import.meta.dir;
+const ROOT = resolve(SITE, "..");
+
+export const CSP =
+  "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
+const ENGINE_FILES = ["tonalkit_wasm.js", "tonalkit_wasm_bg.wasm"];
+
+export interface BuildOptions {
+  out: string;
+  engineDir: string | undefined;
+  fake: boolean;
+}
+
+async function bundle(entry: string, name: string, out: string, define: Record<string, string>): Promise<void> {
+  const result = await Bun.build({
+    entrypoints: [join(SITE, entry)],
+    outdir: out,
+    naming: `${name}.js`,
+    target: "browser",
+    format: "esm",
+    minify: true,
+    sourcemap: "none",
+    define,
+  });
+  if (!result.success) throw new AggregateError(result.logs, `bundling ${entry} failed`);
+}
+
+export async function build({ out, engineDir, fake }: BuildOptions): Promise<void> {
+  if (!fake) {
+    if (!engineDir)
+      throw new Error(
+        "ENGINE_DIR is not set: point it at scripts/build-wasm.sh's output, or set TONALKIT_FAKE_ENGINE=1 for a dev build",
+      );
+    for (const f of ENGINE_FILES) {
+      if (!existsSync(join(engineDir, f)))
+        throw new Error(`ENGINE_DIR has no ${f} (expected tonalkit_wasm.js and tonalkit_wasm_bg.wasm)`);
+    }
+  }
+  rmSync(out, { recursive: true, force: true });
+  mkdirSync(out, { recursive: true });
+
+  const define = {
+    __FAKE_ENGINE__: JSON.stringify(fake),
+    __PACK_TOML__: JSON.stringify(readFileSync(join(ROOT, "packs/cmn/cmn.toml"), "utf8")),
+    __PACK_CALIB__: JSON.stringify(readFileSync(join(ROOT, "packs/cmn/cmn.calib.json"), "utf8")),
+  };
+  await bundle("src/demo/main.ts", "demo", out, define);
+  await bundle("src/engine/worker.ts", "worker", out, define);
+
+  // capture.js loads its worklet relative to its own module URL: next to demo.js.
+  cpSync(join(ROOT, "kit/app/capture-worklet.js"), join(out, "capture-worklet.js"));
+  for (const page of ["index.html", "demo.html", "style.css"]) cpSync(join(SITE, "src/pages", page), join(out, page));
+  cpSync(join(SITE, "public"), out, { recursive: true, filter: (src) => !src.endsWith("README.md") });
+  mkdirSync(join(out, "samples"), { recursive: true });
+  cpSync(join(ROOT, "fixtures/spoken-413.wav"), join(out, "samples/spoken-413.wav"));
+
+  if (!fake && engineDir) {
+    mkdirSync(join(out, "engine"), { recursive: true });
+    for (const f of ENGINE_FILES) cpSync(join(engineDir, f), join(out, "engine", f));
+  }
+
+  const headers = readFileSync(join(out, "_headers"), "utf8");
+  if (!headers.includes(`Content-Security-Policy: ${CSP}`)) throw new Error("public/_headers does not carry the CSP");
+  const page = readFileSync(join(out, "demo.js"), "utf8");
+  if (page.includes("tonalkit_wasm")) throw new Error("demo.js names the engine: only the worker may load it");
+  writeFileSync(join(out, "build.json"), `${JSON.stringify({ fake, engine: Boolean(engineDir) && !fake })}\n`);
+}
+
+if (import.meta.main) {
+  const fake = process.env.TONALKIT_FAKE_ENGINE === "1";
+  const out = resolve(process.env.OUT ?? join(SITE, "dist"));
+  await build({ out, engineDir: process.env.ENGINE_DIR ? resolve(process.env.ENGINE_DIR) : undefined, fake });
+  console.log(`built ${out}${fake ? " (fake engine: dev only)" : ""}`);
+}
