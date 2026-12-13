@@ -2076,7 +2076,8 @@ body.page-demo[data-tier="hard"] .targets {
   }
 }
 
-/* Mid-width screens: the pickers take two rows, so the lede gives up its last lines. */
+/* Mid-width screens: the pickers take two rows and the left column is narrow, so the lede gives
+   way (the heading says it) and the cards and the record button keep clear of each other. */
 @media (min-width: 60rem) and (max-width: 74.99rem) {
   .page-demo h1 {
     font-size: 1.9rem;
@@ -2085,10 +2086,6 @@ body.page-demo[data-tier="hard"] .targets {
     margin-bottom: 0.35rem;
   }
   .page-demo .lede {
-    font-size: 0.92rem;
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+    display: none;
   }
 }
