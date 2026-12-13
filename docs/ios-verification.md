@@ -1,8 +1,11 @@
 # Verifying tonalkit on the iOS Simulator (Task 12)
 
 Checklist for a Mac. tonalkit's top priority is that it runs on-device on iOS without issue
-(spec §4.3). The Rust side of the iOS bridge was built and tested on Linux, but nothing here has
-been compiled by Xcode or run on a Simulator yet: this is the run that proves it.
+(spec §4.3). The Rust side of the iOS bridge is built and tested on Linux; this run proves the rest.
+
+**Status (13 Dec 2026):** passed on an Apple-silicon Mac, iPhone 17 Simulator: the XCFramework
+built (step 1) and all 13 Swift tests passed (step 2), including `testSpokenFixtureMatchesCli`.
+Not yet run on a physical device.
 
 ## What is already verified (Linux)
 
@@ -44,7 +47,7 @@ scripts/build-xcframework.sh
 # 2. Run the Swift tests on the iOS Simulator.
 cd swift/TonalkitSmoke
 xcodebuild test -scheme TonalkitSmoke \
-  -destination 'platform=iOS Simulator,name=iPhone 15' 2>&1 | tee ../../build/xcodebuild-test.log
+  -destination 'platform=iOS Simulator,name=iPhone 17' 2>&1 | tee ../../build/xcodebuild-test.log
 
 # 3. The latency numbers.
 grep -E 'measured \[Time|TONALKIT_LATENCY' ../../build/xcodebuild-test.log
@@ -145,7 +148,8 @@ Send back the first error message (not the last: later ones cascade) and the two
 
 ### 1. `Unable to find a device matching the provided destination`
 
-`iPhone 15` is not among the Simulators of a newer Xcode, or the iOS runtime is not installed.
+`iPhone 17` is not among the Simulators of your Xcode (older and newer Xcodes ship different
+devices), or the iOS runtime is not installed.
 
 ```sh
 xcrun simctl list devices available | grep iPhone     # pick any listed name
@@ -153,7 +157,8 @@ xcodebuild test -scheme TonalkitSmoke -destination 'platform=iOS Simulator,name=
 ```
 
 If the list is empty, install a Simulator runtime: Xcode > Settings > Components. The device name
-does not matter to the test; the CI job pins `iPhone 15` on the macos-14 runner image.
+does not matter to the test; the CI job pins `iPhone 15`, which the macos-14 runner image still
+has. `scripts/ci-local.sh ios` takes another with `TONALKIT_IOS_DESTINATION`.
 
 ### 2. The package is not wired up: hundreds of `cannot find type 'RustBuffer' in scope` errors, `does not contain a scheme named "TonalkitSmoke"` (or `not configured for the test action`), or `binary target ... does not contain a binary artifact`
 

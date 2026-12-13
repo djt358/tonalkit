@@ -12,6 +12,7 @@ This page is kept honest on purpose. If something here is out of date, please
 - The Rust library and the `tonalkit` CLI, tested on Linux.
 - Python (PyO3) and WebAssembly bindings. CI checks that the CLI, Python and WebAssembly
   reproduce one shared fixture within 1e-4.
+- Swift (UniFFI) on the iOS Simulator: the same fixture check passes there too.
 - The [live demo](/demo), running the WebAssembly engine in the browser.
 
 ## Not yet
@@ -22,8 +23,9 @@ This page is kept honest on purpose. If something here is out of date, please
 - **The real-speech gate.** The P0 gate on real recordings
   ([protocol](https://github.com/djt358/tonalkit/blob/main/harness/corpus/PROTOCOL.md)) has not
   produced a verdict yet.
-- **iOS.** The Swift bindings are generated and checked on Linux; the first build and test run on
-  the iOS Simulator is still to come
+- **iOS on a device.** The Swift bindings build into an XCFramework and pass all 13 Swift tests
+  on the iOS Simulator (iPhone 17), matching the shared fixture. They have not run on a physical
+  iPhone yet, and Simulator timings say nothing about device speed
   ([checklist](https://github.com/djt358/tonalkit/blob/main/docs/ios-verification.md)).
 - **Packages.** Nothing is published to crates.io, PyPI, npm or a Swift package registry. Build
   from source.
