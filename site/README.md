@@ -1,7 +1,9 @@
 # tonalkit.tech
 
 The developer page (`/`) and the live demo (`/demo`). Static output, no framework, no
-third-party anything: TypeScript bundled by bun, checked by biome.
+third-party anything at runtime: TypeScript bundled by bun, checked by biome. The one third-party
+package, highlight.js (BSD-3-Clause), runs at build time only: it colours the developer page's
+code blocks into class-tagged spans, so no highlighter script ships and the CSP is unchanged.
 
 The demo records a word with the recording kit's capture modules (`kit/app/capture.js`,
 `resample.js`, `silence.js`, `browser.js`, imported, not copied), sends 16 kHz mono PCM to a Web
@@ -16,7 +18,8 @@ and `explain` against the card's tones and the bundled Mandarin pack, and return
 | `src/engine/` | The Explanation types and validation, the request, the worker and its client, the dev-only fake engine |
 | `src/audio/` | The recorder (kit capture, resample to 16 kHz, silence check) and the sample WAV reader |
 | `src/readout/` | Scales, advice text, chart annotations, the SVG readout and its animation, chip text |
-| `src/demo/` | Cards, copy, the state machine, the page controller |
+| `src/demo/` | Cards, copy, the state machine, push to talk (`ptt.ts`), the page controller |
+| `src/build/` | Build-time helpers: syntax highlighting for the developer page |
 | `src/pages/` | `index.html`, `demo.html`, `style.css` |
 | `../fixtures/spoken-413.explain.json` | The engine's Explanation for 一杯水 (the repo fixture; the tests and the dev fake engine import it, no copy here) |
 | `public/` | `_headers` (CSP and policies), the favicon, `samples/` |

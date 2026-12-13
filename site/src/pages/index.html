@@ -11,141 +11,246 @@
 </head>
 <body class="page-home">
 <a class="skip" href="#main">Skip to content</a>
+
+<!-- Shared paint for the illustrations: the brand gradient, coloured by style.css. -->
+<svg class="defs" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="tk-grad" x1="0" y1="0" x2="1" y2="1">
+      <stop class="stop-1" offset="0"/>
+      <stop class="stop-2" offset="0.45"/>
+      <stop class="stop-3" offset="0.8"/>
+      <stop class="stop-4" offset="1"/>
+    </linearGradient>
+  </defs>
+</svg>
+
 <header class="site-header">
-  <a class="wordmark" href="/">tonalkit</a>
+  <a class="wordmark" href="/"><svg class="wordmark-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15C6 6 9 6 12 12S18 18 21 9"/></svg>tonalkit</a>
   <nav aria-label="Site">
-    <a href="/demo">Demo</a>
+    <a href="#use">Quick start</a>
     <a href="https://github.com/djt358/tonalkit">GitHub</a>
+    <a class="nav-cta" href="/demo">Live demo</a>
   </nav>
 </header>
 
 <main id="main" class="home">
   <section class="hero">
-    <h1><span class="hero-name">tonalkit:</span> lexical tone, measured on-device.</h1>
-    <p class="lede">Give it a short recording and the tones the speaker meant to say. It tells you how close each syllable came, which tone it heard, and what to change: start higher, end lower, turn earlier.</p>
-    <p class="cta">
-      <a class="button-primary" href="/demo">Try the live demo</a>
-      <a class="button-quiet" href="https://github.com/djt358/tonalkit">Read the source</a>
-    </p>
-    <figure class="hero-figure" aria-hidden="true">
-      <svg viewBox="0 0 560 160" class="hero-svg">
-        <g class="grid">
-          <line class="band" x1="0" x2="560" y1="20" y2="20"/>
-          <line class="band" x1="0" x2="560" y1="50" y2="50"/>
-          <line class="band" x1="0" x2="560" y1="80" y2="80"/>
-          <line class="band" x1="0" x2="560" y1="110" y2="110"/>
-          <line class="band" x1="0" x2="560" y1="140" y2="140"/>
-        </g>
-        <rect class="region" x="30" y="8" width="150" height="144" rx="6"/>
-        <rect class="region" x="205" y="8" width="150" height="144" rx="6"/>
-        <rect class="region" x="380" y="8" width="150" height="144" rx="6"/>
-        <path class="ghost" d="M40 20C80 50 120 110 170 140"/>
-        <path class="ghost" d="M215 20L345 20"/>
-        <path class="ghost" d="M390 110C420 135 450 150 470 135C490 120 505 85 520 50"/>
-        <path class="measured" d="M40 58C80 75 120 115 170 132"/>
-        <circle class="measured-dot" cx="170" cy="132" r="4"/>
-        <line class="advice-arrow" x1="40" y1="56" x2="40" y2="28"/>
-        <path class="arrowhead-static" d="M35 33L40 26L45 33"/>
-        <path class="measured" d="M215 26C260 22 300 24 345 24"/>
-        <circle class="measured-dot" cx="345" cy="24" r="4"/>
-        <path class="measured" d="M390 104C420 132 450 146 472 138C492 128 505 98 520 70"/>
-        <circle class="measured-dot" cx="520" cy="70" r="4"/>
-      </svg>
-      <figcaption>一杯水 yì bēi shuǐ: target shapes (wide, pale) and a speaker's tones (thin line). The first syllable started low.</figcaption>
+    <svg class="clouds" viewBox="0 0 600 220" aria-hidden="true">
+      <path d="M40 120c0-22 30-26 38-8 6-20 40-18 40 6 0 14-14 20-24 14"/>
+      <path d="M58 120c0-8 12-10 14-2"/>
+      <path d="M440 60c0-18 26-22 32-6 6-16 34-14 34 6 0 12-12 16-20 12"/>
+      <path d="M456 60c0-6 10-8 12-2"/>
+      <path d="M300 190c0-14 20-17 25-5 5-13 27-11 27 5 0 9-9 13-16 10"/>
+      <path d="M0 170c40-14 80 14 120 0s80 14 120 0"/>
+      <path d="M360 120c40-14 80 14 120 0s80 14 120 0"/>
+    </svg>
+    <div class="hero-text">
+      <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Open source · Mandarin first</p>
+      <h1>Lexical tone, <span class="grad-text">measured on-device.</span></h1>
+      <p class="lede">Give tonalkit a short recording and the tones the speaker meant. It says how close each syllable came, which tone it heard, and what to change: start higher, end lower, turn earlier.</p>
+      <p class="cta">
+        <a class="button-primary" href="/demo">Try the live demo</a>
+        <a class="button-quiet" href="#use">Quick start</a>
+      </p>
+      <ul class="pills" aria-label="Runs on">
+        <li>Rust</li><li>Swift</li><li>Python</li><li>WebAssembly</li><li>CLI</li>
+      </ul>
+    </div>
+
+    <figure class="hero-figure">
+      <div class="window" aria-hidden="true">
+        <div class="window-bar"><span></span><span></span><span></span><b lang="zh-Hans">一杯水</b> yì bēi shuǐ</div>
+        <svg viewBox="0 0 560 170" class="hero-svg">
+          <g>
+            <line class="band" x1="0" x2="560" y1="20" y2="20"/>
+            <line class="band" x1="0" x2="560" y1="52" y2="52"/>
+            <line class="band" x1="0" x2="560" y1="84" y2="84"/>
+            <line class="band" x1="0" x2="560" y1="116" y2="116"/>
+            <line class="band" x1="0" x2="560" y1="148" y2="148"/>
+          </g>
+          <rect class="region t4-region" x="30" y="8" width="150" height="152" rx="8"/>
+          <rect class="region t1-region" x="205" y="8" width="150" height="152" rx="8"/>
+          <rect class="region t3-region" x="380" y="8" width="150" height="152" rx="8"/>
+          <path class="ghost" d="M40 20C80 52 120 116 170 148"/>
+          <path class="ghost" d="M215 20L345 20"/>
+          <path class="ghost" d="M390 116C420 142 450 158 470 142C490 126 505 90 520 52"/>
+          <path class="tone-line t4" d="M40 60C80 78 120 120 170 140"/>
+          <circle class="tone-dot t4" cx="170" cy="140" r="4.5"/>
+          <line class="advice-arrow" x1="40" y1="58" x2="40" y2="28"/>
+          <path class="arrowhead-static" d="M35 33L40 26L45 33"/>
+          <path class="tone-line t1" d="M215 26C260 22 300 24 345 24"/>
+          <circle class="tone-dot t1" cx="345" cy="24" r="4.5"/>
+          <path class="tone-line t3" d="M390 110C420 138 450 152 472 144C492 134 505 102 520 72"/>
+          <circle class="tone-dot t3" cx="520" cy="72" r="4.5"/>
+        </svg>
+        <ul class="mini-chips">
+          <li class="t4"><b>yì</b> Start higher ↑</li>
+          <li class="t1"><b>bēi</b> Close match</li>
+          <li class="t3"><b>shuǐ</b> Close match</li>
+        </ul>
+      </div>
+      <figcaption>Target shapes (wide, pale) and a speaker's tones. The first syllable started low.</figcaption>
     </figure>
   </section>
 
-  <section class="section" aria-labelledby="what">
-    <h2 id="what">What it does</h2>
-    <ul class="features">
-      <li><strong>Grades tone against a stated target.</strong> You say which tones were meant; it returns a distance, a likelihood and advice for each syllable.</li>
-      <li><strong>Analyses once, asks many questions.</strong> Score several candidate readings of the same audio, or get a tone lattice to rescore with your own speech recogniser.</li>
-      <li><strong>Handles tone in context.</strong> You give the spoken tones, after sandhi. The pack knows how each one sounds in its position, such as the low half third tone mid-phrase or a neutral tone after a high one.</li>
-      <li><strong>Languages and accents are data.</strong> A pack is a TOML file plus a calibration file. Mandarin first.</li>
-      <li><strong>Runs where the audio is.</strong> Pure Rust with no network, threads or clock. On iOS through Swift, in Python, and in the browser through WebAssembly.</li>
-    </ul>
-  </section>
+  <section class="section" id="use" aria-labelledby="use-title">
+    <p class="kicker">Quick start</p>
+    <h2 id="use-title">Three lines, any platform.</h2>
+    <p class="section-lede">Every front end takes 16 kHz mono audio and the same JSON request, and returns the same numbers.</p>
 
-  <section class="section" aria-labelledby="use">
-    <h2 id="use">Use it</h2>
-    <p>Every front end takes 16 kHz mono float audio and the same JSON request, and returns the same numbers.</p>
-
-    <h3>Rust</h3>
-<pre tabindex="0"><code>use tonalkit::{analyze, assess, AssessRequest, LanguagePack};
-
-let pack = LanguagePack::from_toml(&amp;pack_toml, Some(&amp;calib_json))?;
+    <div class="tabs">
+      <div class="tab-list" role="radiogroup" aria-label="Language">
+        <input type="radio" name="lang" id="tab-rust" checked><label for="tab-rust">Rust</label>
+        <input type="radio" name="lang" id="tab-swift"><label for="tab-swift">Swift</label>
+        <input type="radio" name="lang" id="tab-python"><label for="tab-python">Python</label>
+        <input type="radio" name="lang" id="tab-js"><label for="tab-js">JavaScript</label>
+        <input type="radio" name="lang" id="tab-cli"><label for="tab-cli">CLI</label>
+      </div>
+      <div class="code-panes">
+<pre class="pane pane-rust" tabindex="0"><code class="language-rust">let pack = LanguagePack::from_toml(&amp;toml, Some(&amp;calib))?;
 let analysis = analyze(&amp;pcm, 16_000, None, &amp;Default::default())?;
-let request: AssessRequest = serde_json::from_str(&amp;request_json)?;
-
-let result = assess(&amp;analysis, &amp;pack, &amp;request)?;
-for s in &amp;result.syllables {
-    println!("{:?} p={:.2} {:?}", s.expected, s.p_correct, s.deltas);
-}</code></pre>
-
-    <h3>Swift</h3>
-<pre tabindex="0"><code>import Tonalkit
-
-let pack = try Pack.fromToml(packToml: toml, calibJson: calib)
+let result = assess(&amp;analysis, &amp;pack, &amp;request)?;</code></pre>
+<pre class="pane pane-swift" tabindex="0"><code class="language-swift">let pack = try Pack.fromToml(packToml: toml, calibJson: calib)
 let analysis = try analyze(pcm: samples, sampleRate: 16_000, register: nil, externalF0: nil)
-let request = AssessRequest(
-    grading: GradingTarget(accent: "cmn-standard", style: nil, styleWeight: 0),
-    intended: Candidate(id: "intended", targets: [
-        ToneTarget(tone: "4", lexicalVariants: [], label: "yi"),
-        ToneTarget(tone: "1", lexicalVariants: [], label: "bei"),
-        ToneTarget(tone: "3", lexicalVariants: [], label: "shui"),
-    ])
-)
-let result = try assess(analysis: analysis, pack: pack, request: request)
-print(result.syllables.map { ($0.pCorrect, $0.deltas) })</code></pre>
+let result = try assess(analysis: analysis, pack: pack, request: request)</code></pre>
+<pre class="pane pane-python" tabindex="0"><code class="language-python">import tonalkit_py
 
-    <h3>Python</h3>
-<pre tabindex="0"><code>import json
-import tonalkit_py
+analysis = tonalkit_py.analyze(pcm, 16_000)
+result_json = tonalkit_py.assess(analysis, pack_toml, calib_json, request_json)</code></pre>
+<pre class="pane pane-js" tabindex="0"><code class="language-javascript">await init();
+const analysis = analyze(pcm, 16000);
+const result = JSON.parse(explain(analysis, packToml, calibJson, requestJson));</code></pre>
+<pre class="pane pane-cli" tabindex="0"><code class="language-bash">tonalkit assess --pack packs/cmn/cmn.toml --tones "4 1 3" clip.wav</code></pre>
+      </div>
+    </div>
 
-analysis = tonalkit_py.analyze(pcm, 16_000)   # 16 kHz mono floats
-result = json.loads(tonalkit_py.assess(analysis, pack_toml, calib_json, json.dumps(request)))
-for s in result["syllables"]:
-    print(s["expected"], s["p_correct"], s["deltas"])</code></pre>
-
-    <h3>JavaScript (WebAssembly)</h3>
-<pre tabindex="0"><code>import init, { analyze, explain } from "./tonalkit_wasm.js";
-
-await init();
-const analysis = analyze(pcm, 16000);   // Float32Array, 16 kHz mono
-const explanation = JSON.parse(explain(analysis, packToml, calibJson, JSON.stringify(request)));
-explanation.syllables[0].deltas;        // [{ kind: "StartHigher", amount: 1.2 }]</code></pre>
-
-    <h3>The request</h3>
-<pre tabindex="0"><code>{
-  "grading": { "accent": "cmn-standard", "style": null, "style_weight": 0.0 },
+    <div class="io">
+      <div>
+        <h3>You send</h3>
+<pre tabindex="0"><code class="language-json">{
+  "grading": { "accent": "cmn-standard", "style_weight": 0 },
   "intended": { "id": "intended", "targets": [
     { "tone": "4", "lexical_variants": [], "label": "yi" },
     { "tone": "1", "lexical_variants": [], "label": "bei" },
     { "tone": "3", "lexical_variants": [], "label": "shui" }
-  ] },
-  "distractors": [], "external": [], "compare_accents": []
+  ] }
 }</code></pre>
-        <h3>Command line</h3>
-<pre tabindex="0"><code>tonalkit assess --pack packs/cmn/cmn.toml --tones "4 1 3" clip.wav</code></pre>
+      </div>
+      <div>
+        <h3>You get, per syllable</h3>
+<pre tabindex="0"><code class="language-json">{
+  "label": "yi",
+  "expected": "4",
+  "heard": "4",
+  "p_correct": 0.73,
+  "deltas": [{ "kind": "WiderRange", "amount": 1.23 }]
+}</code></pre>
+      </div>
+    </div>
   </section>
 
-  <section class="section" aria-labelledby="status">
-    <h2 id="status">Status</h2>
-    <dl class="status-list">
-      <div><dt>Built</dt><dd>P0: the Rust library, the command line, the Swift, Python and WebAssembly bindings, and the evaluation harness, tested on Linux. The demo runs this build.</dd></div>
-      <div><dt>Not yet</dt><dd>Fitted scores. The Mandarin pack's numbers are hand-set starting values, so treat scores as a research preview.</dd></div>
-      <div><dt>Next</dt><dd>P1: fitting the pack on real recordings, then checking it against held-out speakers.</dd></div>
-    </dl>
+  <section class="section" aria-labelledby="uses">
+    <p class="kicker">Built for</p>
+    <h2 id="uses">Anywhere a voice carries meaning in its pitch.</h2>
+    <ul class="uses">
+      <li class="use">
+        <svg class="ill" viewBox="0 0 240 150" aria-hidden="true">
+          <path class="wash" d="M98 50h44v58H98z"/>
+          <rect x="84" y="10" width="72" height="130" rx="12"/>
+          <path d="M110 18h20"/>
+          <text class="ill-text" x="120" y="44" lang="zh-Hans">妈</text>
+          <path class="ghost-ill" d="M98 64h44"/>
+          <path class="acc" d="M98 88C110 76 128 70 142 66"/>
+          <path class="dash" d="M98 86V68"/>
+          <path d="M94 72l4-5 4 5"/>
+          <rect x="94" y="116" width="52" height="12" rx="6"/>
+          <path d="M60 60c-8 10-8 26 0 36M48 52c-13 16-13 36 0 52M36 44c-18 22-18 46 0 68"/>
+          <path class="acc" d="M176 52l18-8M176 76h22M176 100l18 8"/>
+        </svg>
+        <h3>Pronunciation practice</h3>
+        <p>Language apps that coach tone the way a teacher would: syllable by syllable, with a concrete fix.</p>
+      </li>
+      <li class="use">
+        <svg class="ill" viewBox="0 0 240 150" aria-hidden="true">
+          <path d="M70 60h100c24 0 34 24 38 50 3 18-12 26-24 14l-18-18H74l-18 18c-12 12-27 4-24-14 4-26 14-50 38-50z"/>
+          <path d="M72 76v24M60 88h24"/>
+          <circle class="wash-dot" cx="164" cy="74" r="8"/><path class="acc" d="M159 74h10"/>
+          <circle class="wash-dot" cx="182" cy="90" r="8"/><path class="acc" d="M177 94l10-8"/>
+          <circle class="wash-dot" cx="146" cy="90" r="8"/><path class="acc" d="M141 87c3 6 7 6 10 0"/>
+          <circle class="wash-dot" cx="164" cy="106" r="8"/><path class="acc" d="M159 102l10 8"/>
+          <path d="M104 40c0-10 14-12 16-4 3-9 18-8 18 3 0 7-7 9-11 7"/>
+          <path class="dash" d="M120 46v12"/>
+        </svg>
+        <h3>Voice-played games</h3>
+        <p>Say the tone to make the move. Fast enough to run every frame, and deterministic for replays.</p>
+      </li>
+      <li class="use">
+        <svg class="ill" viewBox="0 0 240 150" aria-hidden="true">
+          <path d="M20 75v0M28 62v26M36 50v50M44 66v18M52 56v38M60 70v10M68 60v30"/>
+          <path class="dash" d="M80 75h20"/>
+          <path d="M96 70l6 5-6 5"/>
+          <g class="lattice">
+            <circle cx="126" cy="36" r="7"/><circle cx="126" cy="62" r="7"/><circle class="node-on" cx="126" cy="88" r="7"/><circle cx="126" cy="114" r="7"/>
+            <circle class="node-on" cx="170" cy="36" r="7"/><circle cx="170" cy="62" r="7"/><circle cx="170" cy="88" r="7"/><circle cx="170" cy="114" r="7"/>
+            <circle cx="214" cy="36" r="7"/><circle cx="214" cy="62" r="7"/><circle class="node-on" cx="214" cy="88" r="7"/><circle cx="214" cy="114" r="7"/>
+          </g>
+          <path class="thin" d="M133 62l30-26M133 114l30-52M177 62l30 26M177 114l30-78"/>
+          <path class="acc" d="M133 86l31-46M176 40l32 44"/>
+        </svg>
+        <h3>Speech recognisers</h3>
+        <p>Get a tone lattice and rescore your recogniser's candidates, or grade several readings of one take.</p>
+      </li>
+      <li class="use">
+        <svg class="ill" viewBox="0 0 240 150" aria-hidden="true">
+          <rect x="62" y="56" width="116" height="70" rx="8"/>
+          <path d="M44 132h152l-8-6H52z"/>
+          <path class="wash" d="M74 68h92v46H74z"/>
+          <path class="acc" d="M80 100c14-22 26-24 40-6s26 10 40-14"/>
+          <path d="M100 30c0-12 17-15 21-4 4-11 22-9 22 4 0 8-8 11-14 8"/>
+          <path d="M112 30c0-4 6-5 7-1"/>
+          <path class="strike" d="M92 14l60 36"/>
+          <rect x="182" y="34" width="22" height="18" rx="3"/>
+          <path d="M186 34v-6a7 7 0 0 1 14 0v6"/>
+        </svg>
+        <h3>Private by construction</h3>
+        <p>Pure Rust with no network, threads or clock. Audio is analysed where it was recorded, and stays there.</p>
+      </li>
+    </ul>
   </section>
 
-  <section class="section" aria-labelledby="boundary">
-    <h2 id="boundary">What it won't do</h2>
-    <p>tonalkit grades only against the target you give it. It has no API or model for identifying a speaker's accent, first language, dialect or origin, and won't accept one. No speaker embeddings and no voice modelling: a speaker's register is four numbers about pitch.</p>
+  <section class="section" aria-labelledby="what">
+    <p class="kicker">What it does</p>
+    <h2 id="what">A tone grader, not a guesser.</h2>
+    <ul class="features">
+      <li class="t1"><strong>Grades against a stated target.</strong> You say which tones were meant; it returns a distance, a likelihood and advice for each syllable.</li>
+      <li class="t2"><strong>Analyses once, asks many questions.</strong> Score several candidate readings of the same audio, or get a lattice to rescore with your own recogniser.</li>
+      <li class="t3"><strong>Handles tone in context.</strong> You give the spoken tones, after sandhi. The pack knows how each sounds in its position, like the half third tone mid-phrase.</li>
+      <li class="t4"><strong>Languages and accents are data.</strong> A pack is a TOML file plus a calibration file. Mandarin first.</li>
+    </ul>
   </section>
 
-  <section class="section" aria-labelledby="licence">
-    <h2 id="licence">Licence</h2>
-    <p>Code is MIT OR Apache-2.0. Dependency licences are checked (permissive, plus MPL-2.0 for UniFFI), and no network or TLS crates are allowed. <a href="https://github.com/djt358/tonalkit">github.com/djt358/tonalkit</a></p>
+  <section class="section facts" aria-label="Status, boundaries and licence">
+    <div class="fact">
+      <h2>Status</h2>
+      <p><b>Built:</b> the Rust library, CLI, Swift, Python and WebAssembly bindings, and the evaluation harness. The demo runs this build.</p>
+      <p><b>Not yet:</b> fitted scores. The Mandarin pack's numbers are hand-set starting values, so treat scores as a research preview.</p>
+      <p><b>Next:</b> fitting the pack on real recordings, then checking it against held-out speakers.</p>
+    </div>
+    <div class="fact">
+      <h2>What it won't do</h2>
+      <p>tonalkit grades only against the target you give it. It has no API or model for identifying a speaker's accent, first language, dialect or origin, and won't accept one. No speaker embeddings, no voice modelling: a speaker's register is four numbers about pitch.</p>
+    </div>
+    <div class="fact">
+      <h2>Licence</h2>
+      <p>Code is MIT OR Apache-2.0. Dependency licences are checked (permissive, plus MPL-2.0 for UniFFI), and no network or TLS crates are allowed.</p>
+      <p><a href="https://github.com/djt358/tonalkit">github.com/djt358/tonalkit</a></p>
+    </div>
+  </section>
+
+  <section class="cta-band" aria-labelledby="try">
+    <h2 id="try">Say a word. See its tone.</h2>
+    <p>The demo runs the real engine in your browser. Nothing is uploaded.</p>
+    <a class="button-light" href="/demo">Open the live demo</a>
   </section>
 </main>
 

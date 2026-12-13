@@ -6,6 +6,8 @@ it with the headers from public/_headers, and checks:
 - "Try a sample" renders one chip per syllable (3 for 一杯水) and the live region reads it;
 - the fake microphone renders a result: a take with a pause stops on silence, one with no pause
   stops at the 4 s cap, and Space starts a take;
+- push to talk: holding Space or the mouse on Record records, letting go stops;
+- the demo fits one screen at desktop, tablet and phone sizes, before and after a result;
 - a take with nothing in it says it couldn't hear anything and offers the sample;
 - a refused microphone and an in-app browser explain and offer the sample, which works;
 - reduced motion: the result appears with no animation running;
@@ -254,6 +256,74 @@ def space_and_tap_stop(run: Run) -> None:
     run.clean(page)
 
 
+def space_hold_to_talk(run: Run) -> None:
+    """Push to talk: hold Space to record, let go to stop."""
+    page = run.page()
+    page.goto(run.base + "/demo")
+    page.locator("h1").click()
+    page.keyboard.down(" ")
+    expect(page.locator("body")).to_have_attribute("data-phase", "recording", timeout=10_000)
+    expect(page.locator("#record-label")).to_have_text("Release to stop")
+    page.wait_for_timeout(800)
+    page.keyboard.up(" ")
+    expect(page.locator("body")).to_have_attribute("data-stop", "tap")
+    expect(page.locator("body")).to_have_attribute("data-phase", "result", timeout=30_000)
+    run.clean(page)
+
+
+def space_on_record_button(run: Run) -> None:
+    """Space with focus on the record button talks too, and never toggles twice (its own click)."""
+    page = run.page()
+    page.goto(run.base + "/demo")
+    page.focus("#record")
+    page.keyboard.press(" ")
+    expect(page.locator("body")).to_have_attribute("data-phase", "recording", timeout=10_000)
+    page.wait_for_timeout(400)
+    expect(page.locator("body")).to_have_attribute("data-phase", "recording")
+    run.clean(page)
+
+
+def mouse_hold_to_talk(run: Run) -> None:
+    """Push to talk with the mouse: press and hold Record, release to stop."""
+    page = run.page()
+    page.goto(run.base + "/demo")
+    page.hover("#record")
+    page.mouse.down()
+    expect(page.locator("body")).to_have_attribute("data-phase", "recording", timeout=10_000)
+    expect(page.locator("#record-label")).to_have_text("Release to stop")
+    page.wait_for_timeout(800)
+    page.mouse.up()
+    expect(page.locator("body")).to_have_attribute("data-stop", "tap")
+    expect(page.locator("body")).to_have_attribute("data-phase", "result", timeout=30_000)
+    run.clean(page)
+
+
+def one_screen(run: Run) -> None:
+    """The demo fits one screen, locked: no scrolling, the record button in view, before and after a result."""
+    fits = """() => {
+      const r = document.getElementById("record").getBoundingClientRect();
+      const chart = document.getElementById("readout").getBoundingClientRect();
+      return { scroll: document.documentElement.scrollHeight - innerHeight, top: r.top, bottom: r.bottom - innerHeight, chart: chart.height };
+    }"""
+    for viewport in ((1280, 800), (1440, 900), (768, 1024), (390, 844)):
+        page = run.page(viewport=viewport, has_touch=viewport[0] < 800)
+        page.goto(run.base + "/demo")
+        for state in ("idle", "result"):
+            if state == "result":
+                page.click("#sample")
+                expect(page.locator("#chips > li")).to_have_count(3, timeout=30_000)
+                settle(page)
+            m = page.evaluate(fits)
+            where = f"demo {viewport[0]}x{viewport[1]} {state}"
+            if m["scroll"] > 0:
+                run.problems.append(f"{where}: scrolls by {m['scroll']}px")
+            if m["top"] < 0 or m["bottom"] > 0:
+                run.problems.append(f"{where}: the record button is off screen")
+            if m["chart"] < 140:
+                run.problems.append(f"{where}: the chart is only {m['chart']:.0f}px tall")
+        run.clean(page)
+
+
 def space_after_card_click(run: Run) -> None:
     """The natural flow: click a card (focus lands on its radio), then Space starts a take."""
     page = run.page()
@@ -313,7 +383,13 @@ def reduced_motion(run: Run) -> None:
 def developer_page(run: Run) -> None:
     page = run.page()
     page.goto(run.base + "/")
-    expect(page.locator("h1")).to_have_text("tonalkit: lexical tone, measured on-device.")
+    expect(page.locator("h1")).to_have_text("Lexical tone, measured on-device.")
+    # Code is highlighted at build time; the language tabs switch with no script.
+    expect(page.locator(".pane-rust .hljs-keyword").first).to_be_visible()
+    expect(page.locator(".pane-python")).to_be_hidden()
+    page.click("label[for='tab-python']")
+    expect(page.locator(".pane-python")).to_be_visible()
+    expect(page.locator(".pane-rust")).to_be_hidden()
     page.click("text=Try the live demo")
     expect(page.locator("h1")).to_have_text("Say a word. See its tone.")
     run.clean(page)
@@ -478,7 +554,9 @@ def main() -> int:
                     checks = {
                         "pausing": [lambda: mic_path(run, "silence"), lambda: sample_path(run), lambda: space_and_tap_stop(run), lambda: space_after_card_click(run)],
                         "talking": [lambda: mic_path(run, "cap"), lambda: denied(run), lambda: in_app(run),
-                                    lambda: reduced_motion(run), lambda: developer_page(run), lambda: axe_scan(run)],
+                                    lambda: reduced_motion(run), lambda: developer_page(run), lambda: axe_scan(run),
+                                    lambda: space_hold_to_talk(run), lambda: mouse_hold_to_talk(run),
+                                    lambda: space_on_record_button(run), lambda: one_screen(run)],
                         "quiet": [lambda: quiet_take(run)],
                     }[mic]
                     for check in checks:
