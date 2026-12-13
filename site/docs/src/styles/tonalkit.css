@@ -1,0 +1,70 @@
+/* The docs in tonalkit.tech's palette (src/pages/style.css): its accent, its warm paper and ink,
+   and the cyan-to-magenta gradient, as Starlight's theme variables. Dark is Starlight's default
+   (:root); light is [data-theme="light"]. Keep the colours in step with style.css. */
+
+:root {
+  --tk-cyan: #5cc8e6;
+  --tk-accent: #8ea2ff;
+  --tk-violet: #b49aff;
+  --tk-magenta: #f07cc4;
+  --tk-grad: linear-gradient(115deg, var(--tk-cyan), var(--tk-accent) 42%, var(--tk-violet) 72%, var(--tk-magenta));
+
+  --sl-color-accent-low: #1c2250;
+  --sl-color-accent: var(--tk-accent);
+  --sl-color-accent-high: #dfe4ff;
+  --sl-color-black: #111214;
+  --sl-color-gray-6: #18191c;
+  --sl-color-gray-5: #2a2b2f;
+  --sl-color-white: #ecebe6;
+
+  --sl-font:
+    system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB",
+    "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  --sl-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+:root[data-theme="light"] {
+  --tk-cyan: #0a85a8;
+  --tk-accent: #2f4fd6;
+  --tk-violet: #6f45dc;
+  --tk-magenta: #b2387f;
+
+  --sl-color-accent-low: #dfe5ff;
+  --sl-color-accent: var(--tk-accent);
+  --sl-color-accent-high: #1a2a78;
+  --sl-color-white: #17181a;
+  --sl-color-gray-7: #f3f1ec;
+  --sl-color-gray-6: #ebe8e1;
+  --sl-color-black: #fbfaf7;
+}
+
+/* The gradient: a hairline under the header, and the wordmark's mark. */
+header.header {
+  border-bottom: 2px solid transparent;
+  border-image: var(--tk-grad) 1;
+}
+
+.site-title {
+  gap: 0.4em;
+}
+
+.site-title::before {
+  content: "";
+  inline-size: 1.3em;
+  block-size: 1.3em;
+  background: var(--tk-grad);
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M3 15C6 6 9 6 12 12S18 18 21 9'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+/* Section headings get a short gradient rule; links and the active page stay the accent. */
+.sl-markdown-content h2::after {
+  content: "";
+  display: block;
+  inline-size: 2.5rem;
+  block-size: 3px;
+  margin-top: 0.35em;
+  border-radius: 2px;
+  background: var(--tk-grad);
+}

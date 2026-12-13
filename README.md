@@ -26,11 +26,11 @@ what to change. Pitch trackers exist; speech recognisers mostly flatten tone awa
 find an open, on-device library that grades tone against a stated target, so we're building one.
 
 <p align="center">
-  <img src="docs/images/demo-result-light.png" width="620" alt="The tonalkit demo grading 一杯水 (yì bēi shuǐ): target tone shapes as wide grey bands, the speaker's measured tones as blue lines, and a card per syllable with the tone heard, a match bar and advice such as 'Use more of your range'.">
+  <img src="docs/images/demo-result-light.png" width="640" alt="The tonalkit demo grading 一杯水 (yì bēi shuǐ): word cards and a record button (or hold Space to talk) on the left; on the right, target tone shapes as wide grey bands, the measured tones as blue lines, and a card per syllable with the tone heard, a match bar and advice such as 'Use more of your range'.">
   &nbsp;
-  <img src="docs/images/demo-result-phone-dark.png" width="190" alt="The same result on a phone, in dark mode.">
+  <img src="docs/images/demo-result-phone-dark.png" width="185" alt="The same result on a phone in dark mode, all on one screen with the record button below the chart.">
 </p>
-<p align="center"><sub>The <a href="https://tonalkit.tech/demo">live demo</a> on 一杯水 <i>a glass of water</i>, using its built-in sample (a synthetic voice). Your own recording is analysed in the browser and never uploaded.</sub></p>
+<p align="center"><sub>The <a href="https://tonalkit.tech/demo">live demo</a> on 一杯水 <i>a glass of water</i>, using its built-in sample (a synthetic voice). Click the button or hold Space to record yourself; your recording is analysed in the browser and never uploaded.</sub></p>
 
 ## ✨ What it does
 
