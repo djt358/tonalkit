@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # tonalkit.tech (site/) on the real engine. Builds the WASM module as it deploys (--target web,
 # wasm-opt'd in CI), checks that exact module against the shared fixture (parity.test.mjs), then
-# the site: biome, tsc, bun test, the headless-Chromium e2e on that engine, and finally the
-# release build in site/dist, which .github/workflows/site.yml deploys.
+# the site: biome, tsc, bun test, the headless-Chromium e2e on that engine and the docs e2e
+# (/docs), and finally the release build in site/dist, which .github/workflows/site.yml deploys.
 # Needs bun, Node >= 22, what scripts/build-wasm.sh --check asks for, in CI the pinned wasm-opt,
 # and Python with site/e2e/requirements.txt and Playwright's Chromium ($SITE_PYTHON, default
 # python3; CHROMIUM_EXECUTABLE picks another Chromium).
@@ -27,6 +27,7 @@ bunx biome ci .
 bunx tsc --noEmit
 bun test
 ENGINE_DIR="$engine" "$py" e2e/e2e.py
+"$py" e2e/docs_e2e.py
 ENGINE_DIR="$engine" bun build.ts
 # What deploys is the module just tested, byte for byte.
 for f in tonalkit_wasm.js tonalkit_wasm_bg.wasm; do

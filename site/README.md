@@ -1,7 +1,9 @@
 # tonalkit.tech
 
-The developer page (`/`) and the live demo (`/demo`). Static output, no framework, no
-third-party anything: TypeScript bundled by bun, checked by biome.
+The developer page (`/`), the live demo (`/demo`) and the docs (`/docs`). Static output, no
+third-party anything: the page and the demo are TypeScript bundled by bun, checked by biome, with no
+framework; the docs are [Astro](https://astro.build) + [Starlight](https://starlight.astro.build),
+built into `dist/docs` by the same `bun build.ts`.
 
 The demo records a word with the recording kit's capture modules (`kit/app/capture.js`,
 `resample.js`, `silence.js`, `browser.js`, imported, not copied), sends 16 kHz mono PCM to a Web
@@ -22,6 +24,9 @@ and `explain` against the card's tones and the bundled Mandarin pack, and return
 | `public/` | `_headers` (CSP and policies), the favicon, `samples/` |
 | `tests/` | `bun test`: the pure modules, the worker client, the build |
 | `e2e/e2e.py` | Headless Chromium with the fixture as the microphone |
+| `docs/` | The docs: `astro.config.mjs` (sidebar, base `/docs`), pages in `src/content/docs/` (Markdown and MDX) |
+| `docs.ts`, `src/docs/csp.ts` | Builds the docs into `dist/docs` and appends their `/docs/*` headers to `dist/_headers` |
+| `e2e/docs_e2e.py` | Headless Chromium over every docs page: CSP, links, search, tabs, axe |
 | `dev.ts` | `bun run dev`: build, then serve `dist/` locally with `_headers` |
 | `wrangler.jsonc` | The Cloudflare Worker: static assets from `dist/`, no script, the tonalkit.tech and www custom domains |
 
@@ -37,6 +42,22 @@ ENGINE_DIR=/tmp/engine bun run dev                   # the real engine
 `bun run dev` builds once and serves `dist/` with the CSP and policies from `public/_headers`,
 routing `/demo` to `demo.html` as Cloudflare does. Rerun it after a change. The microphone works on
 `localhost` without HTTPS.
+
+## Docs
+
+Pages are Markdown or MDX in `docs/src/content/docs/`; the sidebar is in `docs/astro.config.mjs`
+(the Guides, Bindings and Reference groups list their folders, ordered by each page's
+`sidebar.order`). The Rust quickstart is `crates/tonalkit/examples/grade_word.rs` itself, so CI
+compiles what the docs show. `bun run dev` serves them at http://localhost:8000/docs/ after a full
+build; `bunx astro dev --root docs` live-reloads them alone (no search in dev).
+
+The docs have their own CSP. Starlight emits a few inline scripts, so `build.ts` hashes the inline
+scripts of every built page into a `/docs/*` block it appends to `dist/_headers`, after the
+site-wide block (`! Content-Security-Policy` detaches that one first). Inline style attributes are
+allowed on `/docs` only (Expressive Code colours tokens with them; hashing those would pass
+Cloudflare's 2,000 characters per `_headers` line), and `'wasm-unsafe-eval'` is for search
+(Pagefind). The build fails if a `_headers` line is too long. `public/_headers` itself is
+unchanged.
 
 ## Build
 
@@ -56,6 +77,7 @@ build, `/demo?fake=good|advice|not-measured` picks the canned result.
 bun test
 bunx biome check . && bunx tsc --noEmit
 pip install -r e2e/requirements.txt && python3 e2e/e2e.py          # dev fake engine
+python3 e2e/docs_e2e.py                                            # the docs
 ENGINE_DIR=/path/to/build-wasm-output python3 e2e/e2e.py           # the real engine
 python3 e2e/e2e.py --shots /tmp/shots                              # plus screenshots of each state
 ```

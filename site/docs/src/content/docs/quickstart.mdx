@@ -1,0 +1,105 @@
+---
+title: Quickstart
+description: Grade one recorded word in Rust, Swift, Python or JavaScript.
+---
+
+import { Aside, Code, TabItem, Tabs } from "@astrojs/starlight/components";
+import rustExample from "../../../../../crates/tonalkit/examples/grade_word.rs?raw";
+
+Every binding does the same two steps: **analyse** 16 kHz mono audio once, then **assess** it
+against the tones the speaker was aiming for. The example is 一杯水 (yī bēi shuǐ, tones 4 1 3),
+using the recording in the repository at `fixtures/spoken-413.wav`.
+
+<Aside>
+  tonalkit is not on crates.io, PyPI or npm yet. Clone
+  [the repository](https://github.com/djt358/tonalkit) and build from source; each
+  [binding page](/docs/bindings/rust/) says how.
+</Aside>
+
+<Tabs syncKey="lang">
+<TabItem label="Rust">
+
+This is `crates/tonalkit/examples/grade_word.rs`, compiled by CI. Run it from the repository root
+with `cargo run -p tonalkit --example grade_word`.
+
+<Code code={rustExample} lang="rust" title="grade_word.rs" />
+
+</TabItem>
+<TabItem label="Swift">
+
+```swift
+import Tonalkit
+
+let pack = try Pack.fromToml(packToml: packToml, calibJson: calibJson)
+let request = AssessRequest(
+    grading: GradingTarget(accent: "cmn-standard", style: nil, styleWeight: 0),
+    intended: Candidate(id: "yi bei shui", targets: ["4", "1", "3"].map {
+        ToneTarget(tone: $0, lexicalVariants: [], label: nil)
+    })
+)
+
+let analysis = try analyze(pcm: pcm, sampleRate: 16_000, register: nil, externalF0: nil)
+let graded = try assess(analysis: analysis, pack: pack, request: request)
+```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+import json, tonalkit_py
+
+request = json.dumps({
+    "grading": {"accent": "cmn-standard", "style": None, "style_weight": 0.0},
+    "intended": {"id": "yi bei shui", "targets": [
+        {"tone": t, "lexical_variants": [], "label": None} for t in "413"]},
+})
+
+analysis = tonalkit_py.analyze(pcm, 16_000)   # 16 kHz mono floats in -1..1
+graded = json.loads(tonalkit_py.assess(analysis, pack_toml, calib_json, request))
+```
+
+</TabItem>
+<TabItem label="JavaScript">
+
+```js
+import init, { analyze, assess } from "./tonalkit_wasm.js";
+await init();
+
+const request = JSON.stringify({
+  grading: { accent: "cmn-standard", style: null, style_weight: 0 },
+  intended: { id: "yi bei shui", targets: ["4", "1", "3"].map((tone) => ({ tone, lexical_variants: [], label: null })) },
+});
+
+const analysis = analyze(pcm, 16000); // Float32Array, 16 kHz mono
+const graded = JSON.parse(assess(analysis, packToml, calibJson, request));
+```
+
+</TabItem>
+</Tabs>
+
+## What comes back
+
+A `tonalkit.assessment.v1` result, one entry per syllable:
+
+```json
+{
+  "schema": "tonalkit.assessment.v1",
+  "intended_rank": 1,
+  "overall": 0.73,
+  "syllables": [
+    {
+      "expected": "4", "p_correct": 0.73, "heard": "4",
+      "deltas": [{ "kind": "WiderRange", "amount": 1.23 }]
+    },
+    { "expected": "1", "p_correct": 0.73, "heard": "1", "deltas": [] },
+    { "expected": "3", "p_correct": 0.77, "heard": null, "deltas": [] }
+  ]
+}
+```
+
+`p_correct` is how likely the syllable was the intended tone; `heard` is the tone it clearly
+sounded like, or `null` when none stands out; `deltas` are the changes that would bring it closer
+("wider range": use more of your pitch range).
+[The assessment reference](/docs/reference/assessment/) lists every field.
+
+Next: [grade a word](/docs/guides/grade-a-word/) in an app, with the register carried between takes.
