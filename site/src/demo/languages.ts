@@ -92,7 +92,7 @@ export const LANGUAGES: readonly Language[] = [
       "5": { name: "low rising" },
       "6": { name: "low level" },
     },
-    note: "Six tones, three of them level and told apart by height alone. New pack, not yet tested on real voices.",
+    note: "Six tones; three are level and differ only in height. New, untested on real voices.",
     shape: (tone) => YUE_CITATION(tone),
   },
   {
@@ -103,8 +103,12 @@ export const LANGUAGES: readonly Language[] = [
     accent: "yor-standard",
     numbered: false,
     tones: { H: { name: "High tone" }, M: { name: "Mid tone" }, L: { name: "Low tone" } },
-    note: "Three level tones, written with accents: á high, a mid, à low. New pack, not yet tested on real voices.",
-    shape: (tone, { final }) => (tone === "L" && final ? [2, 1] : YOR_CITATION(tone)),
+    note: "Three level tones: á high, a mid, à low. New, untested on real voices.",
+    shape: (tone, { final, prev }) => {
+      if (tone === "L" && final) return [2, 1];
+      if (tone === "H" && prev === "L") return [2, 4];
+      return YOR_CITATION(tone);
+    },
   },
   {
     id: "eng",
@@ -120,7 +124,7 @@ export const LANGUAGES: readonly Language[] = [
       mid: { name: "Mid" },
       low: { name: "Low, after the focus" },
     },
-    note: "Not tones: intonation. Pitch turns a statement into a question and moves the focus. An experiment on the same engine.",
+    note: "Intonation, not tones: pitch makes a question and moves the focus. Experimental.",
     shape: (tone) => ENG_CITATION(tone),
   },
 ];

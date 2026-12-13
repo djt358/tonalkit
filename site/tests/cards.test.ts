@@ -103,6 +103,13 @@ describe("languages", () => {
     expect(shapeOf(yor, "L", { final: false, prev: null })).toEqual([2, 2]);
   });
 
+  test("Yoruba: a high after a low rises, as the pack's h-after-l rule weights most", () => {
+    const yor = languageById("yor");
+    expect(pack("yor")).toContain("mixture = [ { chao = [2, 4], weight = 0.6 }");
+    expect(shapeOf(yor, "H", { final: false, prev: "L" })).toEqual([2, 4]);
+    expect(shapeOf(yor, "H", { final: false, prev: "M" })).toEqual([4, 4]);
+  });
+
   test("an unknown tone throws", () => {
     for (const l of LANGUAGES) expect(() => shapeOf(l, "9", { final: true, prev: null })).toThrow();
   });

@@ -233,9 +233,9 @@ function pills<T extends string>(
   checked: T,
   pick: (value: T) => void,
 ): HTMLElement {
-  const row = html("div", { class: `pills pills-${name}`, role: "radiogroup", "aria-label": label });
+  const row = html("div", { class: `seg seg-${name}`, role: "radiogroup", "aria-label": label });
   for (const o of options) {
-    const l = html("label", { class: "pill" }, undefined, row);
+    const l = html("label", { class: "seg-option" }, undefined, row);
     const input = html("input", { type: "radio", name, value: o.value }, undefined, l);
     input.checked = o.value === checked;
     input.addEventListener("change", () => pick(o.value));
@@ -281,7 +281,8 @@ function buildCards(): void {
       (t) => selectCard(firstCard(card.lang, t)),
     ),
   );
-  el.cards.append(el.langNote);
+  // The note belongs to the card: it sits under the word, in the stage.
+  document.querySelector(".card-head")?.after(el.langNote);
   buildCardList();
 }
 

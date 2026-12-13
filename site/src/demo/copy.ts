@@ -11,7 +11,7 @@ export const COPY = {
   level: "Level",
   tiers: { easy: "Easy", medium: "Medium", hard: "Hard" } satisfies Record<Tier, string>,
   /** After the language's note on the hard tier: we show where the engine is weakest. */
-  hardNote: "Hard is where the engine is weakest today: expect misses. That's the work left, shown as it is.",
+  hardNote: "Hard is where the engine is weakest today. Expect misses: that's the work left.",
   hint: "Hold Record or Space while you speak, or tap once and it stops when you pause.",
   /** Touch screens: a tap starts a take (holding is for a mouse or Space). */
   hintTouch: "Tap Record, then say the word. It stops when you pause.",
