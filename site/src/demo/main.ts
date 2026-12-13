@@ -11,10 +11,24 @@ import { animateReadout, prefersReducedMotion } from "../readout/animate";
 import { glyph, renderPreview, renderResult } from "../readout/render";
 import { announce, describeSyllable } from "../readout/summary";
 import { html } from "../readout/svg";
-import { CARDS, type Card, cardById, DEFAULT_CARD, TONE_NAMES } from "./cards";
+import {
+  type Card,
+  capFor,
+  cardById,
+  cardsFor,
+  DEFAULT_CARD,
+  firstCard,
+  optionSub,
+  romanLine,
+  sayLine,
+  syllableShape,
+  TIERS,
+  type Tier,
+} from "./cards";
 import { COPY } from "./copy";
+import { LANGUAGES, type LangId, languageById, toneText } from "./languages";
 import { type Held, press, release } from "./ptt";
-import { CAP_MS, type Event, type Phase, step } from "./state";
+import { type Event, type Phase, step } from "./state";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -38,6 +52,7 @@ const el = {
   resultNote: $("result-note"),
   chips: $<HTMLOListElement>("chips"),
   announcer: $("announcer"),
+  langNote: html("p", { class: "lang-note", id: "lang-note" }),
 };
 
 const SAMPLE_CARD = "yi-bei-shui";
@@ -104,7 +119,13 @@ function effects(prev: Phase, next: Phase): void {
 
 function analyse(pcm: Float32Array, source: Source): void {
   client
-    .analyse(pcm, buildRequest(analysedCard), (stage) => dispatch({ type: "progress", stage }), source)
+    .analyse(
+      pcm,
+      buildRequest(analysedCard),
+      (stage) => dispatch({ type: "progress", stage }),
+      source,
+      analysedCard.lang,
+    )
     .then((explanation) => dispatch({ type: "result", explanation }))
     .catch((e) => {
       console.warn("analysis failed:", e);
@@ -120,7 +141,7 @@ function toggle(): void {
     .open(() => dispatch({ type: "interrupted" }))
     .then(() => {
       recorder.start();
-      dispatch({ type: "micReady", now: performance.now() });
+      dispatch({ type: "micReady", now: performance.now(), capMs: capFor(card) });
     })
     .catch((kind) => dispatch({ type: "micFailed", error: kind }));
 }
@@ -165,41 +186,103 @@ async function runSample(): Promise<void> {
 }
 
 function selectCard(next: Card): void {
+  const listChanged = next.lang !== card.lang || next.tier !== card.tier;
   card = next;
-  const radio = el.cards.querySelector<HTMLInputElement>(`input[value="${next.id}"]`);
-  if (radio) radio.checked = true;
+  if (listChanged) buildCardList();
+  for (const [name, value] of [
+    ["lang", next.lang],
+    ["tier", next.tier],
+    ["card", next.id],
+  ]) {
+    const radio = el.cards.querySelector<HTMLInputElement>(`input[name="${name}"][value="${value}"]`);
+    if (radio) radio.checked = true;
+  }
   dispatch({ type: "card" });
   showCard();
 }
 
 function showCard(): void {
-  el.hanzi.textContent = card.hanzi;
-  el.pinyin.textContent = card.syllables.map((s) => s.pinyin).join(" ");
+  const lang = languageById(card.lang);
+  document.body.dataset.lang = card.lang;
+  document.body.dataset.tier = card.tier;
+  el.hanzi.textContent = card.text;
+  el.hanzi.lang = lang.textLang;
+  el.pinyin.textContent = romanLine(card);
+  el.pinyin.lang = lang.romanLang;
   el.gloss.textContent = card.gloss;
+  el.langNote.textContent = card.tier === "hard" ? `${lang.note} ${COPY.hardNote}` : lang.note;
   el.targets.replaceChildren(
     ...card.syllables.map((s, i) => {
       const li = html("li", { class: "target" });
-      const toneName = TONE_NAMES[s.tone] ?? "";
-      li.append(glyph(s.tone, i === card.syllables.length - 1, `Tone ${s.tone}, ${toneName}`));
+      const tone = toneText(lang, s.tone);
+      li.append(glyph(syllableShape(card, i), tone));
       const text = html("span", { class: "target-text" }, undefined, li);
-      html("span", { class: "target-pinyin", lang: "zh-Latn-pinyin" }, s.pinyin, text);
-      html("span", { class: "target-tone" }, `Tone ${s.tone}, ${toneName}`, text);
+      html("span", { class: "target-pinyin", lang: lang.romanLang }, s.roman, text);
+      html("span", { class: "target-tone" }, tone, text);
       return li;
     }),
   );
   if (phase.kind !== "result") renderPreview(el.readout, card, chartWidth());
 }
 
-function buildCards(): void {
-  const list = html("div", { class: "card-list" }, undefined, el.cards);
-  for (const c of CARDS) {
+/** A row of radio pills: the language tabs or the level tabs. */
+function pills<T extends string>(
+  name: string,
+  label: string,
+  options: readonly { value: T; text: string }[],
+  checked: T,
+  pick: (value: T) => void,
+): HTMLElement {
+  const row = html("div", { class: `pills pills-${name}`, role: "radiogroup", "aria-label": label });
+  for (const o of options) {
+    const l = html("label", { class: "pill" }, undefined, row);
+    const input = html("input", { type: "radio", name, value: o.value }, undefined, l);
+    input.checked = o.value === checked;
+    input.addEventListener("change", () => pick(o.value));
+    html("span", {}, o.text, l);
+  }
+  return row;
+}
+
+let cardList: HTMLElement | null = null;
+
+/** The card buttons for the chosen language and level. */
+function buildCardList(): void {
+  const lang = languageById(card.lang);
+  const list = html("div", { class: "card-list" });
+  for (const c of cardsFor(card.lang, card.tier)) {
     const label = html("label", { class: "card-option" }, undefined, list);
     const input = html("input", { type: "radio", name: "card", value: c.id }, undefined, label);
     input.checked = c === card;
     input.addEventListener("change", () => selectCard(c));
-    html("span", { class: "card-option-hanzi", lang: "zh-Hans" }, c.hanzi, label);
-    html("span", { class: "card-option-pinyin" }, c.syllables.map((s) => s.pinyin).join(" "), label);
+    html("span", { class: "card-option-hanzi", lang: lang.textLang }, c.text, label);
+    html("span", { class: "card-option-pinyin" }, optionSub(c), label);
   }
+  if (cardList) cardList.replaceWith(list);
+  else el.cards.append(list);
+  cardList = list;
+}
+
+function buildCards(): void {
+  const row = html("div", { class: "pickers" }, undefined, el.cards);
+  row.append(
+    pills<LangId>(
+      "lang",
+      COPY.language,
+      LANGUAGES.map((l) => ({ value: l.id, text: l.name })),
+      card.lang,
+      (id) => selectCard(firstCard(id, card.tier)),
+    ),
+    pills<Tier>(
+      "tier",
+      COPY.level,
+      TIERS.map((t) => ({ value: t, text: COPY.tiers[t] })),
+      card.tier,
+      (t) => selectCard(firstCard(card.lang, t)),
+    ),
+  );
+  el.cards.append(el.langNote);
+  buildCardList();
 }
 
 function statusText(p: Phase): string {
@@ -209,7 +292,7 @@ function statusText(p: Phase): string {
     case "opening":
       return COPY.opening;
     case "recording":
-      return `${COPY.listening}: say ${card.hanzi} (${card.syllables.map((s) => s.pinyin).join(" ")})`;
+      return `${COPY.listening}: say ${sayLine(card)}`;
     case "analysing":
       return COPY.stages[p.stage];
     case "result":
@@ -222,12 +305,13 @@ function statusText(p: Phase): string {
 function renderChips(): HTMLElement[] {
   if (phase.kind !== "result") return [];
   const { syllables } = phase.explanation;
+  const lang = languageById(analysedCard.lang);
   const chips = syllables.map((s, i) => {
-    const v = describeSyllable(s, analysedCard.syllables[i], syllables.length);
+    const v = describeSyllable(s, analysedCard.syllables[i], syllables.length, lang);
     const li = html("li", { class: `chip${v.measured ? "" : " not-measured"}` });
     const head = html("p", { class: "chip-head" }, undefined, li);
-    html("span", { class: "chip-hanzi", lang: "zh-Hans" }, v.text, head);
-    html("span", { class: "chip-pinyin" }, v.pinyin, head);
+    html("span", { class: "chip-hanzi", lang: lang.textLang }, v.text, head);
+    if (v.roman !== v.text) html("span", { class: "chip-pinyin", lang: lang.romanLang }, v.roman, head);
     html("p", { class: "chip-target" }, v.target, li);
     html("p", { class: "chip-heard" }, v.heard, li);
     if (v.match) {
@@ -266,7 +350,7 @@ function meter(): void {
   const p = phase;
   if (p.kind === "recording") {
     el.ring.style.transform = `scale(${1 + 0.5 * p.level})`;
-    const done = Math.min(1, (performance.now() - p.startedAt) / CAP_MS);
+    const done = Math.min(1, (performance.now() - p.startedAt) / p.capMs);
     el.progress.style.strokeDashoffset = String(1 - done);
   } else {
     el.ring.style.transform = "";

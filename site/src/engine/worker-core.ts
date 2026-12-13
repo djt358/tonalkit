@@ -8,9 +8,16 @@
 import type { FromWorker, ToWorker } from "./protocol";
 import type { EngineModule } from "./types";
 
+/** A language pack as text: its TOML, and its calibration JSON or null for the engine's seed. */
+export interface PackText {
+  toml: string;
+  calib: string | null;
+}
+
 export interface WorkerDeps {
   load: () => Promise<EngineModule>;
-  pack: { toml: string; calib: string };
+  /** Every language's pack, by language id. */
+  packs: Readonly<Record<string, PackText>>;
   post: (msg: FromWorker) => void;
 }
 
@@ -70,12 +77,14 @@ export class WorkerCore {
     }
     const { id } = msg;
     try {
+      const pack = Object.hasOwn(this.deps.packs, msg.lang) ? this.deps.packs[msg.lang] : undefined;
+      if (!pack) throw new Error(`no pack for language ${JSON.stringify(msg.lang)}`);
       this.deps.post({ type: "progress", id, stage: "loading" });
       const engine = await this.ready();
       this.deps.post({ type: "progress", id, stage: "measuring" });
       const register = msg.rolling && this.register !== null ? [this.register] : [];
       const analysis = engine.analyze(msg.pcm, msg.sampleRate, ...register);
-      const json = engine.explain(analysis, this.deps.pack.toml, this.deps.pack.calib, msg.request);
+      const json = engine.explain(analysis, pack.toml, pack.calib ?? undefined, msg.request);
       if (msg.rolling) this.register = nextRegister(json);
       this.deps.post({ type: "result", id, json });
     } catch (e) {

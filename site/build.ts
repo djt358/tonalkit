@@ -1,6 +1,6 @@
 // Builds tonalkit.tech into site/dist/: the two pages (the developer page's code highlighted
 // here, at build time) and their stylesheet, the page bundle
-// (demo.js), the engine worker (worker.js, with the Mandarin pack baked in as text), the kit's
+// (demo.js), the engine worker (worker.js, with every language's pack baked in as text), the kit's
 // capture worklet, the WASM engine from ENGINE_DIR (scripts/build-wasm.sh output), the samples
 // and _headers. Static output only.
 //
@@ -17,6 +17,21 @@ const ROOT = resolve(SITE, "..");
 export const CSP =
   "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
 const ENGINE_FILES = ["tonalkit_wasm.js", "tonalkit_wasm_bg.wasm"];
+/** The demo's languages (src/demo/languages.ts): each needs packs/<id>/<id>.toml. */
+export const PACK_IDS = ["cmn", "yue", "yor", "eng"] as const;
+
+/** Each pack's TOML and calibration (null when the pack ships none: the engine's seed applies). */
+export function readPacks(root: string): Record<string, { toml: string; calib: string | null }> {
+  const packs: Record<string, { toml: string; calib: string | null }> = {};
+  for (const id of PACK_IDS) {
+    const calib = join(root, "packs", id, `${id}.calib.json`);
+    packs[id] = {
+      toml: readFileSync(join(root, "packs", id, `${id}.toml`), "utf8"),
+      calib: existsSync(calib) ? readFileSync(calib, "utf8") : null,
+    };
+  }
+  return packs;
+}
 
 export interface BuildOptions {
   out: string;
@@ -54,8 +69,7 @@ export async function build({ out, engineDir, fake }: BuildOptions): Promise<voi
 
   const define = {
     __FAKE_ENGINE__: JSON.stringify(fake),
-    __PACK_TOML__: JSON.stringify(readFileSync(join(ROOT, "packs/cmn/cmn.toml"), "utf8")),
-    __PACK_CALIB__: JSON.stringify(readFileSync(join(ROOT, "packs/cmn/cmn.calib.json"), "utf8")),
+    __PACKS__: JSON.stringify(readPacks(ROOT)),
   };
   await bundle("src/demo/main.ts", "demo", out, define);
   await bundle("src/engine/worker.ts", "worker", out, define);

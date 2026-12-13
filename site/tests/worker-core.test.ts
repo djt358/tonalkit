@@ -30,18 +30,19 @@ function setup(mod: EngineModule, loads = { n: 0 }) {
       loads.n++;
       return mod;
     },
-    pack: { toml: "TOML", calib: "CALIB" },
+    packs: { cmn: { toml: "TOML", calib: "CALIB" }, yor: { toml: "YOR", calib: null } },
     post: (m) => posted.push(m),
   });
   return { core, posted, loads };
 }
 
-const analyse = (id = 1, rolling = false) => ({
+const analyse = (id = 1, rolling = false, lang = "cmn") => ({
   type: "analyse" as const,
   id,
   pcm: new Float32Array(160),
   sampleRate: 16000 as const,
   request: "REQ",
+  lang,
   rolling,
 });
 
@@ -65,6 +66,24 @@ const notMeasured = () => {
 const analyzeCalls = (calls: string[]) => calls.filter((c) => c.startsWith("analyze"));
 
 describe("WorkerCore", () => {
+  test("grades with the card's language's pack; a pack with no calibration passes none", async () => {
+    const { mod, calls } = engine();
+    const { core, posted } = setup(mod);
+    await core.handle(analyse(1, false, "yor"));
+    expect(calls.at(-1)).toBe('explain {"analysis":1} YOR undefined REQ');
+    expect(posted.at(-1)).toMatchObject({ type: "result", id: 1 });
+  });
+
+  test("a language with no pack is an error, and nothing is analysed", async () => {
+    for (const lang of ["xx", "", "toString", "__proto__"]) {
+      const { mod, calls } = engine();
+      const { core, posted } = setup(mod);
+      await core.handle(analyse(7, false, lang));
+      expect(posted.at(-1)).toEqual({ type: "error", id: 7, message: `no pack for language ${JSON.stringify(lang)}` });
+      expect(analyzeCalls(calls)).toEqual([]);
+    }
+  });
+
   test("loads the engine once, then analyses and explains with the pack and request", async () => {
     const { mod, calls } = engine();
     const { core, posted, loads } = setup(mod);
@@ -118,7 +137,7 @@ describe("WorkerCore", () => {
         if (fail) throw new Error("fetch failed");
         return mod;
       },
-      pack: { toml: "T", calib: "C" },
+      packs: { cmn: { toml: "T", calib: "C" } },
       post: (m) => posted.push(m),
     });
     await core.handle(analyse(1));

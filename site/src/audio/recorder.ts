@@ -4,10 +4,10 @@ import { isInAppBrowser } from "../../../kit/app/browser.js";
 import { Capture, captureSupported, MicError, POST_ROLL_S, PRE_ROLL_S } from "../../../kit/app/capture.js";
 import { resample, TARGET_RATE } from "../../../kit/app/resample.js";
 import { isSilentTake } from "../../../kit/app/silence.js";
-import { CAP_MS } from "../demo/state";
+import { MAX_CAP_MS } from "../demo/state";
 
-/** The longest take the engine is given: the cap plus the kit's pre- and post-roll. */
-export const MAX_TAKE_S = CAP_MS / 1000 + PRE_ROLL_S + POST_ROLL_S;
+/** The longest take the engine is given: the longest cap plus the kit's pre- and post-roll. */
+export const MAX_TAKE_S = MAX_CAP_MS / 1000 + PRE_ROLL_S + POST_ROLL_S;
 
 export type MicFailure = "blocked" | "no-mic" | "unsupported";
 

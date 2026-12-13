@@ -50,7 +50,7 @@ export class EngineClient {
     this.live.postMessage({ type: "warm" });
   }
 
-  analyse(pcm: Float32Array, request: Request, progress: Progress, source: Source): Promise<Explanation> {
+  analyse(pcm: Float32Array, request: Request, progress: Progress, source: Source, lang: string): Promise<Explanation> {
     if (pcm.length === 0 || pcm.length > ENGINE_RATE * ENGINE_MAX_S) {
       return Promise.reject(new RangeError(`audio must be 1 sample to ${ENGINE_MAX_S} s at 16 kHz`));
     }
@@ -64,6 +64,7 @@ export class EngineClient {
         pcm,
         sampleRate: ENGINE_RATE,
         request: JSON.stringify(request),
+        lang,
         rolling: source === "voice",
       };
       if (this.fake) msg.fake = this.fake;

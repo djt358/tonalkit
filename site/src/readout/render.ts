@@ -3,7 +3,7 @@
 // dot, with an arrow where the advice has a place on the contour. Shape, not only colour, tells
 // them apart: ghost is wide and pale, measured is thin and solid, pitch is a fine grey line.
 import type { Card } from "../demo/cards";
-import { glyphShape } from "../demo/cards";
+import { syllableShape } from "../demo/cards";
 import { COPY } from "../demo/copy";
 import type { ExplainedSyllable, Explanation } from "../engine/types";
 import { shownDeltas } from "./advice";
@@ -172,7 +172,7 @@ export function renderResult(root: SVGSVGElement, e: Explanation, card: Card, wi
     const deltas = shownDeltas(s.deltas, e.syllables.length);
     const shifted = { ...s, start_ms: shift(s.start_ms), end_ms: shift(s.end_ms), deltas };
     const at = plot.durationMs > 0 ? shifted.start_ms / plot.durationMs : 0;
-    return syllableLayer(layer, shifted, card.syllables[i]?.pinyin ?? s.label ?? "", plot, at, f.labelY);
+    return syllableLayer(layer, shifted, card.syllables[i]?.roman ?? s.label ?? "", plot, at, f.labelY);
   });
   const d = pitchPath(frames, plot);
   const trace = d ? svg("path", { d, class: "trace", pathLength: 1 }, layer.trace) : null;
@@ -188,7 +188,7 @@ export function renderPreview(root: SVGSVGElement, card: Card, width: number): v
   const plot = makePlot({ ...f.plot, durationMs: 1000 });
   grid(root, plot);
   card.syllables.forEach((s, i) => {
-    const target = resampleContour(glyphShape(s.tone, i === n - 1), 10);
+    const target = resampleContour(syllableShape(card, i), 10);
     const syl: ExplainedSyllable = {
       label: s.label,
       expected: s.tone,
@@ -206,17 +206,17 @@ export function renderPreview(root: SVGSVGElement, card: Card, width: number): v
     const x1 = timeToX(syl.end_ms, plot);
     svg("path", { d: smoothPath(contourPoints(target, syl.start_ms, syl.end_ms, plot)), class: "ghost" }, g);
     svg("text", { x: (x0 + x1) / 2, y: f.labelY, "text-anchor": "middle", class: "syllable-label" }, g).textContent =
-      s.pinyin;
+      s.roman;
   });
 }
 
-/** A card's small target glyph: the contour drawn on two faint guides, ending in a dot. */
-export function glyph(tone: string, final: boolean, label: string): SVGSVGElement {
+/** A card's small target glyph: the contour `shape` (Chao knots) on two faint guides, ending in a dot. */
+export function glyph(shape: number[], label: string): SVGSVGElement {
   const root = svg("svg", { viewBox: "0 0 48 32", class: "glyph", role: "img", "aria-label": label });
   const plot = makePlot({ left: 6, right: 42, top: 2, bottom: 30, durationMs: 1 });
   svg("line", { x1: 2, x2: 46, y1: chaoToY(5, plot), y2: chaoToY(5, plot), class: "glyph-guide" }, root);
   svg("line", { x1: 2, x2: 46, y1: chaoToY(1, plot), y2: chaoToY(1, plot), class: "glyph-guide" }, root);
-  const pts = contourPoints(resampleContour(glyphShape(tone, final), 10), 0, 1, plot);
+  const pts = contourPoints(resampleContour(shape, 10), 0, 1, plot);
   svg("path", { d: smoothPath(pts), class: "glyph-line", pathLength: 1 }, root);
   const end = pts[pts.length - 1];
   if (end) svg("circle", { cx: end[0], cy: end[1], r: 2.6, class: "glyph-dot" }, root);

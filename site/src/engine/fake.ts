@@ -3,7 +3,7 @@
 // listens to nothing: results are canned (the 一杯水 fixture) or drawn from the card's targets.
 
 import fixture from "../../../fixtures/spoken-413.explain.json";
-import { glyphShape } from "../demo/cards";
+import { LANGUAGES, shapeOf } from "../demo/languages";
 import { resampleContour } from "../readout/scale";
 import type { FakeScenario } from "./protocol";
 import type { Delta, EngineModule, ExplainedSyllable, Explanation, PitchFrame } from "./types";
@@ -16,11 +16,13 @@ interface FakeTarget {
   label: string | null;
 }
 
-function synth(targets: FakeTarget[], durationMs: number, scenario: FakeScenario): Explanation {
+function synth(targets: FakeTarget[], accent: string, durationMs: number, scenario: FakeScenario): Explanation {
+  const lang = LANGUAGES.find((l) => l.accent === accent) ?? (LANGUAGES[0] as (typeof LANGUAGES)[number]);
   const lead = 150;
   const span = (durationMs - 2 * lead) / targets.length;
   const syllables: ExplainedSyllable[] = targets.map((t, i) => {
-    const target = resampleContour(glyphShape(t.tone, i === targets.length - 1), POINTS);
+    const ctx = { final: i === targets.length - 1, prev: targets[i - 1]?.tone ?? null };
+    const target = resampleContour(shapeOf(lang, t.tone, ctx), POINTS);
     const start = lead + i * span + 20;
     const end = lead + (i + 1) * span - 40;
     const advice = scenario === "advice" && i === 0;
@@ -87,10 +89,14 @@ export function fakeEngine(scenario: FakeScenario): EngineModule {
     analyze: (pcm, rate) => JSON.stringify({ fake: true, duration_ms: Math.max(600, (pcm.length / rate) * 1000) }),
     explain: (analysisJson, _toml, _calib, requestJson) => {
       const { duration_ms } = JSON.parse(analysisJson) as { duration_ms: number };
-      const targets = (JSON.parse(requestJson) as { intended: { targets: FakeTarget[] } }).intended.targets;
-      const is413 = targets.map((t) => t.label).join(" ") === "yi bei shui";
+      const request = JSON.parse(requestJson) as { grading: { accent: string }; intended: { targets: FakeTarget[] } };
+      const targets = request.intended.targets;
+      const is413 =
+        request.grading.accent === "cmn-standard" && targets.map((t) => t.label).join(" ") === "yi bei shui";
       if (scenario === "auto" && is413) return JSON.stringify(fixture);
-      return JSON.stringify(synth(targets, duration_ms, scenario === "auto" ? "good" : scenario));
+      return JSON.stringify(
+        synth(targets, request.grading.accent, duration_ms, scenario === "auto" ? "good" : scenario),
+      );
     },
   };
 }

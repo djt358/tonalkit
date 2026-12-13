@@ -46,7 +46,7 @@ describe("prepareTake", () => {
   });
 
   test("a take longer than the cap plus its pre- and post-roll is cut to that length", () => {
-    expect(MAX_TAKE_S).toBeCloseTo(4.6, 9);
+    expect(MAX_TAKE_S).toBeCloseTo(9.6, 9);
     const { pcm } = prepareTake(tone(48000, 10), 48000);
     expect(pcm.length).toBe(Math.round(16000 * MAX_TAKE_S));
   });

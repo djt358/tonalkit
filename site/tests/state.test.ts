@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import fixture from "../../fixtures/spoken-413.explain.json";
-import { CAP_MS, type Phase, SILENCE_MS, SPEECH_DB, step } from "../src/demo/state";
+import { CAP_MS, MAX_CAP_MS, type Phase, SILENCE_MS, SPEECH_DB, step } from "../src/demo/state";
 import type { Explanation } from "../src/engine/types";
 
 const explanation = fixture as unknown as Explanation;
@@ -8,6 +8,7 @@ const idle: Phase = { kind: "idle" };
 const recording = (startedAt = 0, over: Partial<Extract<Phase, { kind: "recording" }>> = {}): Phase => ({
   kind: "recording",
   startedAt,
+  capMs: CAP_MS,
   heardSpeech: false,
   lastLoudAt: null,
   level: 0,
@@ -68,6 +69,27 @@ describe("stopping", () => {
       kind: "analysing",
       stopReason: "cap",
     });
+  });
+
+  test("a card's longer cap holds the take open until that cap, not CAP_MS", () => {
+    const p = step({ kind: "opening" }, { type: "micReady", now: 0, capMs: 7000 });
+    expect(p).toEqual(recording(0, { capMs: 7000 }));
+    expect(step(p, { type: "tick", now: CAP_MS })).toBe(p);
+    expect(step(p, { type: "tick", now: 6999 })).toBe(p);
+    expect(step(p, { type: "tick", now: 7000 })).toMatchObject({ kind: "analysing", stopReason: "cap" });
+  });
+
+  test("a cap past MAX_CAP_MS is held to it (the recorder keeps no more)", () => {
+    expect(MAX_CAP_MS).toBe(9000);
+    expect(step({ kind: "opening" }, { type: "micReady", now: 0, capMs: 60_000 })).toEqual(
+      recording(0, { capMs: MAX_CAP_MS }),
+    );
+  });
+
+  test("a cap that makes no sense (zero, negative, not finite) falls back to CAP_MS", () => {
+    for (const capMs of [0, -5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(step({ kind: "opening" }, { type: "micReady", now: 0, capMs })).toEqual(recording(0));
+    }
   });
 
   test("a level frame past the cap also stops at the cap", () => {
