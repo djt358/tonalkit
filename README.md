@@ -1,177 +1,204 @@
-# tonalkit
+<div align="center">
+
+# 🎵 tonalkit
+
+**Say a word, see its tone. Open-source lexical tone grading for Mandarin (first), on-device.**
+One Rust engine, with the same numbers in Swift, Python and the browser.
 
 [![CI](https://github.com/djt358/tonalkit/actions/workflows/ci.yml/badge.svg)](https://github.com/djt358/tonalkit/actions/workflows/ci.yml)
+[![Live demo](https://img.shields.io/badge/demo-tonalkit.tech-3b5bdb)](https://tonalkit.tech/demo)
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#-licence)
+<br>
+[![Rust](https://img.shields.io/badge/rust-1.85%2B-orange?logo=rust)](rust-toolchain.toml)
+[![Swift](https://img.shields.io/badge/swift-UniFFI%20%C2%B7%20iOS-F05138?logo=swift&logoColor=white)](swift/)
+[![Python](https://img.shields.io/badge/python-PyO3-3776AB?logo=python&logoColor=white)](crates/tonalkit-py/)
+[![WebAssembly](https://img.shields.io/badge/browser-WebAssembly-654FF0?logo=webassembly&logoColor=white)](crates/tonalkit-wasm/)
+[![No network](https://img.shields.io/badge/audio-never%20leaves%20the%20device-555)](#-privacy-and-limits)
+[![Status: research preview](https://img.shields.io/badge/status-research%20preview%20%C2%B7%20unfitted%20pack-yellow)](#-status)
 
-Grades lexical tone (Mandarin first) from a short recording, on-device. A Rust library with an
-iOS-first build (UniFFI to a Swift XCFramework). Audio is analysed once and can then be decoded
-against many candidate readings, or turned into a tone lattice for other systems to rescore.
+[Live demo](https://tonalkit.tech/demo) · [Quickstart](#-quickstart) · [How it works](#-how-it-works) · [Status](#-status) · [Developing](docs/DEVELOPING.md) · [Contributing](CONTRIBUTING.md)
 
-The repository is [`djt358/tonalkit`](https://github.com/djt358/tonalkit); the library was
-formerly named `tonekit` (see `docs/decisions.md`, R126).
+</div>
 
-**Status:** P0 is built. The Rust library, the CLI, the Swift and Python bindings and the
-evaluation harness are done and tested on Linux. Two things are still to come: the first build and
-test run on the iOS Simulator ([`docs/ios-verification.md`](docs/ios-verification.md)), and the P0
-gate on real recordings ([`harness/corpus/PROTOCOL.md`](harness/corpus/PROTOCOL.md)). Scores are
-uncalibrated seeds until P1. The design is in
-[`docs/superpowers/specs/`](docs/superpowers/specs/2026-09-28-tone-assessment-design.md), the plan
-in [`docs/superpowers/plans/`](docs/superpowers/plans/2026-09-28-tonekit-p0.md), and the choices
-made along the way in [`docs/decisions.md`](docs/decisions.md).
+In Mandarin, pitch changes meaning: **mā** is *mother*, **mà** is *to scold*. Learners and speech
+apps need to know not just *which* tone came out, but *how close* it was to the one intended, and
+what to change. Pitch trackers exist; speech recognisers mostly flatten tone away. We couldn't
+find an open, on-device library that grades tone against a stated target, so we're building one.
 
-## Scope
+<p align="center">
+  <img src="docs/images/demo-result-light.png" width="620" alt="The tonalkit demo grading 一杯水 (yì bēi shuǐ): target tone shapes as wide grey bands, the speaker's measured tones as blue lines, and a card per syllable with the tone heard, a match bar and advice such as 'Use more of your range'.">
+  &nbsp;
+  <img src="docs/images/demo-result-phone-dark.png" width="190" alt="The same result on a phone, in dark mode.">
+</p>
+<p align="center"><sub>The <a href="https://tonalkit.tech/demo">live demo</a> on 一杯水 <i>a glass of water</i>, using its built-in sample (a synthetic voice). Your own recording is analysed in the browser and never uploaded.</sub></p>
 
-- Input is 16 kHz mono PCM. Everything runs locally: there is no network access. tonalkit keeps no
-  audio: it returns results and drops the samples; apps should discard recordings unless the user
-  explicitly saves a clip (spec §11.3).
-- The output is a distance and a likelihood, not a classification, plus advice such as "start
-  higher".
-- Languages, accents and speaker styles are data (packs), not code.
-- The core crates are pure functions with no threads, filesystem, clock or randomness.
+## ✨ What it does
 
-## Misuse boundary
+- 🎯 **Grades against the target you give it.** Say which tones were meant; get back, per syllable, a distance, a probability it was the intended tone, the tone it most likely heard, and advice: *start higher*, *end lower*, *use more of your range*.
+- 🔁 **Analyse once, ask many questions.** Score several candidate readings of the same audio, or emit a per-syllable tone lattice for your own speech recogniser to rescore.
+- 🧩 **Tone in context.** You pass the spoken tones (after sandhi); the pack knows how each one sounds in its position, such as the half third tone mid-phrase.
+- 📦 **Languages and accents are data.** A pack is a TOML file plus a calibration file. Mandarin (`cmn-standard`, `cmn-TW`) first; other tone languages are meant to be new packs, not new code.
+- 📱 **Runs where the audio is.** Pure Rust: no network, threads, clock or randomness in the core. The same numbers on iOS, in Python and in the browser, pinned by a shared fixture.
 
-Grading, decoding and accent fit are always relative to **caller-supplied targets and accents**.
-tonalkit ships no L1, dialect, origin or nativeness identification API or model, and won't accept
-one. Accent fit over a learner-chosen short list, on the learner's own audio, on-device, is inside
-that boundary.
+## ⚡ Quickstart
 
-Related limits (spec §11.3–11.4):
-
-- No speaker embeddings, ever. A `Register` is four numbers and a `StyleProfile` is per-tone mean
-  contours: pitch-shape statistics, not timbre.
-- tonalkit ships the mechanism for style profiles and no profiles of named people. It does no voice
-  modelling.
-
-## Data and licensing
-
-- Code is `MIT OR Apache-2.0` ([`LICENSE-MIT`](LICENSE-MIT), [`LICENSE-APACHE`](LICENSE-APACHE)).
-- [`deny.toml`](deny.toml) enforces the dependency policy: permissive licenses only (MPL-2.0 for
-  the UniFFI crates), no GPL, LGPL, AGPL or SSPL, and no network or TLS crates.
-- [`data-register.csv`](data-register.csv) lists every data source and its terms. Synthetic or TTS
-  audio is never used to fit shipped calibration. Every data file of a shipped pack (the pack
-  TOML and its calibration) is listed in that pack's `PROVENANCE.toml`, which `tkh provenance`
-  checks against the register, and the gate verdict is only issued over real recordings the
-  register allows.
-
-## Layout
-
-| Path | Contents |
-|---|---|
-| `crates/tonalkit-core` | Plain data types shared by every crate |
-| `crates/tonalkit-f0` | f0 and energy tracks: the pYIN provider, subharmonic and octave repair, signal-quality checks |
-| `crates/tonalkit-segment` | Speech region, syllable nuclei and candidate syllable boundaries |
-| `crates/tonalkit-shape` | Speaker register, Chao-scale normalisation, tone-shape extraction, style fitting |
-| `crates/tonalkit-pack` | Language packs: TOML schema, loading, validation, context-dependent expected shapes |
-| `crates/tonalkit-decode` | Closed-set candidate decoding and the open per-syllable tone lattice |
-| `crates/tonalkit-fuse` | Evidence fusion into calibrated probabilities, and the utterance assessment |
-| `crates/tonalkit` | The facade: `analyze` once, then `decode`, `lattice`, `assess` or `explain` |
-| `crates/tonalkit-cli` | The `tonalkit` command line, for quick local checks on WAV files |
-| `crates/tonalkit-ffi` | UniFFI bindings: the Swift API, built for iOS |
-| `crates/tonalkit-py` | PyO3 bindings: the same library for Python, JSON in and JSON out |
-| `crates/tonalkit-wasm` | wasm-bindgen bindings: the same library for the browser and Node, JSON in and JSON out |
-| `crates/tonalkit-testkit` | Dev-only deterministic synthetic voiced audio with exact f0 ground truth |
-| `packs/` | Language packs as data: the pack TOML, its calibration JSON and a `PROVENANCE.toml` per pack |
-| `harness/` | The Python evaluation harness (`tkh`): corpus manifest, gate metrics, synthetic tests, f0 bakeoff |
-| `scripts/` | Build and check scripts for the iOS XCFramework, the generated Swift bindings and the WebAssembly module |
-| `swift/` | The SwiftPM package that wraps the XCFramework, with the Swift tests |
-| `fixtures/` | A shared spoken example, and the assessment and explanation every front end must reproduce |
-| `third_party/pyin` | pyin 1.2.0, vendored with its C FFI left out on wasm32 ([R127](docs/decisions.md)) |
-| `docs/` | Design spec, plan, prior-art research, [decisions](docs/decisions.md) and iOS verification |
-
-## Build and test
-
-Rust 1.85 or newer (`rust-toolchain.toml` asks for stable):
+Try it with no install at **[tonalkit.tech/demo](https://tonalkit.tech/demo)**. To grade a clip from the command line:
 
 ```sh
-cargo build --workspace
-cargo test --workspace
-cargo clippy --workspace --all-targets -- -D warnings
-cargo deny check        # the dependency policy in deny.toml
+git clone https://github.com/djt358/tonalkit && cd tonalkit
+cargo run --release -p tonalkit-cli -- assess \
+  --pack packs/cmn/cmn.toml --tones "4 1 3" fixtures/spoken-413.wav
 ```
 
-`scripts/ci-local.sh` runs everything CI runs, locally (`--changed` for just what your diff needs,
-`help` for the flags); see [`CONTRIBUTING.md`](CONTRIBUTING.md#before-you-open-a-pull-request).
+Every front end takes 16 kHz mono audio and the same request, and returns the same numbers.
 
-## Command line
+<details open>
+<summary><b>🦀 Rust</b></summary>
 
-```sh
-cargo run --release -p tonalkit-cli -- assess --pack packs/cmn/cmn.toml \
-  --tones "4 1 3" fixtures/spoken-413.wav          # one row per syllable, then the utterance
-cargo run --release -p tonalkit-cli -- lattice --pack packs/cmn/cmn.toml fixtures/spoken-413.wav
+```toml
+[dependencies]
+tonalkit = { git = "https://github.com/djt358/tonalkit" }
 ```
 
-Both commands take `--calib` (default: `<pack stem>.calib.json` beside the pack, if it exists),
-`--accent` and `--json`; `assess` also takes `--labels`, `--distractor` and `--compare-accent`.
-Input is a 16 kHz mono WAV, PCM16 or 32-bit float (`tkh ingest` converts recordings).
+```rust
+let pack = tonalkit::LanguagePack::from_toml(&pack_toml, Some(&calib_json))?;
+let analysis = tonalkit::analyze(&pcm, 16_000, None, &Default::default())?;
+let result = tonalkit::assess(&analysis, &pack, &serde_json::from_str(&request_json)?)?;
+```
 
-## Swift and iOS
+</details>
 
-`tonalkit-ffi` exports the library to Swift through UniFFI. `scripts/build-xcframework.sh` (macOS
-with Xcode) builds the static libraries for the device and the Apple-silicon Simulator, generates
-the bindings and packages `build/Tonalkit.xcframework` into the Swift package in
-`swift/TonalkitSmoke`. [`docs/ios-verification.md`](docs/ios-verification.md) is the checklist for
-building it and running the Swift tests on the iOS Simulator. On Linux,
-`scripts/check-swift-bindings.sh` checks the generated API.
+<details>
+<summary><b>🐦 Swift (iOS)</b></summary>
 
-## Python
+```swift
+import Tonalkit
 
-`crates/tonalkit-py` builds the `tonalkit_py` module with maturin. Every function takes and returns
-JSON text in the same serde format as the CLI and the Swift package, so the numbers are the same:
+let pack = try Pack.fromToml(packToml: toml, calibJson: calib)
+let analysis = try analyze(pcm: samples, sampleRate: 16_000, register: nil, externalF0: nil)
+let result = try assess(analysis: analysis, pack: pack, request: request)
+```
+
+Built as an XCFramework with `scripts/build-xcframework.sh` on a Mac. See [Developing](docs/DEVELOPING.md#swift-and-ios).
+
+</details>
+
+<details>
+<summary><b>🐍 Python</b></summary>
 
 ```python
 import tonalkit_py
-analysis = tonalkit_py.analyze(pcm, 16_000)                                    # 16 kHz mono floats
-assessed = tonalkit_py.assess(analysis, pack_toml, calib_json, request_json)   # "tonalkit.assessment.v1"
+
+analysis = tonalkit_py.analyze(pcm, 16_000)
+result = tonalkit_py.assess(analysis, pack_toml, calib_json, request_json)   # JSON in, JSON out
 ```
 
-`analyze`, `decode`, `lattice` and `assess` are documented in `crates/tonalkit-py/tonalkit_py.pyi`.
-The harness depends on the module, so `uv sync` in `harness/` builds it (it needs a Rust
-toolchain).
+</details>
 
-## WebAssembly
-
-`crates/tonalkit-wasm` builds the engine for the browser (it runs on the device; audio never leaves
-it). `scripts/build-wasm.sh OUT_DIR [--target web|nodejs]` needs `rustup target add
-wasm32-unknown-unknown` and the wasm-bindgen-cli version `Cargo.lock` pins (`--check` says which),
-and runs `wasm-opt -Oz` when binaryen is installed (CI pins binaryen with
-`scripts/install-binaryen.sh` and tests the optimised module it deploys). The module is `tonalkit_wasm.js` plus
-`tonalkit_wasm_bg.wasm`, and mirrors the Python functions, with failures thrown as an `Error`:
+<details>
+<summary><b>🌐 JavaScript (WebAssembly)</b></summary>
 
 ```js
 import init, { analyze, explain } from "./tonalkit_wasm.js";
+
 await init();
-const analysis = analyze(pcm, 16000);                                    // Float32Array, 16 kHz mono
-const shown = explain(analysis, packToml, calibJson, requestJson);       // "tonalkit.explain.v1"
+const shown = JSON.parse(explain(analyze(pcm, 16000), packToml, calibJson, requestJson));
 ```
 
-`explain` takes `assess`'s request and returns what a readout draws: the pitch track in Chao, and
-per syllable its span, the contour it was judged on, the target contour in context, and `assess`'s
-grades ([R128](docs/decisions.md)). `scripts/ci-local.sh wasm` checks that Node reproduces
-`fixtures/spoken-413.assessment.json` and `fixtures/spoken-413.explain.json`; `scripts/ci-local.sh
-site` runs tonalkit.tech (`site/`) end to end on it.
+`explain` returns what the demo draws: the pitch track, and per syllable the contour, the target and the grades.
 
-## Evaluation harness
+</details>
 
-From `harness/` (`uv sync --locked`, then `uv run tkh <command>`):
+<details>
+<summary><b>📨 The request</b> (the same JSON everywhere)</summary>
 
-| Command | What it does |
-|---|---|
-| `tkh ingest DIR` | Convert recordings to 16 kHz mono float32 WAV |
-| `tkh eval` | Grade a corpus manifest and write the gate report (S1, leave-one-pair-out). Only real recordings allowed by `data-register.csv` earn a PASS or FAIL: anything else is reported as `NOT A GATE`, or `SMOKE (synthetic)` with `--allow-synthetic` |
-| `tkh synth`, `tkh adversary` | Synthetic perturbations of correct clips (WORLD resynthesis), and a random search for false accepts and rejects. Tests and diagnostics only; never used to fit calibration |
-| `tkh bakeoff` | pYIN against SwiftF0 as the runtime f0: accuracy under noise, and the gate |
-| `tkh provenance` | Check every pack's `PROVENANCE.toml` against `data-register.csv`: each data file in a pack must be listed and each source cleared |
+```json
+{
+  "grading": { "accent": "cmn-standard", "style": null, "style_weight": 0.0 },
+  "intended": { "id": "intended", "targets": [
+    { "tone": "4", "lexical_variants": [], "label": "yi" },
+    { "tone": "1", "lexical_variants": [], "label": "bei" },
+    { "tone": "3", "lexical_variants": [], "label": "shui" }
+  ] },
+  "distractors": [], "external": [], "compare_accents": []
+}
+```
 
-The recording protocol and the manifest format are in `harness/corpus/PROTOCOL.md`. Run the
-harness tests with `uv run pytest`.
+</details>
 
-## Decisions
+## 🔬 How it works
 
-The design choices that shaped behaviour and data, with their reasons and what each costs if it
-turns out wrong, are in [`docs/decisions.md`](docs/decisions.md). Code comments cite them as `R<n>`.
+```mermaid
+flowchart LR
+  A[16 kHz mono audio] --> AN[analyze<br/>pYIN f0 · octave repair<br/>syllable nuclei · speaker register]
+  AN --> X((Analysis))
+  P[Language pack<br/>TOML + calibration] --> D
+  X --> D{ask}
+  D --> AS[assess<br/>grades + advice]
+  D --> DE[decode<br/>best of N readings]
+  D --> LA[lattice<br/>per-syllable tone scores]
+  D --> EX[explain<br/>what a UI draws]
+```
 
-## Contributing and licence
+1. **Analyse.** Track pitch (pYIN with octave and subharmonic repair), find the voiced syllable nuclei, and estimate the speaker's register: four numbers about their pitch range, nothing about their voice.
+2. **Normalise.** Map each syllable's contour onto the five-level Chao scale for *that speaker*, so a low voice and a high voice are judged by the same shapes.
+3. **Compare.** The pack turns each target tone, in context and accent, into an expected shape with tolerances. tonalkit scores the distance, fuses the evidence into probabilities, and phrases the gap as advice.
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) for setup, the checks CI runs and the project's
-conventions. tonalkit is dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at
-your option.
+The design spec is in [`docs/superpowers/specs/`](docs/superpowers/specs/2026-09-28-tone-assessment-design.md), and every choice made along the way, with what it costs if wrong, is in [`docs/decisions.md`](docs/decisions.md).
+
+## 📊 Status
+
+> [!WARNING]
+> **Research preview.** The engine is built and tested; the Mandarin pack is not yet fitted. Every number in it is a hand-set seed from published tone shapes ([model card](MODEL_CARD.md)), so scores are indicative, and the demo often says *"Not clearly one tone"* where a fitted pack would commit.
+
+| Area | | Notes |
+|---|---|---|
+| Rust engine: f0, segmentation, normalisation, decoding, fusion | ✅ | Tested on Linux in CI |
+| CLI, Python and WebAssembly bindings | ✅ | All reproduce one shared fixture within 1e-4 |
+| Live demo at [tonalkit.tech](https://tonalkit.tech/demo) | ✅ | The real engine in WebAssembly, in your browser |
+| Swift bindings (UniFFI) | 🟡 | Generated API checked on Linux; first iOS Simulator run still to do |
+| Fitted `cmn` pack and the real-speech accuracy gate | 🔜 | Next (P1): fit on consented recordings, check on held-out speakers |
+| More languages | 🔜 | After Mandarin is fitted |
+
+Want to help fit the pack? Recordings come only from volunteers who opt in, under the terms in [`data-register.csv`](data-register.csv) and [`DATA_PROVENANCE.md`](DATA_PROVENANCE.md).
+
+## 🔐 Privacy and limits
+
+- **Audio stays on the device.** No network code in the engine (the dependency policy bans network and TLS crates), and tonalkit keeps no audio: it returns results and drops the samples. The demo has no accounts, analytics or cookies.
+- **Synthetic audio never fits shipped calibration**, and every data source is listed with its terms in [`data-register.csv`](data-register.csv).
+
+### 🚧 Misuse boundary
+
+Grading, decoding and accent fit are always relative to **caller-supplied targets and accents**.
+tonalkit ships no API or model for identifying a speaker's first language, dialect, origin or
+nativeness, and won't accept one. No speaker embeddings, ever: a `Register` is four numbers and a
+`StyleProfile` is per-tone mean contours, pitch-shape statistics, not timbre. tonalkit ships the
+mechanism for style profiles and no profiles of named people.
+
+## 🗺 Repo at a glance
+
+```
+crates/      the engine (core, f0, segment, shape, pack, decode, fuse), its facade,
+             the CLI, and the Swift, Python and WebAssembly bindings
+packs/       language packs as data: cmn.toml, its calibration, its provenance
+site/        tonalkit.tech: the developer page and the live demo
+swift/       the Swift package around the XCFramework
+harness/     the Python evaluation harness: corpus, gate metrics, f0 bake-off
+kit/         the volunteer recording kit
+docs/        design spec, decisions, research, and the developer guide
+```
+
+Build, test, every binding and the harness: **[docs/DEVELOPING.md](docs/DEVELOPING.md)**.
+
+## 🤝 Contributing
+
+Issues and pull requests are welcome; for anything larger than a small fix, open an issue first.
+Start with [CONTRIBUTING.md](CONTRIBUTING.md) (setup, local CI, conventions), then
+[docs/DEVELOPING.md](docs/DEVELOPING.md). tonalkit is made by Absurdscale, which builds it for its own language apps and keeps it open because tone is a gap in open speech
+tooling for everyone.
+
+## 📜 Licence
+
+Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
+[`deny.toml`](deny.toml) keeps dependencies permissive (plus MPL-2.0 for UniFFI): no GPL, LGPL,
+AGPL or SSPL.
