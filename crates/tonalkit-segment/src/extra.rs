@@ -10,6 +10,7 @@
 
 use tonalkit_core::{EnergyTrack, F0Track, FrameRange, Nucleus};
 
+use crate::landmark::pitch_split;
 use crate::region::floor_db;
 use crate::runs::{long_runs, VOICING_RADIUS};
 use crate::smooth::{argmin_middle, frame, shallow_valley, smoothed_db};
@@ -41,7 +42,9 @@ pub struct ExtraCandidates {
 ///   0.2 or more across some frame at least 6 frames from both ends of the run and 3 from the
 ///   nucleus, the frame where it changes most splits the run; the candidate is the middle of the
 ///   part without the nucleus (its loudest frame tends to sit at the join, where an analysis
-///   boundary often already cuts the part short), with a boundary at the split.
+///   boundary often already cuts the part short), with a boundary at the split. Where the
+///   spectrum does not change, a pitch landmark splits the run instead (ruling R132): the frame
+///   where the slope of the pitch turns most sharply, by at least 10 semitones per second.
 ///
 /// Without a sonority track as long as the energy track (an analysis made before it existed),
 /// there are no candidates.
@@ -99,6 +102,14 @@ pub fn extra_candidates(
     }
 
     let held: Vec<usize> = kept.iter().map(|&(f, _)| f).collect();
+    let semitones: Vec<Option<f64>> = f0
+        .frames
+        .iter()
+        .map(|f| match f.hz {
+            Some(hz) if hz.is_finite() && hz > 0.0 => Some(12.0 * f64::from(hz).log2()),
+            _ => None,
+        })
+        .collect();
     for run in long_runs(f0) {
         let inside: Vec<usize> = held
             .iter()
@@ -108,7 +119,9 @@ pub fn extra_candidates(
         let [nucleus] = inside.as_slice() else {
             continue;
         };
-        if let Some(k) = split(sonority, run.first, run.last, *nucleus) {
+        let k = split(sonority, run.first, run.last, *nucleus)
+            .or_else(|| pitch_split(&semitones, run.first, run.last, *nucleus));
+        if let Some(k) = k {
             let (lo, hi) = if *nucleus < k {
                 (k, run.last)
             } else {
@@ -275,6 +288,84 @@ mod tests {
             &SegmentParams::default(),
         );
         assert!(x.nuclei.is_empty(), "{x:?}");
+    }
+
+    /// One voiced run 20..70 at a flat level and a flat spectrum, one nucleus at 60, its pitch
+    /// rising 1 semitone every 4 frames to a peak at 44 and falling as fast after (tone 2 into
+    /// tone 4 at the ceiling): 200 Hz at 20.
+    fn peaked_run() -> (EnergyTrack, F0Track) {
+        let e = level(|i| if (20..70).contains(&i) { -20.0 } else { -80.0 }, N);
+        let f0 = track(
+            |i| {
+                (20..70).contains(&i).then(|| {
+                    let st = 6.0 - (i as f32 - 44.0).abs() / 4.0;
+                    200.0 * 2f32.powf(st / 12.0)
+                })
+            },
+            N,
+        );
+        (e, f0)
+    }
+
+    #[test]
+    fn a_run_with_a_flat_spectrum_splits_where_the_pitch_turns() {
+        let (e, f0) = peaked_run();
+        let flat = vec![0.8; N];
+        let x = extra_candidates(
+            &e,
+            &f0,
+            &flat,
+            &REGION,
+            &[nucleus(60)],
+            &SegmentParams::default(),
+        );
+        assert_eq!(x.boundaries.len(), 1, "{x:?}");
+        assert!((43..=45).contains(&x.boundaries[0]), "{x:?}");
+        // The candidate is the middle of the part without the nucleus.
+        let [c] = frames(&x)[..] else { panic!("{x:?}") };
+        assert!((30..=33).contains(&c), "{x:?}");
+    }
+
+    #[test]
+    fn the_spectrum_wins_over_the_pitch_when_both_change() {
+        let (e, f0) = peaked_run();
+        let son: Vec<f32> = (0..N).map(|i| if i < 36 { 0.95 } else { 0.65 }).collect();
+        let x = extra_candidates(
+            &e,
+            &f0,
+            &son,
+            &REGION,
+            &[nucleus(60)],
+            &SegmentParams::default(),
+        );
+        assert_eq!(x.boundaries, vec![36]);
+    }
+
+    #[test]
+    fn a_pitch_turn_at_the_nucleus_is_no_second_syllable() {
+        let (e, f0) = peaked_run();
+        let flat = vec![0.8; N];
+        let p = SegmentParams::default();
+        let turn = extra_candidates(&e, &f0, &flat, &REGION, &[nucleus(60)], &p).boundaries[0];
+        let x = extra_candidates(&e, &f0, &flat, &REGION, &[nucleus(turn)], &p);
+        assert_eq!(x, ExtraCandidates::default());
+    }
+
+    #[test]
+    fn a_nucleus_beside_the_turn_still_splits() {
+        // 1-2-3 run together: the nucleus (an energy peak) sits at tone 2's low start, a frame
+        // from the join, and the landmark still splits the run.
+        let (e, f0) = peaked_run();
+        let flat = vec![0.8; N];
+        let x = extra_candidates(
+            &e,
+            &f0,
+            &flat,
+            &REGION,
+            &[nucleus(46)],
+            &SegmentParams::default(),
+        );
+        assert_eq!(x.boundaries.len(), 1, "{x:?}");
     }
 
     #[test]

@@ -1,6 +1,6 @@
 # Decisions
 
-The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R131`. Code comments
+The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R132`. Code comments
 and tests cite them as "ruling R27" or just `R27`; this is where they are written down. Each entry
 says what was decided, why, and what it costs if it turns out wrong. The spec
 ([`docs/superpowers/specs/`](superpowers/specs/2026-09-28-tone-assessment-design.md)) says what
@@ -535,6 +535,26 @@ new variant `NoNucleus`; `Unvoiced` still parses, and the harness reads a legacy
 energy but no pitched nucleus, and were scored at a flat prior. **Cost if wrong.** An extra
 candidate could place a syllable on a breath. They are used only when the nuclei fail, and
 fricatives (sonority under 0.2) never qualify.
+
+### R132: A pitch landmark splits a joined run
+
+**Decision.** In the count stage (R102), a long voiced run holding one nucleus whose spectrum does
+not change may split where the pitch turns: the frame where the mean slope over 4 frames either
+side changes most, by at least 0.10 semitones per frame (10 st/s), at a local maximum of that
+change, with both parts at least 100 ms and the landmark not on the nucleus's own frame. Pitch gaps
+of up to 2 frames inside the run are bridged first. The spectral split (R102) still wins where it
+fires. The landmark comes from the pitch alone, never from a target (R50). **Why.** R62 names the
+missing cue: syllables joined with no dip and no pitch break (tone 2 into tone 4 at the ceiling,
+tone 1 gliding into tone 2) hold one nucleus, so one syllable had none and the clip went unscored
+(R104). The 100 ms part keeps tone 3's own dip from splitting it (a first cut at 60 ms did, and
+graded wrong tones at 0.8 in the CI sweep), and the bridge matters because pYIN drops a frame or two
+exactly at the turn. On `fluent_phrases.rs` clips on the missing-syllable floor fall from 48 to 21
+of 384; in the full fluent matrix with no dip, substitutions graded too well fall from 1,201 to 505
+of 3,888 and those ranked above the spoken tone from 1,113 to 404; dip conditions are unchanged. The CI sweep's five named exceptions (wrong tones heard in merged
+0 dB clips) no longer happen and are struck from its list. **Cost if wrong.** Clips that were unscored are now graded, and some grade a wrong tone confidently:
+with no dip, wrong tones at or above the heard threshold rose from 72 to 86 of 3,888. Those more than 0.05 above the spoken tone fell from 54 to 47; the
+rest sit close to it (2-4-1 graded as 2-3-1 is the commonest). A landmark can also fall inside one
+long contour tone whose part is over 100 ms. Not yet measured on real speech.
 
 ### R103: Unpitched syllables are scored on calibrated evidence, or not at all
 

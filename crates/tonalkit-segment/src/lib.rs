@@ -22,6 +22,7 @@
 
 mod boundaries;
 mod extra;
+mod landmark;
 mod nuclei;
 mod region;
 mod runs;
