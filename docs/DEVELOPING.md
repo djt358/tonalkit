@@ -48,6 +48,7 @@ The privacy limits and the misuse boundary are in the [README](../README.md#-mis
 | `crates/tonalkit-pack` | Language packs: TOML schema, loading, validation, context-dependent expected shapes |
 | `crates/tonalkit-decode` | Closed-set candidate decoding and the open per-syllable tone lattice |
 | `crates/tonalkit-fuse` | Evidence fusion into calibrated probabilities, and the utterance assessment |
+| `crates/tonalkit-nn` | Neural tone evidence: the `tone-cnn-v1` forward pass from safetensors weights, bit-identical on native and WASM (R137); not yet wired into fusion |
 | `crates/tonalkit` | The facade: `analyze` once, then `decode`, `lattice`, `assess` or `explain` |
 | `crates/tonalkit-cli` | The `tonalkit` command line, for quick local checks on WAV files |
 | `crates/tonalkit-ffi` | UniFFI bindings: the Swift API, built for iOS |

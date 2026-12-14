@@ -1,6 +1,6 @@
 # Decisions
 
-The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R133`. Code comments
+The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R137`. Code comments
 and tests cite them as "ruling R27" or just `R27`; this is where they are written down. Each entry
 says what was decided, why, and what it costs if it turns out wrong. The spec
 ([`docs/superpowers/specs/`](superpowers/specs/2026-09-28-tone-assessment-design.md)) says what
@@ -689,6 +689,29 @@ prints them, since they name sessions. **Why.** Contracts §6: after a purge, a 
 that corpus must not ship until it is refitted (PROMISES row 35). **Cost if wrong.** Nothing clears
 a marker yet and `tkh fit` does not write `corpora`: after a refit the marker is removed by hand,
 and a pack whose manifest omits `corpora` escapes the check.
+
+### R137: Neural tone evidence runs in a hand-written, dependency-light Rust forward pass
+
+**Decision.** DJ pulled the neural evidence source forward from P3 (14 Dec 2026), to ship only if
+an offline model beats the fitted templates by at least 5 points of syllable tone accuracy on
+AISHELL-3's held-out speakers and lowers the gate's wrong-accept rate. Its runtime is a new pure
+crate, `tonalkit-nn`: architecture `tone-cnn-v1` (convolutions with "same" padding and ReLU, a mean
+over the target syllable's pooled positions, per-syllable scalars, a hidden layer, a softmax tone
+head and a pitch-target head), loaded from a safetensors file (F32 or F16, PyTorch tensor names and
+layouts, sizes in `tonalkit.*` metadata, unknown tensors refused). Every sum runs in a fixed order
+with separate multiply and add, and `exp` comes from `libm`, so outputs are bit-identical on native
+targets and WebAssembly; a golden test pins them and CI runs it natively and on wasm32-wasip1 under
+Node's WASI (`scripts/wasi-run.mjs`). Weights ship on the data track beside a pack, never compiled
+into the library. The crate is not yet wired into the facade, fusion, FFI or WASM bindings. DJ also
+allowed WORLD tone-swap resynthesis to train weights "with flags": synthetic clips marked as such in
+the data and the weights' manifest, used only behind an explicit opt-in, reported separately in
+evals, from Apache-2.0 or CC0 audio only and never volunteer audio (R80), and never for calibration
+or gates. Volunteer audio stays out of weights (consent covers "tuned settings"). **Why.** At about
+23K parameters the model is a few hundred lines; a framework (tract, candle, burn, ONNX Runtime)
+would add code size, a second set of numbers per target, and maths we can't pin. **Cost if wrong.**
+If a later model needs recurrent or attention layers, we write them or move to tract (MIT OR
+Apache-2.0). The fixed summation order gives up SIMD reassociation: about 0.5 ms per syllable on
+the Linux CI container, native and Node WASM alike; untimed on an iPhone.
 
 ## Data, licensing and the gate
 
