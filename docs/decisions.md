@@ -1,6 +1,6 @@
 # Decisions
 
-The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R131`. Code comments
+The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R132`. Code comments
 and tests cite them as "ruling R27" or just `R27`; this is where they are written down. Each entry
 says what was decided, why, and what it costs if it turns out wrong. The spec
 ([`docs/superpowers/specs/`](superpowers/specs/2026-09-28-tone-assessment-design.md)) says what
@@ -536,7 +536,7 @@ energy but no pitched nucleus, and were scored at a flat prior. **Cost if wrong.
 candidate could place a syllable on a breath. They are used only when the nuclei fail, and
 fricatives (sonority under 0.2) never qualify.
 
-### R131: A pitch landmark splits a joined run
+### R132: A pitch landmark splits a joined run
 
 **Decision.** In the count stage (R102), a long voiced run holding one nucleus whose spectrum does
 not change may split where the pitch turns: the frame where the mean slope over 4 frames either

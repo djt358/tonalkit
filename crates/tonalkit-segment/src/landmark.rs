@@ -1,4 +1,4 @@
-//! A second syllable inside one voiced run, found from the pitch (ruling R131). Two syllables
+//! A second syllable inside one voiced run, found from the pitch (ruling R132). Two syllables
 //! joined with no consonant, no dip in level and no break in pitch (tone 2 into tone 4 at the
 //! ceiling, tone 1 gliding into tone 2) hold one nucleus, and their spectrum need not change at the
 //! join, so [`crate::split`] finds nothing. The pitch still turns there: the contour's slope changes

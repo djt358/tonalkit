@@ -183,7 +183,7 @@ const GAPS: [Gap; 6] = [
 /// A wrong tone in a known gap that reaches the pack's heard threshold (0.6), so a learner would be
 /// told they said it (ruling R62). Each is named; any other fails the sweep, and one that stops
 /// happening is reported.
-#[allow(dead_code)] // No entry today (R131); the next named exception goes in HEARD.
+#[allow(dead_code)] // No entry today (R132); the next named exception goes in HEARD.
 struct Heard {
     condition: &'static str,
     speaker: &'static str,
@@ -192,7 +192,7 @@ struct Heard {
     why: &'static str,
 }
 
-/// None since ruling R131: the five named before it (2-4-1 and 1-2-3, 4-1-2 merged into two
+/// None since ruling R132: the five named before it (2-4-1 and 1-2-3, 4-1-2 merged into two
 /// nuclei, the merged nucleus graded as the tone it mostly showed) segment now, and grade below the
 /// threshold.
 const HEARD: [Heard; 0] = [];

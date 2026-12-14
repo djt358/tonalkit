@@ -43,7 +43,7 @@ pub struct ExtraCandidates {
 ///   nucleus, the frame where it changes most splits the run; the candidate is the middle of the
 ///   part without the nucleus (its loudest frame tends to sit at the join, where an analysis
 ///   boundary often already cuts the part short), with a boundary at the split. Where the
-///   spectrum does not change, a pitch landmark splits the run instead (ruling R131): the frame
+///   spectrum does not change, a pitch landmark splits the run instead (ruling R132): the frame
 ///   where the slope of the pitch turns most sharply, by at least 10 semitones per second.
 ///
 /// Without a sonority track as long as the energy track (an analysis made before it existed),
