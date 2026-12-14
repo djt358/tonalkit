@@ -293,6 +293,30 @@ moves all three numbers by up to max_share of its distance (a 5 s shout an octav
 median and ceiling 0.3 to 0.4 st, where the pool's ceiling moved 1 st and its median 0.1). While
 cold one utterance can move it half way.
 
+### R137: A cold register is graded with the take's own range blended in
+
+**Decision.** When the caller gives a register that is still cold (fewer than 30 syllables), the
+syllables are graded, and `explain`'s pitch trace drawn, against that register moved toward the
+take's own p5, p50 and p95 (speech-only voiced frames, R106) by `w = u/(n+u) · (1 − n/30)`, `n`
+the register's syllables and `u` the take's nuclei, at least 4 st wide
+(`tonalkit_shape::grading_register`, `tonalkit::grading_register`). A warm register is used as
+given, and so is a cold start (R38). `Analysis.register` stays what the caller gave, so
+`register_update` and the rolling registers (R111, R120) learn from the take once. **Why.** A
+one-syllable first take sets the register on its own: a lone tone 1 leaves a 4 st band around one
+pitch, and every later take is graded against it until the merge catches up. On the fluent synthetic
+voices (`first_take.rs`, `first_take_sweep`), a three-syllable second take after a lone tone 1
+graded 0.333 on average (0.809 warm, 0.751 from a cold start) with 36 of 99 wrong tones graded too
+well; now 0.783 and 9. Over the four single-tone first takes, wrong tones heard at 0.6 or more fell
+from 52 to 3 (`register_update`; the same with the rolling register). Blending toward the take's
+cold-start register (with its 2 st margins) instead of its raw percentiles, and the merge's own
+`min(0.5, u/(n+u))` weight, both did worse; the fade makes the pull continuous at 30 syllables.
+`tkh eval --register-from rolling` stays causal: a clip uses earlier clips and its own audio, as
+a cold start always has. **Cost if wrong.** A good cold register (a proper drill) is pulled toward
+whatever the take spans, so a take said all high or all low is partly normalised to itself until
+the register warms. After a lone tone 4, wrong tones graded at 0.5 or more rose from 7 to 11 of 99
+(none reaches 0.6, against 2 before). The weights are chosen on synthetic voices; real speech is
+`tkh eval`'s to judge.
+
 ## Decoding
 
 ### R27: Nuclei look at periodicity, and pauses are boundaries

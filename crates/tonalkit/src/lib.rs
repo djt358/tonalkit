@@ -48,5 +48,5 @@ pub use assess::{assess, AssessRequest};
 pub use explain::explain;
 pub use roll::{roll_register, roll_register_lite};
 pub use tonalkit_core::*;
-pub use tonalkit_decode::{decode, lattice};
+pub use tonalkit_decode::{decode, grading_register, lattice};
 pub use tonalkit_pack::LanguagePack;
