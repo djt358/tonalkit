@@ -128,9 +128,10 @@ def test_the_rendered_pack_reads_back_and_tonalkit_loads_it():
 def test_the_seed_expectations_are_the_base_accents_rules_or_the_citation():
     seed = seed_expectations(SEED)
     assert set(seed) == {(t, f) for t in "1234" for f in (False, True)}
-    assert np.allclose(seed[("4", False)], expand([5, 1]))  # no rule: the citation
+    assert np.allclose(seed[("4", True)], expand([5, 1]))  # no rule: the citation
     assert np.allclose(seed[("1", True)], expand([5, 5]))
-    # A mixture's components averaged by weight: t3-half and t3-final-dip.
+    # A mixture's components averaged by weight: t4-half (R140), t3-half and t3-final-dip.
+    assert np.allclose(seed[("4", False)], 0.75 * expand([5, 3]) + 0.25 * expand([5, 1]))
     assert np.allclose(seed[("3", False)], 0.75 * expand([2, 1]) + 0.25 * expand([2, 1, 4]))
     assert np.allclose(seed[("3", True)], 0.6 * expand([2, 1, 4]) + 0.4 * expand([2, 1]))
 
@@ -150,9 +151,10 @@ def test_as_a_component_a_template_joins_the_seeds_realisation_and_the_tolerance
     pack = fitted_pack(SEED, templates, Spread(0.6, 0.5, 0.45, 18), component=0.4)
     standard = next(a for a in pack["accent"] if a["id"] == "cmn-standard")
     rules = {r["label"]: r for r in standard["realize"]}
-    # Tone 4 had no medial rule: the citation (5, 1) keeps 0.6 beside the fitted 0.4.
+    # Tone 4's half-fall mixture (0.75 / 0.25, R140) shares 0.6 beside the fitted 0.4.
     assert rules["t4-medial"]["mixture"] == [
-        {"chao": [5, 1], "weight": 0.6},
+        {"chao": [5, 3], "weight": 0.45},
+        {"chao": [5, 1], "weight": 0.15},
         {"chao": [5.0, 4.5, 4.0, 3.5, 3.0], "weight": 0.4},
     ]
     # Tone 3's half-third mixture (0.75 / 0.25) shares 0.6.
