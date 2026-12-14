@@ -183,6 +183,7 @@ const GAPS: [Gap; 6] = [
 /// A wrong tone in a known gap that reaches the pack's heard threshold (0.6), so a learner would be
 /// told they said it (ruling R62). Each is named; any other fails the sweep, and one that stops
 /// happening is reported.
+#[allow(dead_code)] // No entry today (R131); the next named exception goes in HEARD.
 struct Heard {
     condition: &'static str,
     speaker: &'static str,
@@ -191,48 +192,10 @@ struct Heard {
     why: &'static str,
 }
 
-/// Two nuclei for three syllables: the merged nucleus mostly shows one tone, the relaxed decode
-/// puts it on whichever syllable that tone suits and leaves the other on the 0.047 floor.
-const MERGED: &str = "the cue-less pair is one nucleus showing mostly one tone; the decoder \
-                      puts it on the syllable that tone suits and leaves the other at 0.047";
-
-const HEARD: [Heard; 5] = [
-    Heard {
-        condition: A,
-        speaker: "male-low",
-        spoken: "2-4-1",
-        graded_as: "2-4-4",
-        why: MERGED,
-    },
-    Heard {
-        condition: A,
-        speaker: "octave-spanning",
-        spoken: "2-4-1",
-        graded_as: "2-4-3",
-        why: MERGED,
-    },
-    Heard {
-        condition: A,
-        speaker: "octave-spanning",
-        spoken: "2-4-1",
-        graded_as: "2-4-4",
-        why: MERGED,
-    },
-    Heard {
-        condition: A,
-        speaker: "female",
-        spoken: "1-2-3",
-        graded_as: "1-1-3",
-        why: MERGED,
-    },
-    Heard {
-        condition: A,
-        speaker: "female",
-        spoken: "4-1-2",
-        graded_as: "4-1-1",
-        why: MERGED,
-    },
-];
+/// None since ruling R131: the five named before it (2-4-1 and 1-2-3, 4-1-2 merged into two
+/// nuclei, the merged nucleus graded as the tone it mostly showed) segment now, and grade below the
+/// threshold.
+const HEARD: [Heard; 0] = [];
 
 fn heard(condition: &str, speaker: &str, spoken: &str, graded_as: &str) -> Option<usize> {
     HEARD.iter().position(|h| {
