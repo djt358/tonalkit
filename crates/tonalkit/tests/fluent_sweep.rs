@@ -183,7 +183,6 @@ const GAPS: [Gap; 6] = [
 /// A wrong tone in a known gap that reaches the pack's heard threshold (0.6), so a learner would be
 /// told they said it (ruling R62). Each is named; any other fails the sweep, and one that stops
 /// happening is reported.
-#[allow(dead_code)] // No entry today (R132); the next named exception goes in HEARD.
 struct Heard {
     condition: &'static str,
     speaker: &'static str,
@@ -192,10 +191,20 @@ struct Heard {
     why: &'static str,
 }
 
-/// None since ruling R132: the five named before it (2-4-1 and 1-2-3, 4-1-2 merged into two
-/// nuclei, the merged nucleus graded as the tone it mostly showed) segment now, and grade below the
-/// threshold.
-const HEARD: [Heard; 0] = [];
+/// Since ruling R132 the five named before it (2-4-1 and 1-2-3, 4-1-2 merged into two nuclei, the
+/// merged nucleus graded as the tone it mostly showed) segment, and grade below the threshold.
+/// R140 (non-final tone 4 mostly a half fall) names one: this clip still merges two syllables, and
+/// the T4 fragment left to the second nucleus is a low fall that fits the half-third better; it
+/// already outranked T4 at 0.593 before, and now reaches 0.638.
+const HEARD: [Heard; 1] = [Heard {
+    condition: A,
+    speaker: "octave-spanning",
+    spoken: "2-4-1",
+    graded_as: "2-3-1",
+    why:
+        "known gap (T2 -> T4 merged at the ceiling): the T4 fragment is a low fall, closer to the \
+          half-third [2,1] than to the mostly-half-fall non-final T4 (R140)",
+}];
 
 fn heard(condition: &str, speaker: &str, spoken: &str, graded_as: &str) -> Option<usize> {
     HEARD.iter().position(|h| {

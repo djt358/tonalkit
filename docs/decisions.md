@@ -1,6 +1,6 @@
 # Decisions
 
-The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R138`. Code comments
+The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R140`. Code comments
 and tests cite them as "ruling R27" or just `R27`; this is where they are written down. Each entry
 says what was decided, why, and what it costs if it turns out wrong. The spec
 ([`docs/superpowers/specs/`](superpowers/specs/2026-09-28-tone-assessment-design.md)) says what
@@ -661,6 +661,27 @@ an aarch64 Mac need not match the Linux bits exactly. **Cost if wrong.** A real 
 recorded set is 128 clips. **Why.** That is above the 30-syllable cold-start threshold, so gate
 clips are graded with a warm register and no ×1.5 tolerance widening; a 12-syllable register left
 every gate clip cold. **Cost if wrong.** The recording session takes five more short clips.
+
+### R140: A non-final tone 4 is mostly a half fall
+
+**Decision.** In `cmn-standard`, a tone 4 that is not phrase-final is the mixture Chao 5-3 (weight
+0.75) and 5-1 (0.25), label `t4-half`, as R47 did for the half-third; phrase-final it stays the
+citation 5-1. The pack goes to 0.4.0. **Why.** On the volunteer gate (two speakers, 14 Dec run),
+an expected tone 4 graded under 0.5 with `EndLower` or `WiderRange` first among its deltas (a
+fall that stops about 2.7 Chao short of the floor, often heard as tone 1) was the most common
+failure: in 22 of the 33 failing gate clips. All but one of those tone 4s are non-final: 一 read yì
+before tones 1-3, or the classifier after yí. Before another syllable a native
+tone 4 falls to about mid range (Chao's "half fourth", 53), not to the floor. On fluent synthetic
+voices with that half fall, tone 4 graded 0.28 against the old pack, 14 of 16 graded at 0.5 or more
+as tone 1; with the mixture 0.73 and none (`nonfinal_t4.rs`). A full 5-1 fall keeps its credit
+(0.76 before, 0.76 after), and no level tone 1 is graded at 0.5 as tone 4. **Cost if wrong.** The half
+fall sits closer to tone 1: on the synthetic demo sample (`fixtures/spoken-413`) the level tone 1
+drops from 0.73 to 0.67, the clip's overall with it, and its tone 1 is no longer `heard`. A learner's full
+fall now gets `EndHigher` advice where the half fall fits better. In the fluent sweep's known gap
+(octave-spanning, 2-4-1 merged at 0 dB) the tone 4 fragment, already outranked by tone 3 (0.593),
+now reaches 0.638 and is named in `HEARD`. Weights 0.6 and 0.5 cost tone 1 almost as much (0.68,
+0.69) and leave that gap over 0.6 too. The weights are not fitted: real speech (`tkh eval`) and
+the native baseline (R4) are the judges.
 
 ### R47: Non-final tone 3 is a mixture
 

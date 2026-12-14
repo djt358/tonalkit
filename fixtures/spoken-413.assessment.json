@@ -2,21 +2,21 @@
   "schema": "tonalkit.assessment.v1",
   "intended": "intended",
   "intended_rank": 1,
-  "margin_llr": 1.9831667,
+  "margin_llr": 1.9258933,
   "syllables": [
     {
       "expected": "4",
-      "p_correct": 0.7302967,
-      "distance": 0.61951053,
+      "p_correct": 0.7062135,
+      "distance": 1.3865988,
       "heard": "4",
       "heard_as": null,
       "deltas": [
         {
-          "kind": "WiderRange",
-          "amount": 1.2314727
+          "kind": "EndHigher",
+          "amount": 1.4476001
         }
       ],
-      "component": "cmn-standard/citation",
+      "component": "cmn-standard/t4-half#0",
       "measured": {
         "Partial": {
           "issues": [
@@ -30,9 +30,9 @@
     },
     {
       "expected": "1",
-      "p_correct": 0.73383504,
+      "p_correct": 0.66939145,
       "distance": 0.6610479,
-      "heard": "1",
+      "heard": null,
       "heard_as": null,
       "deltas": [],
       "component": "cmn-standard/citation",
@@ -67,7 +67,7 @@
       ]
     }
   ],
-  "overall": 0.7302967,
+  "overall": 0.66939145,
   "accent_fit": [],
   "register_update": {
     "floor_st": 9.034957,

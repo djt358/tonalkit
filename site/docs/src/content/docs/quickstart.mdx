@@ -85,13 +85,13 @@ A `tonalkit.assessment.v1` result, one entry per syllable:
 {
   "schema": "tonalkit.assessment.v1",
   "intended_rank": 1,
-  "overall": 0.73,
+  "overall": 0.67,
   "syllables": [
     {
-      "expected": "4", "p_correct": 0.73, "heard": "4",
-      "deltas": [{ "kind": "WiderRange", "amount": 1.23 }]
+      "expected": "4", "p_correct": 0.71, "heard": "4",
+      "deltas": [{ "kind": "EndHigher", "amount": 1.45 }]
     },
-    { "expected": "1", "p_correct": 0.73, "heard": "1", "deltas": [] },
+    { "expected": "1", "p_correct": 0.67, "heard": null, "deltas": [] },
     { "expected": "3", "p_correct": 0.77, "heard": null, "deltas": [] }
   ]
 }
@@ -99,7 +99,7 @@ A `tonalkit.assessment.v1` result, one entry per syllable:
 
 `p_correct` is how likely the syllable was the intended tone; `heard` is the tone it clearly
 sounded like, or `null` when none stands out; `deltas` are the changes that would bring it closer
-("wider range": use more of your pitch range).
+("end higher": finish the syllable higher in your pitch range).
 [The assessment reference](/docs/reference/assessment/) lists every field.
 
 Next: [grade a word](/docs/guides/grade-a-word/) in an app, with the register carried between takes.

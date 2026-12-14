@@ -412,9 +412,10 @@ fn onset_and_offset_terms_carry_weight_one_half() {
 
 #[test]
 fn weights_floor_at_a_quarter() {
-    // T4 [5,1] with one interior point 2 Chao off. Under weights w_k = max(v_k, 0.25):
+    // Phrase-final T4 [5,1] (non-final T4 is a mixture, R140) with one interior point 2 Chao off.
+    // Under weights w_k = max(v_k, 0.25):
     //   v = 1:  WRMS² = 4/10;   v = 0: WRMS² = 0.25·4/9.25.
-    let c = ctx(Some("1"), false);
+    let c = ctx(Some("1"), true);
     let ll = |vw: f32| {
         let mut x = shape(vec![5., 1.]);
         x.contour[2] += 2.0;

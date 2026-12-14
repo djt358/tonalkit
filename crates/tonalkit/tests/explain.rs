@@ -260,7 +260,8 @@ fn spans_and_contours_are_the_decoders_among_distractors() {
 
 #[test]
 fn lexical_variants_share_the_target_by_weight() {
-    // Tone 1 ([5, 5]) with tone 4 ([5, 1]) as an even variant: the target starts at 5 and ends at 3.
+    // Tone 1 ([5, 5]) with tone 4 as an even variant. Non-final tone 4 is the mixture 0.75·[5, 3] +
+    // 0.25·[5, 1] (R140), whose mean ends at 2.5, so the target starts at 5 and ends at 3.75.
     let analysis = analysed(&fixture_pcm());
     let mut req = request(&["4", "1", "3"], &[]);
     req.intended.targets[1].lexical_variants = vec![WeightedTone {
@@ -270,7 +271,7 @@ fn lexical_variants_share_the_target_by_weight() {
     let e = explain(&analysis, &cmn(), &req).unwrap();
     let t = &e.syllables[1].target;
     assert!((t[0] - 5.0).abs() < 1e-5, "{t:?}");
-    assert!((t[CONTOUR_POINTS - 1] - 3.0).abs() < 1e-5, "{t:?}");
+    assert!((t[CONTOUR_POINTS - 1] - 3.75).abs() < 1e-5, "{t:?}");
     let a = assess(&analysis, &cmn(), &req).unwrap();
     assert_eq!(e.syllables[1].p_correct, a.syllables[1].p_correct);
 }
