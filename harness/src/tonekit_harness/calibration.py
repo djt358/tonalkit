@@ -82,7 +82,7 @@ def heard_threshold(pack_toml: str) -> float:
 
 
 def with_heard_threshold(pack_toml: str, p: float) -> str:
-    """`pack_toml` with the `[pack]` table's heard_threshold line replaced by `p` (ruling R134), every
+    """`pack_toml` with the `[pack]` table's heard_threshold line replaced by `p` (ruling R136), every
     other byte kept. 0 hears every measured syllable as its most likely tone. Raises `ValueError` for
     a `p` outside [0, 1] (or not a number) and for a pack whose `[pack]` table has no such line."""
     if not (isinstance(p, (int, float)) and math.isfinite(p) and 0.0 <= p <= 1.0):

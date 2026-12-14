@@ -1,6 +1,6 @@
 # Decisions
 
-The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R134`. Code comments
+The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R136`. Code comments
 and tests cite them as "ruling R27" or just `R27`; this is where they are written down. Each entry
 says what was decided, why, and what it costs if it turns out wrong. The spec
 ([`docs/superpowers/specs/`](superpowers/specs/2026-09-28-tone-assessment-design.md)) says what
@@ -1203,7 +1203,7 @@ speakers the template fit was waiting for. **Cost if wrong.** zh-TW and zh-HK sp
 Voice is the register's only source of them) wait; adding the reader later is one more corpus
 module plus the trust mark.
 
-### R134: Native tone-ID counts every measured syllable, and the baseline also reads it as an argmax
+### R136: Native tone-ID counts every measured syllable, and the baseline also reads it as an argmax
 
 **Decision.** `tkh eval` reports, beside R121's sentence accuracy (over heard syllables only),
 native tone-ID: syllables heard as the transcript's tone over every measured syllable (neither

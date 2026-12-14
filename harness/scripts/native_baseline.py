@@ -1,4 +1,4 @@
-"""The native Mandarin baseline (ruling R134): how well tonalkit identifies the tones native speakers
+"""The native Mandarin baseline (ruling R136): how well tonalkit identifies the tones native speakers
 actually said, on AISHELL-3.
 
 1. `tkh adapt aishell3 SRC` (skipped when the data root already has the `aishell3` corpus).

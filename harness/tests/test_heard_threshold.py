@@ -1,4 +1,4 @@
-"""Ruling R134: `tkh eval --heard-threshold P` grades with the pack's heard_threshold replaced by P,
+"""Ruling R136: `tkh eval --heard-threshold P` grades with the pack's heard_threshold replaced by P,
 so that `--heard-threshold 0` hears every measured syllable as its most likely tone (native tone-ID
 as an argmax), without editing the pack on disk."""
 

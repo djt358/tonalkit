@@ -70,7 +70,7 @@ def register(subparsers) -> None:
         type=int,
         metavar="N",
         help="keep only each speaker's first N usable utterances by id: every speaker, fewer clips "
-        "(R134; default: every utterance)",
+        "(R136; default: every utterance)",
     )
     p.add_argument(
         "--register", metavar="CSV", help="data register (default: data-register.csv at the repository root)"

@@ -263,7 +263,7 @@ class SentenceAccuracy:
     (R121): a diagnostic, never part of a gate.
 
     `accuracy` is over the syllables tonalkit gave a tone; `measured_accuracy` is native tone-ID
-    (R134): over every measured syllable, one with no tone heard counting as wrong. A measured
+    (R136): over every measured syllable, one with no tone heard counting as wrong. A measured
     syllable is neither `NotMeasured` nor a fallback (R102), whose number is a fixed prior."""
 
     clips: int

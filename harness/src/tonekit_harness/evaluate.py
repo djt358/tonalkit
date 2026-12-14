@@ -463,7 +463,7 @@ def pack_inventory(pack_toml: str) -> list[str]:
 
 
 def _graded_pack(pack_toml: str, threshold: float | None) -> tuple[str, str]:
-    """The pack text to grade with, and how the report says its heard threshold (R134)."""
+    """The pack text to grade with, and how the report says its heard threshold (R136)."""
     own = calibration.heard_threshold(pack_toml)
     if threshold is None:
         return pack_toml, f"{own:g} (the pack's)"
@@ -605,7 +605,7 @@ def register(subparsers) -> None:
         "--heard-threshold",
         type=_threshold,
         metavar="P",
-        help="grade with the pack's heard_threshold replaced by P in [0, 1] (R134); 0 hears every measured "
+        help="grade with the pack's heard_threshold replaced by P in [0, 1] (R136); 0 hears every measured "
         "syllable as its most likely tone, so sentence tone-ID is an argmax (default: the pack's)",
     )
     p.add_argument(

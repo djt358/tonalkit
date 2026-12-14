@@ -118,7 +118,7 @@ def _sentence_rows(sentences: SentenceAccuracy | None) -> list[list[str]]:
 
 
 def _sentence_tones_section(sentences: SentenceAccuracy | None, tones: Sequence[str] = ()) -> list[str]:
-    """Per expected tone over the sentences' measured syllables (R134): how many, how many heard
+    """Per expected tone over the sentences' measured syllables (R136): how many, how many heard
     as that tone, and what each was heard as. `tones` are the columns (the pack's inventory);
     a tone heard or expected outside it gets a column after them."""
     if sentences is None or not sentences.measured:

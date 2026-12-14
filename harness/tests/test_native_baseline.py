@@ -1,4 +1,4 @@
-"""The native Mandarin baseline (harness/scripts/native_baseline.py, ruling R134): adapt AISHELL-3,
+"""The native Mandarin baseline (harness/scripts/native_baseline.py, ruling R136): adapt AISHELL-3,
 fit on its calib speakers, and grade seed and fitted packs on held-out speakers, with tone-ID at the
 pack's heard threshold and as an argmax. Run here on a tiny synthetic download in AISHELL-3's
 layout (adapt_support.py): no recording of anyone."""

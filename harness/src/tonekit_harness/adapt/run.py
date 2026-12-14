@@ -47,7 +47,7 @@ class AdaptOptions:
     corpus_id: str | None = None  # default: the adapter's name (aishell3, thchs30)
     max_syllables: int = DEFAULT_MAX_SYLLABLES
     limit_speakers: int | None = None
-    per_speaker: int | None = None  # keep each speaker's first N usable utterances by id (R134)
+    per_speaker: int | None = None  # keep each speaker's first N usable utterances by id (R136)
 
 
 @dataclass(frozen=True)
