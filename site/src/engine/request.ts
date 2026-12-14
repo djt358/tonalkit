@@ -1,6 +1,7 @@
-// The AssessRequest JSON the engine's `explain` takes, built from a card: the standard accent,
-// the card's tones as the intended reading, nothing else to compare against.
+// The AssessRequest JSON the engine's `explain` takes, built from a card: its language's base
+// accent, the card's tones as the intended reading, nothing else to compare against.
 import type { Card } from "../demo/cards";
+import { languageById } from "../demo/languages";
 
 export interface ToneTarget {
   tone: string;
@@ -18,7 +19,7 @@ export interface Request {
 
 export function buildRequest(card: Card): Request {
   return {
-    grading: { accent: "cmn-standard", style: null, style_weight: 0.0 },
+    grading: { accent: languageById(card.lang).accent, style: null, style_weight: 0.0 },
     intended: {
       id: "intended",
       targets: card.syllables.map((s) => ({ tone: s.tone, lexical_variants: [], label: s.label })),

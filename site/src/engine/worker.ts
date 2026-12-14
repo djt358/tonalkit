@@ -17,7 +17,7 @@ const load = __FAKE_ENGINE__
 const scope = self as unknown as DedicatedWorkerGlobalScope;
 const core = new WorkerCore({
   load,
-  pack: { toml: __PACK_TOML__, calib: __PACK_CALIB__ },
+  packs: __PACKS__,
   post: (msg) => scope.postMessage(msg),
 });
 

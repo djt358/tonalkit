@@ -298,30 +298,78 @@ def mouse_hold_to_talk(run: Run) -> None:
     run.clean(page)
 
 
+def pick(page, lang: str, tier: str) -> None:
+    page.locator(f"input[name='lang'][value='{lang}']").check(force=True)
+    page.locator(f"input[name='tier'][value='{tier}']").check(force=True)
+
+
 def one_screen(run: Run) -> None:
-    """The demo fits one screen, locked: no scrolling, the record button in view, before and after a result."""
+    """The demo fits one screen, locked: no scrolling, the record button in view and clear of the
+    cards, before and after a result, and with each language's longest (hard) cards."""
     fits = """() => {
       const r = document.getElementById("record").getBoundingClientRect();
       const chart = document.getElementById("readout").getBoundingClientRect();
-      return { scroll: document.documentElement.scrollHeight - innerHeight, top: r.top, bottom: r.bottom - innerHeight, chart: chart.height };
+      const cards = document.querySelector(".card-list").getBoundingClientRect();
+      const overlap = r.top < cards.bottom && r.bottom > cards.top && r.left < cards.right && r.right > cards.left;
+      return { scroll: document.documentElement.scrollHeight - innerHeight, top: r.top, bottom: r.bottom - innerHeight, chart: chart.height, overlap, cardsBottom: cards.bottom };
     }"""
-    for viewport in ((1280, 800), (1440, 900), (768, 1024), (390, 844)):
+
+    def check(page, where: str) -> None:
+        m = page.evaluate(fits)
+        if m["scroll"] > 0:
+            run.problems.append(f"{where}: scrolls by {m['scroll']}px")
+        if m["top"] < 0 or m["bottom"] > 0:
+            run.problems.append(f"{where}: the record button is off screen")
+        if m["overlap"]:
+            run.problems.append(f"{where}: the record button covers the cards (record top {m['top']:.0f}px, cards bottom {m['cardsBottom']:.0f}px)")
+        if m["chart"] < 140:
+            run.problems.append(f"{where}: the chart is only {m['chart']:.0f}px tall")
+
+    for viewport in ((1280, 800), (1440, 900), (1024, 768), (768, 1024), (390, 844)):
         page = run.page(viewport=viewport, has_touch=viewport[0] < 800)
         page.goto(run.base + "/demo")
+        size = f"{viewport[0]}x{viewport[1]}"
         for state in ("idle", "result"):
             if state == "result":
                 page.click("#sample")
                 expect(page.locator("#chips > li")).to_have_count(3, timeout=30_000)
                 settle(page)
-            m = page.evaluate(fits)
-            where = f"demo {viewport[0]}x{viewport[1]} {state}"
-            if m["scroll"] > 0:
-                run.problems.append(f"{where}: scrolls by {m['scroll']}px")
-            if m["top"] < 0 or m["bottom"] > 0:
-                run.problems.append(f"{where}: the record button is off screen")
-            if m["chart"] < 140:
-                run.problems.append(f"{where}: the chart is only {m['chart']:.0f}px tall")
+            check(page, f"demo {size} {state}")
+        for lang in ("cmn", "yue", "yor", "eng"):
+            pick(page, lang, "hard")
+            check(page, f"demo {size} {lang} hard")
         run.clean(page)
+
+
+def languages_and_tiers(run: Run) -> None:
+    """The language and level tabs pick the cards; a take on a Yoruba card is graded in Yoruba."""
+    page = run.page()
+    page.goto(run.base + "/demo")
+    expect(page.locator("input[name='lang'][value='cmn']")).to_be_checked()
+    expect(page.locator("input[name='tier'][value='medium']")).to_be_checked()
+    pick(page, "yue", "easy")
+    expect(page.locator(".card-list .card-option")).to_have_count(6)
+    expect(page.locator("#card-hanzi")).to_have_text("詩")
+    expect(page.locator("#card-hanzi")).to_have_attribute("lang", "yue-Hant-HK")
+    expect(page.locator(".target-tone")).to_have_text(["Tone 1, high level"])
+    pick(page, "eng", "hard")
+    expect(page.locator("body")).to_have_attribute("data-tier", "hard")
+    expect(page.locator("#lang-note")).to_contain_text("weakest")
+    expect(page.locator(".target")).to_have_count(9)
+    pick(page, "yor", "medium")
+    choose(page, "yor-oko-ml")
+    expect(page.locator("#card-hanzi")).to_have_text("ọkọ̀")
+    page.click("#record")
+    expect(page.locator("body")).to_have_attribute("data-phase", "result", timeout=30_000)
+    expect(page.locator("#announcer")).to_contain_text("Result for ọkọ̀.")
+    expect(page.locator("#announcer")).to_contain_text("Mid tone")
+    expect(page.locator("#announcer")).to_contain_text("Low tone")
+    # The sample is Mandarin: asking for it from another language goes back to 一杯水.
+    page.click("#sample")
+    expect(page.locator("#chips > li")).to_have_count(3, timeout=30_000)
+    expect(page.locator("input[name='lang'][value='cmn']")).to_be_checked()
+    expect(page.locator("#card-hanzi")).to_have_text("一杯水")
+    run.clean(page)
 
 
 def space_after_card_click(run: Run) -> None:
@@ -552,7 +600,7 @@ def main() -> int:
                     )
                     run = Run(browser, base, problems)
                     checks = {
-                        "pausing": [lambda: mic_path(run, "silence"), lambda: sample_path(run), lambda: space_and_tap_stop(run), lambda: space_after_card_click(run)],
+                        "pausing": [lambda: mic_path(run, "silence"), lambda: sample_path(run), lambda: space_and_tap_stop(run), lambda: space_after_card_click(run), lambda: languages_and_tiers(run)],
                         "talking": [lambda: mic_path(run, "cap"), lambda: denied(run), lambda: in_app(run),
                                     lambda: reduced_motion(run), lambda: developer_page(run), lambda: axe_scan(run),
                                     lambda: space_hold_to_talk(run), lambda: mouse_hold_to_talk(run),

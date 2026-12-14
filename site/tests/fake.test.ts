@@ -26,6 +26,14 @@ describe("the dev-only fake engine", () => {
     }
   });
 
+  test("draws each target in the card's own language", () => {
+    // Yoruba ọkọ̀ (M L): a final low falls to 1; Cantonese 一杯水 is not the Mandarin fixture.
+    const oko = run("yor-oko-ml", "good").syllables;
+    expect([oko[0]?.target[0], oko[1]?.target[0], oko[1]?.target.at(-1)]).toEqual([3, 2, 1]);
+    expect(run("yue-jat-bui-seoi", "auto").syllables.map((s) => s.expected)).toEqual(["1", "1", "2"]);
+    expect(run("eng-yes-rise", "good").syllables[0]?.target.at(-1)).toBe(5);
+  });
+
   test("good: no advice, close scores", () => {
     for (const s of run("ma2", "good").syllables) {
       expect(s.deltas).toEqual([]);

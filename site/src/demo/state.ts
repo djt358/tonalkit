@@ -3,8 +3,10 @@
 // the phase it returns.
 import type { Explanation } from "../engine/types";
 
-/** The demo's cap on a take (the engine's is 30 s). */
+/** The demo's cap on a take of up to three syllables (the engine's is 30 s). */
 export const CAP_MS = 4000;
+/** The longest cap any card gets (cards.ts capFor): the recorder keeps this much. */
+export const MAX_CAP_MS = 9000;
 /** This much quiet after speech ends the take. */
 export const SILENCE_MS = 800;
 /** A 50 ms level frame at or above this (dBFS RMS) counts as speech. */
@@ -20,14 +22,22 @@ export type StopReason = "tap" | "cap" | "silence";
 export type Phase =
   | { kind: "idle" }
   | { kind: "opening" }
-  | { kind: "recording"; startedAt: number; heardSpeech: boolean; lastLoudAt: number | null; level: number }
+  | {
+      kind: "recording";
+      startedAt: number;
+      /** This take's cap: the card's (capFor), CAP_MS unless the micReady event says otherwise. */
+      capMs: number;
+      heardSpeech: boolean;
+      lastLoudAt: number | null;
+      level: number;
+    }
   | { kind: "analysing"; stage: Stage; source: Source; stopReason: StopReason | null }
   | { kind: "result"; explanation: Explanation; source: Source }
   | { kind: "error"; error: ErrorKind };
 
 export type Event =
   | { type: "toggle"; now: number }
-  | { type: "micReady"; now: number }
+  | { type: "micReady"; now: number; capMs?: number }
   | { type: "micFailed"; error: "blocked" | "no-mic" | "unsupported" }
   | { type: "level"; db: number; now: number }
   | { type: "tick"; now: number }
@@ -53,9 +63,15 @@ function meter(db: number): number {
   return Math.min(1, Math.max(0, (db - METER_FLOOR_DB) / -METER_FLOOR_DB));
 }
 
+/** A take's cap: the asked-for one, at most MAX_CAP_MS; CAP_MS when none, or none that makes sense. */
+function capOf(asked: number | undefined): number {
+  if (asked === undefined || !Number.isFinite(asked) || asked <= 0) return CAP_MS;
+  return Math.min(MAX_CAP_MS, asked);
+}
+
 /** Whether a recording should stop at `now`, and why. */
 function stopAt(p: Extract<Phase, { kind: "recording" }>, now: number): StopReason | null {
-  if (now - p.startedAt >= CAP_MS) return "cap";
+  if (now - p.startedAt >= p.capMs) return "cap";
   if (p.heardSpeech && p.lastLoudAt !== null && now - p.lastLoudAt >= SILENCE_MS) return "silence";
   return null;
 }
@@ -73,7 +89,14 @@ export function step(p: Phase, e: Event): Phase {
     }
     case "opening":
       if (e.type === "micReady")
-        return { kind: "recording", startedAt: e.now, heardSpeech: false, lastLoudAt: null, level: 0 };
+        return {
+          kind: "recording",
+          startedAt: e.now,
+          capMs: capOf(e.capMs),
+          heardSpeech: false,
+          lastLoudAt: null,
+          level: 0,
+        };
       if (e.type === "micFailed") return { kind: "error", error: e.error };
       return p;
     case "recording": {

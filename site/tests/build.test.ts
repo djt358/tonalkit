@@ -2,8 +2,9 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { build, CSP } from "../build";
+import { build, CSP, PACK_IDS, readPacks } from "../build";
 import { headersFor } from "../dev";
+import { LANGUAGES } from "../src/demo/languages";
 import { inlineScripts, overlongLines, sha256 } from "../src/docs/csp";
 
 const tmp = mkdtempSync(join(tmpdir(), "tonalkit-site-"));
@@ -63,8 +64,9 @@ describe("build", () => {
       }
     });
 
-    test("bakes the Mandarin pack into the worker as text", () => {
-      expect(read(out, "worker.js")).toContain('lect = "cmn"');
+    test("bakes every language's pack into the worker as text, and none into the page", () => {
+      for (const id of PACK_IDS) expect(read(out, "worker.js")).toContain(`lect = "${id}"`);
+      expect(read(out, "demo.js")).not.toContain("lect = ");
       expect(read(out, "worker.js")).toContain("heard_threshold");
       expect(read(out, "demo.js")).not.toContain("heard_threshold");
     });
@@ -223,5 +225,20 @@ describe("build", () => {
     await build({ out, engineDir: undefined, fake: true });
     expect(read(out, "demo.js")).toContain("Dev build");
     expect(existsSync(join(out, "engine"))).toBe(false);
+  });
+});
+
+describe("readPacks", () => {
+  test("reads a pack for every language the demo offers", () => {
+    expect([...PACK_IDS]).toEqual(LANGUAGES.map((l) => l.id));
+  });
+
+  test("Mandarin ships its calibration; the seed packs ship none and get the engine's seed", () => {
+    const packs = readPacks(join(import.meta.dir, "../.."));
+    expect(packs.cmn?.calib).toContain('"temperature"');
+    for (const id of ["yue", "yor", "eng"]) {
+      expect(packs[id]?.toml).toContain(`lect = "${id}"`);
+      expect(packs[id]?.calib).toBeNull();
+    }
   });
 });

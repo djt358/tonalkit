@@ -1,0 +1,57 @@
+# Yorùbá (Standard). A seed pack: tone letters from the literature, not fitted on any recordings.
+# Three register tones: high (acute, á), mid (unmarked, a) and low (grave, à).
+[pack]
+lect = "yor"
+version = "0.1.0"
+tbu = "syllable"
+capabilities = ["register"]
+base_accent = "yor-standard"
+heard_threshold = 0.6
+# Rough shares; mid is the commonest. Not counted from a corpus.
+prior = { "H" = 0.32, "M" = 0.40, "L" = 0.28 }
+
+[[tone]]
+id = "H"
+name = "high (ohùn òkè)"
+chao = [4, 4]
+
+[[tone]]
+id = "M"
+name = "mid (ohùn àárín)"
+chao = [3, 3]
+
+[[tone]]
+id = "L"
+name = "low (ohùn ìsàlẹ̀)"
+chao = [2, 2]
+
+[tolerance]
+contour = 0.7
+onset = 0.8
+offset = 0.8
+turning_point = 0.2
+
+[confusions]
+pairs = [["H", "M"], ["M", "L"]]
+
+[[accent]]
+id = "yor-standard"
+name = "Yorùbá àjùmọ̀lò (Standard)"
+
+# A high tone after a low one is realised as a rise: the pitch starts where the low left off.
+[[accent.realize]]
+label = "h-after-l"
+when = { tone = "H", prev = "L" }
+mixture = [ { chao = [2, 4], weight = 0.6 }, { chao = [4, 4], weight = 0.4 } ]
+
+# A low tone after a high one falls from the high.
+[[accent.realize]]
+label = "l-after-h"
+when = { tone = "L", prev = "H" }
+mixture = [ { chao = [4, 2], weight = 0.5 }, { chao = [2, 2], weight = 0.5 } ]
+
+# Before a pause a low tone falls to the bottom of the range.
+[[accent.realize]]
+label = "l-final"
+when = { tone = "L", phrase_final = true }
+mixture = [ { chao = [2, 1], weight = 0.7 }, { chao = [2, 2], weight = 0.3 } ]

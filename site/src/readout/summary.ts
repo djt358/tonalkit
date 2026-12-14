@@ -1,7 +1,7 @@
 // What each result chip says, and the sentence the live region reads. Pure.
 import type { Card, Syllable } from "../demo/cards";
-import { TONE_NAMES } from "../demo/cards";
 import { COPY } from "../demo/copy";
+import { heardText, type Language, languageById, toneText } from "../demo/languages";
 import type { ExplainedSyllable, Explanation } from "../engine/types";
 import { adviceFor, adviceIcon, shownDeltas } from "./advice";
 
@@ -25,7 +25,7 @@ function band(p: number, words: { close: string; partial: string; weak: string }
 
 export interface SyllableView {
   text: string;
-  pinyin: string;
+  roman: string;
   target: string;
   heard: string;
   match: { p: number; label: string } | null;
@@ -33,23 +33,27 @@ export interface SyllableView {
   measured: boolean;
 }
 
-const toneText = (tone: string) => `Tone ${tone}${TONE_NAMES[tone] ? `, ${TONE_NAMES[tone]}` : ""}`;
-
 /**
- * One chip. `syllables` is how many the take has: a one-syllable take gets no level advice
- * (see shownDeltas). A syllable with no clear tone keeps its meter, worded as the shape's.
+ * One chip, in `lang`'s words for its tones. `syllables` is how many the take has: a one-syllable
+ * take gets no level advice (see shownDeltas). A syllable with no clear tone keeps its meter,
+ * worded as the shape's.
  */
-export function describeSyllable(s: ExplainedSyllable, card: Syllable | undefined, syllables: number): SyllableView {
+export function describeSyllable(
+  s: ExplainedSyllable,
+  card: Syllable | undefined,
+  syllables: number,
+  lang: Language,
+): SyllableView {
   const base = {
-    text: card?.hanzi ?? "",
-    pinyin: card?.pinyin ?? s.label ?? "",
-    target: toneText(s.expected),
+    text: card?.text ?? "",
+    roman: card?.roman ?? s.label ?? "",
+    target: toneText(lang, s.expected),
   };
   if (s.status === "not_measured")
     return { ...base, heard: COPY.notMeasured, match: null, advice: [], measured: false };
   return {
     ...base,
-    heard: s.heard === null ? COPY.unclear : `Heard tone ${s.heard}`,
+    heard: s.heard === null ? COPY.unclear : heardText(lang, s.heard),
     match:
       s.p_correct === null
         ? null
@@ -60,10 +64,13 @@ export function describeSyllable(s: ExplainedSyllable, card: Syllable | undefine
 }
 
 export function announce(e: Explanation, card: Card): string {
+  const lang = languageById(card.lang);
   const parts = e.syllables.map((s, i) => {
-    const v = describeSyllable(s, card.syllables[i], e.syllables.length);
+    const v = describeSyllable(s, card.syllables[i], e.syllables.length, lang);
     const lines = [v.target, v.heard, ...(v.match ? [v.match.label] : []), ...v.advice.map((a) => a.text)];
-    return `${v.pinyin}: ${lines.map((l) => l.replace(/\.$/, "")).join(". ")}.`;
+    return `${v.roman}: ${lines.map((l) => l.replace(/\.$/, "")).join(". ")}.`;
   });
-  return [`Result for ${card.hanzi}.`, ...parts].join(" ");
+  // A card that ends in its own punctuation ("Yes?") keeps it, with no full stop after.
+  const head = /[.?!]$/.test(card.text) ? `Result for ${card.text}` : `Result for ${card.text}.`;
+  return [head, ...parts].join(" ");
 }

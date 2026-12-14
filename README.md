@@ -37,7 +37,7 @@ find an open, on-device library that grades tone against a stated target, so we'
 - 🎯 **Grades against the target you give it.** Say which tones were meant; get back, per syllable, a distance, a probability it was the intended tone, the tone it most likely heard, and advice: *start higher*, *end lower*, *use more of your range*.
 - 🔁 **Analyse once, ask many questions.** Score several candidate readings of the same audio, or emit a per-syllable tone lattice for your own speech recogniser to rescore.
 - 🧩 **Tone in context.** You pass the spoken tones (after sandhi); the pack knows how each one sounds in its position, such as the half third tone mid-phrase.
-- 📦 **Languages and accents are data.** A pack is a TOML file plus a calibration file. Mandarin (`cmn-standard`, `cmn-TW`) first; other tone languages are meant to be new packs, not new code.
+- 📦 **Languages and accents are data.** A pack is a TOML file plus a calibration file. Mandarin (`cmn-standard`, `cmn-TW`) first; seed packs for Cantonese (`yue`), Yorùbá (`yor`) and English intonation (`eng`) show that a new language is a new pack, not new code.
 - 📱 **Runs where the audio is.** Pure Rust: no network, threads, clock or randomness in the core. The same numbers on iOS, in Python and in the browser, pinned by a shared fixture.
 
 ## ⚡ Quickstart
@@ -158,7 +158,7 @@ The design spec is in [`docs/superpowers/specs/`](docs/superpowers/specs/2026-09
 | Live demo at [tonalkit.tech](https://tonalkit.tech/demo) | ✅ | The real engine in WebAssembly, in your browser |
 | Swift bindings (UniFFI) | 🟡 | Generated API checked on Linux; first iOS Simulator run still to do |
 | Fitted `cmn` pack and the real-speech accuracy gate | 🔜 | Next (P1): fit on consented recordings, check on held-out speakers |
-| More languages | 🔜 | After Mandarin is fitted |
+| More languages | 🟡 | Cantonese, Yorùbá and English intonation as unfitted seed packs, in the demo with easy, medium and hard cards; fitting follows Mandarin |
 
 Want to help fit the pack? Recordings come only from volunteers who opt in, under the terms in [`data-register.csv`](data-register.csv) and [`DATA_PROVENANCE.md`](DATA_PROVENANCE.md).
 

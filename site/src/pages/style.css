@@ -1913,3 +1913,179 @@ kbd {
     transition: none !important;
   }
 }
+
+/* Language and level pickers: two rows of radio pills above the cards. */
+.pickers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.6rem;
+  margin-bottom: 0.5rem;
+}
+
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.seg-option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 0.7rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.seg-option input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.seg-option:has(input:checked) {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.seg-option:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.cards:disabled .seg-option {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.lang-note {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin: 0.4rem 0 0;
+  max-width: 40rem;
+}
+
+/* Hard cards are long: the word wraps and shrinks rather than pushing the chart off screen. */
+body.page-demo[data-tier="hard"] .hanzi {
+  font-size: clamp(1.3rem, 1rem + 1.4vw, 2rem);
+  white-space: normal;
+  line-height: 1.2;
+}
+
+body.page-demo[data-tier="hard"] .target-text {
+  display: none;
+}
+
+body.page-demo[data-tier="hard"] .targets {
+  gap: 0.3rem;
+}
+
+@media (max-width: 36rem) {
+  /* Phones: the languages on one row; the level and the cards share the next, the cards scrolling. */
+  .page-demo main {
+    row-gap: 0.75rem;
+  }
+  .page-demo .cards {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "lang lang" "tier cards";
+    align-items: center;
+    gap: 0.3rem 0.5rem;
+  }
+  .page-demo .cards .card-option {
+    min-height: 40px;
+    padding-block: 0.2rem 0.15rem;
+  }
+  .page-demo .cards .pickers {
+    display: contents;
+  }
+  .page-demo .stage .aim {
+    margin-top: 0.4rem;
+  }
+  .page-demo .cards .seg-lang {
+    grid-area: lang;
+    justify-self: start;
+  }
+  .page-demo .cards .seg-tier {
+    grid-area: tier;
+  }
+  .page-demo .cards .card-list {
+    grid-area: cards;
+  }
+  .seg {
+    flex: none;
+    padding: 1px;
+  }
+  .seg-option {
+    min-height: 26px;
+    padding: 0 0.55rem;
+    font-size: 0.8rem;
+  }
+  .lang-note {
+    display: none;
+    font-size: 0.75rem;
+  }
+  body.page-demo[data-tier="hard"] .lang-note {
+    display: block;
+  }
+  body.page-demo[data-tier="hard"] .card-head {
+    flex-wrap: wrap;
+  }
+  body.page-demo[data-tier="hard"] .card-sub {
+    display: none;
+  }
+  body.page-demo[data-tier="hard"] .glyph {
+    width: 30px;
+    height: 22px;
+  }
+}
+
+/* Wide screens: room for both pickers on one line, and the cards in one scrolling row. */
+@media (min-width: 60rem) {
+  .page-demo .card-list {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 2px;
+    margin: -2px;
+  }
+}
+
+@media (min-width: 75rem) {
+  .page-demo main {
+    grid-template-columns: minmax(18rem, 33rem) minmax(0, 1fr);
+  }
+}
+
+/* The pickers name themselves: the legend stays for screen readers only, beside the chart. */
+@media (min-width: 60rem) {
+  .page-demo .cards legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Mid-width screens: the pickers take two rows and the left column is narrow, so the lede gives
+   way (the heading says it) and the cards and the record button keep clear of each other. */
+@media (min-width: 60rem) and (max-width: 74.99rem) {
+  .page-demo h1 {
+    font-size: 1.9rem;
+  }
+  .page-demo .pickers {
+    margin-bottom: 0.35rem;
+  }
+  .page-demo .lede {
+    display: none;
+  }
+}

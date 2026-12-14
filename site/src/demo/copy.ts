@@ -1,4 +1,5 @@
 // Every line the demo shows, in one place. Plain words, no jargon, no dashes as punctuation.
+import type { Tier } from "./cards";
 import type { ErrorKind, Stage } from "./state";
 
 export const COPY = {
@@ -6,6 +7,11 @@ export const COPY = {
   privacy: "Your voice never leaves this device. No accounts, no analytics, no cookies.",
   notMeasured: "Couldn't hear a clear tone here. Try again a little louder or closer.",
   aim: "Aim for this shape",
+  language: "Language",
+  level: "Level",
+  tiers: { easy: "Easy", medium: "Medium", hard: "Hard" } satisfies Record<Tier, string>,
+  /** After the language's note on the hard tier: we show where the engine is weakest. */
+  hardNote: "Hard is where the engine is weakest today. Expect misses: that's the work left.",
   hint: "Hold Record or Space while you speak, or tap once and it stops when you pause.",
   /** Touch screens: a tap starts a take (holding is for a mouse or Space). */
   hintTouch: "Tap Record, then say the word. It stops when you pause.",

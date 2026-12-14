@@ -12,6 +12,8 @@ export type ToWorker =
       sampleRate: 16000;
       /** The AssessRequest JSON. */
       request: string;
+      /** The card's language: which pack the worker grades with. */
+      lang: string;
       /**
        * The visitor's own voice: analyse with the register their previous take left, and keep this
        * take's for the next. False for the sample, another speaker.

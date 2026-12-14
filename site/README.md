@@ -10,7 +10,8 @@ highlighter script ships and the CSP is unchanged. The docs are [Astro](https://
 The demo records a word with the recording kit's capture modules (`kit/app/capture.js`,
 `resample.js`, `silence.js`, `browser.js`, imported, not copied), sends 16 kHz mono PCM to a Web
 Worker, and the worker alone loads the WASM engine (`/engine/tonalkit_wasm.js`), runs `analyze`
-and `explain` against the card's tones and the bundled Mandarin pack, and returns the
+and `explain` against the card's tones and its language's bundled pack (`packs/cmn`, `yue`, `yor`,
+`eng`: `build.ts` bakes every one into the worker), and returns the
 `tonalkit.explain.v1` JSON the page draws. Audio never leaves the browser.
 
 ## Layout
