@@ -156,7 +156,7 @@ The design spec is in [`docs/superpowers/specs/`](docs/superpowers/specs/2026-09
 | Rust engine: f0, segmentation, normalisation, decoding, fusion | ✅ | Tested on Linux in CI |
 | CLI, Python and WebAssembly bindings | ✅ | All reproduce one shared fixture within 1e-4 |
 | Live demo at [tonalkit.tech](https://tonalkit.tech/demo) | ✅ | The real engine in WebAssembly, in your browser |
-| Swift bindings (UniFFI) | 🟡 | Generated API checked on Linux; first iOS Simulator run still to do |
+| Swift bindings (UniFFI) | 🟡 | Builds, and all Swift tests pass, on the iOS Simulator (iPhone 17); not yet run on a physical device |
 | Fitted `cmn` pack and the real-speech accuracy gate | 🔜 | Next (P1): fit on consented recordings, check on held-out speakers |
 | More languages | 🟡 | Cantonese, Yorùbá and English intonation as unfitted seed packs, in the demo with easy, medium and hard cards; fitting follows Mandarin |
 

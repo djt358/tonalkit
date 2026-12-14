@@ -25,11 +25,13 @@ Every data file in a pack is listed in its `PROVENANCE.toml`, and every source i
 is never used to fit shipped calibration. See
 [DATA_PROVENANCE.md](https://github.com/djt358/tonalkit/blob/main/DATA_PROVENANCE.md).
 
-:::note[The Mandarin pack is unfitted]
-`cmn` ships seed values, not a fit on real speech. See [Status](/docs/status/).
+:::note[Every pack is unfitted]
+`cmn` (Mandarin), `yue` (Cantonese), `yor` (Yorùbá) and `eng` (English intonation) all ship seed
+values, not a fit on real speech. See [Status](/docs/status/).
 :::
 
 ## A new language
 
-Cantonese, Thai, Vietnamese or Yoruba need a pack and recordings to fit it, not engine changes.
+The `yue`, `yor` and `eng` seed packs show that the engine needs no changes for a new language.
+Thai, Vietnamese and others need a pack, and recordings to fit it.
 If you want to help, [open an issue](https://github.com/djt358/tonalkit/issues) first.

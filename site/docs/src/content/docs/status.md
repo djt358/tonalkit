@@ -29,8 +29,10 @@ This page is kept honest on purpose. If something here is out of date, please
   ([checklist](https://github.com/djt358/tonalkit/blob/main/docs/ios-verification.md)).
 - **Packages.** Nothing is published to crates.io, PyPI, npm or a Swift package registry. Build
   from source.
-- **Languages.** Mandarin only. Packs are data, so Cantonese and others need recordings and a
-  pack, not engine changes.
+- **Languages.** Mandarin is the focus. Cantonese (`yue`), Yorùbá (`yor`) and English intonation
+  (`eng`) ship as seed packs, literature values with no fitting, and the demo can try them. They
+  are less tested than Mandarin. Packs are data: a new language needs a pack and recordings, not
+  engine changes.
 
 ## Stability
 
