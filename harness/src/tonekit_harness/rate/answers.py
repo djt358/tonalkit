@@ -36,7 +36,7 @@ class Outcome:
     kappa: float | None
     disagreements: list[Disagreement]
     report: Path
-    flagged: int = 0  # clips left for another listen (R136)
+    flagged: int = 0  # clips left for another listen (R138)
 
 
 def _load(path: Path) -> dict:
@@ -141,7 +141,7 @@ def import_answers(root: Path, path: Path, *, now: datetime | None = None) -> Ou
     outcome = replace(outcome, flagged=flagged)
     touched = sum(any(t is not None for t in tones) for tones in answers.values())
     write_text_atomic(report, _report(outcome, key, touched))
-    # When it was imported: a decision DJ makes after this clears the clip's re-listen flag (R136).
+    # When it was imported: a decision DJ makes after this clears the clip's re-listen flag (R138).
     kept = doc | {"imported_at": (now or datetime.now(UTC)).isoformat(timespec="seconds")}
     write_text_atomic(d / "answers.json", json.dumps(kept, ensure_ascii=False, indent=1) + "\n")
     return outcome

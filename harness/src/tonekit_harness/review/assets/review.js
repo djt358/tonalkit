@@ -129,7 +129,7 @@
     return `${t}.`;
   }
 
-  // R136: a second rater heard another tone on some syllable; listen again (labels are unchanged)
+  // R138: a second rater heard another tone on some syllable; listen again (labels are unchanged)
   function raterText(c) {
     if (!c.second_rater) return null;
     return c.second_rater

@@ -1,4 +1,4 @@
-"""A second rater's disagreements become flags for another listen (ruling R136): read from the rate
+"""A second rater's disagreements become flags for another listen (ruling R138): read from the rate
 batches already under the data root, compared with what the manifest says now, shown first on the
 review page, and never a change to a label. A decision DJ makes after the import clears the flag;
 purge clears it with the batch."""

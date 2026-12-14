@@ -1,4 +1,4 @@
-"""A second rater's disagreements as flags for another listen (ruling R136). Nothing is stored for
+"""A second rater's disagreements as flags for another listen (ruling R138). Nothing is stored for
 them: they are read from the rate batches already under the data root (`key.json` and the
 `answers.json` that `tkh rate import` keeps), so purge, which removes a batch that names the
 session, removes its flags too. A flag never changes a label.
@@ -51,7 +51,7 @@ def _imported_at(doc: dict, path: Path) -> datetime:
         except ValueError as e:
             raise FlagError(f"{path.parent.name}: imported_at {raw!r} is not a time") from e
         return when if when.tzinfo else when.replace(tzinfo=UTC)
-    return datetime.fromtimestamp(path.stat().st_mtime, UTC)  # imported before R136 kept the time
+    return datetime.fromtimestamp(path.stat().st_mtime, UTC)  # imported before R138 kept the time
 
 
 def _batches(root: Path, corpus_id: str) -> list[Path]:
