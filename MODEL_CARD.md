@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Pack | `packs/cmn/cmn.toml`, lect `cmn`, **v0.3.0** |
-| Calibration | `packs/cmn/cmn.calib.json` (seed values) |
-| Provenance | `packs/cmn/PROVENANCE.toml`: zero data sources |
+| Calibration | `packs/cmn/cmn.calib.json` (seed values, plus two tables fitted on two volunteer speakers) |
+| Provenance | `packs/cmn/PROVENANCE.toml`: one source, `volunteer-corpus` (corpus `volunteers-s05-v1`) |
 | Loaded by | `tonalkit-pack` (`LanguagePack::from_toml`) |
 
 ## What it is
@@ -16,9 +16,9 @@ confused tone pairs, and two accents with realisation rules: `cmn-standard` (Put
 capability. It is a table of expected tone shapes and tolerances. It contains no trained network
 and no audio.
 
-## Seed values only
+## Seed values, with two small fitted tables
 
-**Every number in this pack is a seed. No parameter is fitted to data.** The tone shapes come from
+**The pack TOML is all seed values; no template or tolerance is fitted to data.** In the calibration, only the `unpitched` and `creaky_tail` tables are fitted, on the two calibration speakers of the volunteer corpus ([R110](docs/decisions.md)); both `unpitched` places are pooled and so score nothing ([R119](docs/decisions.md)). The tone shapes come from
 published tone letters (Chao), and the realisation rules, mixture weights, tolerances, prior and
 calibration constants (temperature 1.0, fusion weights, decode parameters) are hand-set starting
 points from the design spec (§6.2). They are not tuned against any corpus, and the `cmn-TW`
@@ -50,8 +50,9 @@ Out of scope (spec §11.3 to §11.5), and not to be built on this pack:
 
 ## Known limitations
 
-- Unfitted, so scores are only as good as the published-letter seeds. Expect miscalibrated
-  likelihoods until P1.
+- Templates and tolerances are unfitted, so scores are only as good as the published-letter
+  seeds. Expect miscalibrated likelihoods until P1. The fitted tables rest on two speakers, one of
+  them non-native: treat every real-speech number as a training number.
 - Five tones and two accents. Other Mandarin varieties are not modelled, and neither is tone
   sandhi beyond the listed realisation rules (for example T3+T3 becoming T2+T3): the caller
   resolves the target tone for the accent (spec §6.1).
