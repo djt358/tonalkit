@@ -147,7 +147,7 @@ bunx wrangler@4.173.1 deploy                # needs CLOUDFLARE_API_TOKEN and CLO
    storage class. Leave Public access off and don't connect a custom domain or r2.dev URL: only the
    Worker binding and your account reach it. The deploy token needs no R2 permission (bindings ride
    on Workers Scripts > Edit), but a deploy fails while the bucket doesn't exist. Bundles land as
-   `inbox/<deck>/<code>.zip`; download them from the bucket's Objects tab, and delete the object
+   `quarantine/<deck>/<code>.zip`; download them from the bucket's Objects tab, and delete the object
    when a volunteer asks to be deleted (kit/PROMISES.md).
 
 `workers_dev` is off: the site answers on tonalkit.tech and www.tonalkit.tech only, and a deploy needs no `workers.dev`

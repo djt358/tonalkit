@@ -1,9 +1,10 @@
 // POST /contribute/upload (R131): a volunteer's bundle into the private R2 bucket. Same origin
 // only, a zip with a declared length under MAX_BYTES, rate-limited per address in memory (the
 // address is the limiter's key and is never stored or logged), checked by checkBundle, then
-// stored as inbox/<deck>/<code>.zip: sending again replaces it. Nothing about the sender is
+// stored as quarantine/<deck>/<code>.zip until the team reviews it: sending again replaces it. Nothing about the sender is
 // stored with it; the only metadata is the consent version the speaker agreed to.
-import { checkBundle, MAX_BYTES, parseBundleName } from "./bundle";
+import { checkBundle, type KnownDeck, MAX_BYTES, parseBundleName } from "./bundle";
+import { KNOWN_DECKS } from "./known-decks";
 
 /** The subset of the R2 and rate-limit bindings used here (so the tests need no runtime). */
 export interface UploadEnv {
@@ -44,7 +45,11 @@ async function readCapped(body: ReadableStream<Uint8Array> | null, max: number):
   }
 }
 
-export async function handleUpload(request: Request, env: UploadEnv): Promise<Response> {
+export async function handleUpload(
+  request: Request,
+  env: UploadEnv,
+  decks: Readonly<Record<string, KnownDeck>> = KNOWN_DECKS,
+): Promise<Response> {
   if (request.method !== "POST") return no(405, "POST only", { allow: "POST" });
   if (request.headers.get("origin") !== new URL(request.url).origin) return no(403, "same origin only");
   if (request.headers.get("content-type") !== "application/zip") return no(415, "a zip only");
@@ -61,7 +66,7 @@ export async function handleUpload(request: Request, env: UploadEnv): Promise<Re
 
   const bytes = await readCapped(request.body, length);
   if (bytes === null || bytes.length !== length) return no(400, "the body doesn't match its length");
-  const check = checkBundle(bytes, name);
+  const check = checkBundle(bytes, name, decks);
   if (!check.ok) return no(check.status, check.reason);
   try {
     await env.UPLOADS.put(check.key, bytes, {
