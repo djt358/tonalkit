@@ -97,6 +97,23 @@ the bindings and packages `build/Tonalkit.xcframework` into the Swift package in
 building it and running the Swift tests on the iOS Simulator. On Linux,
 `scripts/check-swift-bindings.sh` checks the generated API.
 
+### Releasing for Swift
+
+An app that can't see a Mac's checkout (a cloud builder, or any project that should not point at
+a local path) depends on a release by URL instead: `https://github.com/djt358/tonalkit` at a
+`v*` tag, product `Tonalkit`. Release tags carry a root `Package.swift` whose binary target is
+the zipped XCFramework attached to the GitHub release (by URL and SHA-256 checksum), plus the
+generated bindings from the same build. `main` has neither.
+
+```sh
+scripts/release-swift.sh 0.1.0            # build, zip, checksum, commit + tag on release/v0.1.0
+scripts/release-swift.sh 0.1.0 --publish  # the same, then push, create the release, check the asset
+```
+
+Without `--publish` nothing leaves the machine; the script prints the push and `gh release`
+commands and how to undo. The manifest it renders is tested on Linux by
+`scripts/ci/tests/release-swift-test.sh`.
+
 ## Python
 
 `crates/tonalkit-py` builds the `tonalkit_py` module with maturin. Every function takes and returns

@@ -35,6 +35,8 @@ ci_jobs_for_path() {
     scripts/ci-local.sh | scripts/ci/jobs.sh | scripts/ci/ci-self.sh | scripts/ci/lib.sh | scripts/ci/tests/*) echo ci-self ;;
     .absurd-tools.lock | scripts/absurd-sync.sh | AGENTS.md | CLAUDE.md | CONTRIBUTING.md) echo ci-self ;; # absurd-sync --check
     scripts/ci/*.sh) basename "$p" .sh ;;
+    # The release script's pure half is tested by scripts/ci/tests/release-swift-test.sh.
+    scripts/release-swift.sh | scripts/release-swift-lib.sh) echo ci-self ;;
   esac
   # Any new file could be a recording.
   echo no-audio

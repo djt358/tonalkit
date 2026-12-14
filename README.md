@@ -79,7 +79,7 @@ let analysis = try analyze(pcm: samples, sampleRate: 16_000, register: nil, exte
 let result = try assess(analysis: analysis, pack: pack, request: request)
 ```
 
-Built as an XCFramework with `scripts/build-xcframework.sh` on a Mac. See [Developing](docs/DEVELOPING.md#swift-and-ios).
+Built as an XCFramework with `scripts/build-xcframework.sh` on a Mac, or added by URL from a `v*` release tag (product `Tonalkit`). See [Developing](docs/DEVELOPING.md#swift-and-ios).
 
 </details>
 
