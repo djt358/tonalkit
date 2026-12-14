@@ -68,6 +68,20 @@ deliberate error read as the correct word shows up in the report as an accepted 
 which is the list to listen to). It then prints the `tkh eval` command to run, with the report
 under the data root. `tkh purge --session CODE` deletes a session on request.
 
+A new volunteer joins the `gate` split until the lect's recorded corpora hold 6 gate speakers; after
+that a pinned hash sends about 40% to `calib` and the rest to `gate` (R134). Intake prints the split.
+
+Bundles sent with the kit's Send button wait in the private R2 bucket. `tkh pull` fetches them into
+the data root's `inbox/` (R135), and `--intake` takes each in and clears it from the inbox. It needs
+an R2 API token with Object Read only, on `tonalkit-volunteer-uploads`, in the environment:
+
+    export TONALKIT_R2_ACCOUNT_ID=...  TONALKIT_R2_ACCESS_KEY_ID=...  TONALKIT_R2_SECRET_ACCESS_KEY=...
+    uv run tkh pull --dry-run     # what is new
+    uv run tkh pull --intake      # fetch, take in, print the eval and rate commands
+
+It never deletes from the bucket: a purged session still there is named on every pull until you
+delete it by hand.
+
 ## Public corpora (AISHELL-3, THCHS-30)
 
 Downloaded corpora never go in `corpus/` either. Extract the download, then from `harness/`:

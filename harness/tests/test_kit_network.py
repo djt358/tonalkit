@@ -15,6 +15,11 @@ ALLOWED = {
         "runs `git log` and `git show` on the checkout to find the deck version a bundle names (P5); "
         "it is given a deck path and commit ids, never a data-root path, with lazy fetching off",
     ),
+    "tonekit_harness/pull/transport.py": (
+        ["urllib.request"],
+        "`tkh pull` (R135): HTTPS GET only, to <account>.r2.cloudflarestorage.com only, redirects refused, "
+        "no request body; it fetches the team's own bucket and has no way to send a file from this machine",
+    ),
 }
 
 
