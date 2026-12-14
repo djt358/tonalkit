@@ -730,7 +730,9 @@ into the library. The crate is not yet wired into the facade, fusion, FFI or WAS
 allowed WORLD tone-swap resynthesis to train weights "with flags": synthetic clips marked as such in
 the data and the weights' manifest, used only behind an explicit opt-in, reported separately in
 evals, from Apache-2.0 or CC0 audio only and never volunteer audio (R80), and never for calibration
-or gates. Volunteer audio stays out of weights (consent covers "tuned settings"). **Why.** At about
+or gates. DJ added (14 Dec) that training must allow clean ablation and attribution:
+every example carries its source and a synthetic flag with the transform that made it, each run
+records its exact data mix, and evals report real-only, synthetic-only and mixed models side by side. Volunteer audio stays out of weights (consent covers "tuned settings"). **Why.** At about
 23K parameters the model is a few hundred lines; a framework (tract, candle, burn, ONNX Runtime)
 would add code size, a second set of numbers per target, and maths we can't pin. **Cost if wrong.**
 If a later model needs recurrent or attention layers, we write them or move to tract (MIT OR
