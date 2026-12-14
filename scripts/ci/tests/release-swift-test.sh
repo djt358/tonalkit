@@ -33,7 +33,7 @@ done
 
 # --- checksums -------------------------------------------------------------------------------
 check "a 64-hex checksum is accepted" yes "$(ok release_valid_checksum "$sum")"
-check "uppercase hex is rejected (swift prints lowercase)" no "$(ok release_valid_checksum "${sum^^}")"
+check "uppercase hex is rejected (swift prints lowercase)" no "$(ok release_valid_checksum "$(tr a-f A-F <<<"$sum")")"
 check "63 hex is rejected" no "$(ok release_valid_checksum "${sum:1}")"
 check "65 hex is rejected" no "$(ok release_valid_checksum "${sum}0")"
 check "non-hex is rejected" no "$(ok release_valid_checksum "${sum:1}g")"

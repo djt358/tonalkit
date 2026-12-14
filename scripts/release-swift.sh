@@ -23,7 +23,8 @@ source scripts/release-swift-lib.sh
 step() { printf '\n==> %s\n' "$*"; }
 fail() { printf '\nrelease-swift: %s\n' "$*" >&2; exit 1; }
 
-version=${1:-}
+[[ $# -ge 1 ]] || fail "usage: scripts/release-swift.sh VERSION [--publish]   e.g. scripts/release-swift.sh 0.1.0"
+version=$1
 publish=no
 [[ "${2:-}" == --publish ]] && publish=yes
 [[ $# -le 2 && ( $# -lt 2 || $publish == yes ) ]] || fail "usage: scripts/release-swift.sh VERSION [--publish]"
