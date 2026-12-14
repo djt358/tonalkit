@@ -1,6 +1,6 @@
 # Decisions
 
-The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R132`. Code comments
+The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R133`. Code comments
 and tests cite them as "ruling R27" or just `R27`; this is where they are written down. Each entry
 says what was decided, why, and what it costs if it turns out wrong. The spec
 ([`docs/superpowers/specs/`](superpowers/specs/2026-09-28-tone-assessment-design.md)) says what
@@ -1078,6 +1078,26 @@ are pinned by hash in the CSP (`default-src 'none'`, `connect-src 'none'`, `medi
 file:`), and audio is linked relatively, only under the data root. **Why.** In Chromium a page
 opened from disk cannot fetch a file beside it, and the page must make no network request. **Cost if
 wrong.** The page is about 150 KB.
+
+### R133: A second rater hears blind batches, sent privately
+
+**Decision.** `tkh rate make` writes the next batch for a rater, named by a short code and never a
+name, at `review/rate-<corpus>-<rater>-<NNN>/` under the data root: `send/` (one self-contained page,
+as R117, and the clips copied in as `clips/001.wav`...) to send the rater privately, and `key.json`, which
+stays here and says which clip each number is and what tones the corpus has for it. Batches skip the
+register drill and the clips this rater already has, shuffle by a hash of the batch and clip, and
+default to 50 clips. The page shows only toneless pinyin, the pack's tone names and "Can't tell":
+no session code, clip id, speaker, characters (a native reader knows their dictionary tones) or
+card tones. Answers stay in the rater's browser until they save `answers-<batch>.json`; `tkh rate import`
+checks it against the key, writes `reports/rate-<batch>.md` (agreement, Cohen's kappa, can't-tell
+and unanswered counts, each disagreement by clip) and keeps a copy with the batch. **Why.** DJ's
+labels are the only labels; a second native listener gives the first measure of how far they can
+be trusted, and the disagreements are where to listen again. The rater is on the team, so the consent
+covers them hearing the recordings (DJ, 14 Dec). Not on tonalkit.tech: a public page would publish
+volunteers' voices. **Cost if wrong.** Purge removes a batch and its report here (the key and the
+report name the session), but not the copy the rater was sent: the page asks them to delete the folder
+once they have saved their answers, and a purge after a batch went out has to be passed on to them by
+hand. Agreement is measured against the corpus's current labels, so it mixes the rater's errors with DJ's.
 
 ### R118: Purge removes review pages and relabel entries
 

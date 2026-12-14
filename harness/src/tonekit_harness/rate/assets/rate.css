@@ -1,0 +1,21 @@
+:root { font-family: system-ui, sans-serif; line-height: 1.4; --accent: #4f46e5; }
+body { margin: 0; }
+main { max-width: 40rem; margin: 0 auto; padding: 1rem; }
+h1 { font-size: 1.4rem; margin: 0.5rem 0; }
+#progress { margin: 0 0 1rem; opacity: 0.8; }
+button { font: inherit; padding: 0.6rem 0.9rem; border-radius: 0.5rem; border: 1px solid #8886; background: transparent; color: inherit; cursor: pointer; }
+button:disabled { opacity: 0.4; cursor: default; }
+.play { font-size: 1.2rem; width: 100%; padding: 1rem; background: var(--accent); color: white; border: none; }
+#syllables { list-style: none; padding: 0; margin: 1rem 0; }
+#syllables li { padding: 0.6rem; border-radius: 0.5rem; margin-bottom: 0.5rem; border: 2px solid transparent; }
+#syllables li.focus { border-color: var(--accent); }
+.label { font-size: 1.3rem; font-weight: 600; margin-right: 0.5rem; }
+.choices { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.choices button[aria-pressed="true"] { background: var(--accent); color: white; border-color: var(--accent); }
+nav { display: flex; justify-content: space-between; margin: 1rem 0; }
+footer { margin-top: 2rem; border-top: 1px solid #8884; padding-top: 1rem; }
+.save { font-weight: 600; }
+.keys { font-size: 0.85rem; opacity: 0.7; }
+kbd { border: 1px solid #8886; border-radius: 0.25rem; padding: 0 0.3rem; }
+details#guide { border: 1px solid #8886; border-radius: 0.5rem; padding: 0.5rem 0.9rem; margin-bottom: 1rem; }
+details#guide summary { cursor: pointer; font-weight: 600; }
