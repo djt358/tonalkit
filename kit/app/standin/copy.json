@@ -54,6 +54,7 @@
   "pause.resume": "Carry on",
   "done.title": "All done. Thank you!",
   "done.body": "Now send the recordings.",
+  "done.body_send": "You're done with the cards. Tap Send to send us your recordings, or Share to send the file yourself. If it doesn't go through, you can send again. Once we have them, you can delete your copy.",
   "done.code_label": "Your code",
   "done.code_note": "Keep this code if you ever want your recordings deleted.",
   "done.delete": "Delete from this phone",
@@ -68,5 +69,11 @@
   "error.unsupported": "This browser can't record here. Please open the link in Safari on your iPhone.",
   "error.storage": "This browser can't save your progress, so please finish in one go.",
   "error.generic": "Something went wrong. Please reload the page; your recordings so far are kept.",
-  "error.in_app_browser": "This page can't record inside this app. Tap ⋯ (or the share button), choose Open in Safari, and carry on there."
+  "error.in_app_browser": "This page can't record inside this app. Tap ⋯ (or the share button), choose Open in Safari, and carry on there.",
+  "send.button": "Send",
+  "send.sending": "Sending…",
+  "send.done": "Sent. Thank you, you're all done.",
+  "send.again": "Send again",
+  "send.failed": "That didn't go through. Check your connection and try again, or tap Share instead.",
+  "send.refused": "We couldn't take this one. Please tap Share to send the file yourself."
 }

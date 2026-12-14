@@ -1,12 +1,23 @@
 // tonalkit.tech on Cloudflare Workers static assets: site/dist (bun build.ts with ENGINE_DIR) as
-// is, no Worker script. public/_headers carries the CSP and policies; /demo serves demo.html.
+// is. public/_headers carries the CSP and policies; /demo serves demo.html. The one Worker route
+// is POST /contribute/upload (src/worker.ts, R131), which stores volunteers' bundles in the
+// private R2 bucket below: create it before deploying (README.md).
 // Deployed by .github/workflows/site.yml; one-time setup in README.md.
 {
   "name": "tonalkit-site",
   "compatibility_date": "2026-12-11",
+  "main": "src/worker.ts",
   "assets": {
-    "directory": "./dist"
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/contribute/upload"]
   },
+  // Volunteers' bundles: private (no public access, no r2.dev URL), created by hand once.
+  "r2_buckets": [{ "binding": "UPLOADS", "bucket_name": "tonalkit-volunteer-uploads" }],
+  // Per address, per Cloudflare location, in memory: a volunteer sends once or twice.
+  "ratelimits": [{ "name": "UPLOAD_LIMIT", "namespace_id": "1301", "simple": { "limit": 6, "period": 60 } }],
+  // No request logs: the Worker keeps nothing about who sent what.
+  "observability": { "enabled": false },
   // tonalkit.tech and www only: no workers.dev origin, and no workers.dev subdomain needed.
   "workers_dev": false,
   "preview_urls": false,

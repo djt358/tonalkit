@@ -17,8 +17,12 @@ SCREENS = {
         "no_sound", "finish_early", "finish_early_confirm",
     ],
     "pause": ["title", "body", "resume"],
-    "done": ["title", "body", "code_label", "code_note", "delete", "delete_confirm", "delete_confirm_unsent", "deleted"],
+    "done": [
+        "title", "body", "body_send", "code_label", "code_note", "delete", "delete_confirm", "delete_confirm_unsent",
+        "deleted",
+    ],
     "share": ["button", "again", "fallback", "done"],
+    "send": ["button", "sending", "done", "again", "failed", "refused"],  # R131
     "error": ["mic_blocked", "unsupported", "in_app_browser", "storage", "generic"],
 }  # fmt: skip
 
@@ -121,9 +125,21 @@ def test_deleting_before_sending_says_nothing_has_been_sent():
 
 def test_the_done_screen_does_not_claim_every_card_was_read():
     # "Finish and send what I have" reaches this screen with cards left, so it can't say "every card".
-    body = copy()["done.body"]
-    assert body.startswith("You're done with the cards. Tap Share to send your recordings.")
-    assert "every card" not in body.lower()
+    for key in ("done.body", "done.body_send"):
+        assert "every card" not in copy()[key].lower(), key
+    assert copy()["done.body"].startswith("You're done with the cards. Tap Share to send your recordings.")
+
+
+def test_the_send_screen_names_both_ways_and_the_buttons_it_shows():
+    # R131: a consent v2 session gets Send (upload) first and Share as the other way.
+    body = copy()["done.body_send"]
+    assert body.startswith("You're done with the cards.")
+    assert f"Tap {copy()['send.button']}" in body and f"or {copy()['share.button']}" in body
+
+
+def test_a_failed_send_points_to_share_and_a_refused_one_does_not_promise_a_retry():
+    assert copy()["share.button"] in copy()["send.failed"] and "again" in copy()["send.failed"]
+    assert copy()["share.button"] in copy()["send.refused"] and "again" not in copy()["send.refused"]
 
 
 def test_the_phrase_hint_asks_for_one_phrase_not_one_character_at_a_time():

@@ -4,12 +4,12 @@
 import { $, show, applyCopy, setMeter, setText, choiceGroup, selectChoice, currentScreen, onTap } from "./ui.js";
 import { loadCopy, optionKey } from "./copy.js";
 import { loadDeck, deckFromStored, DEFAULT_DECK_ID } from "./deck.js";
-import { createSession, isoUtc, SPEAKER_OPTIONS, defaultScript, sessionDevice, deleteConfirmKey } from "./session.js";
+import { createSession, isoUtc, SPEAKER_OPTIONS, defaultScript, sessionDevice, deleteConfirmKey, canUpload } from "./session.js";
 import { Capture, captureSupported } from "./capture.js";
 import { isInAppBrowser } from "./browser.js";
 import { watchMic } from "./micwatch.js";
 import { openStore } from "./store.js";
-import { buildBundle, shareBundle, bundleName } from "./export.js";
+import { buildBundle, shareBundle, uploadBundle, bundleName } from "./export.js";
 import { cardScreen } from "./cards.js";
 
 const VERDICT_COPY = { ok: "mic.level_ok", noisy: "mic.noisy", low: "mic.level_low" };
@@ -131,14 +131,27 @@ function markShared() {
   setText($("share-status"), app.t("share.done"));
 }
 
+function markSent() {
+  $("send-button").textContent = app.t("send.again");
+  setText($("share-status"), app.t("send.done"));
+}
+
 async function showDone() {
+  // R131: Send (upload) only for a session agreed under consent v2 or later; Share stays.
+  const send = canUpload(app.session);
   $("done-code").textContent = app.session.code;
+  $("done-body").textContent = app.t(send ? "done.body_send" : "done.body");
+  $("send-button").hidden = !send;
+  $("send-button").disabled = true;
+  $("share-button").classList.toggle("primary", !send);
+  $("share-button").classList.toggle("quiet", send);
   $("share-button").disabled = true;
   $("share-button").hidden = false;
   $("share-fallback").hidden = true;
   $("done-delete").hidden = false;
   setText($("share-status"), "");
   if (app.session.shared) markShared();
+  if (app.session.sent) markSent();
   show("done");
   app.capture.close(); // the recording indicator goes off: nothing more is recorded
   try {
@@ -151,6 +164,7 @@ async function showDone() {
     console.error(e);
     return banner(app.t("error.generic"));
   }
+  if (send) $("send-button").disabled = false;
   if (navigator.canShare?.({ files: [app.bundle] })) $("share-button").disabled = false;
   else showDownload();
 }
@@ -159,6 +173,8 @@ function showDownload() {
   const link = $("share-fallback");
   if (!link.href) link.href = URL.createObjectURL(app.bundle);
   link.download = app.bundle.name ?? bundleName(app.session);
+  link.classList.toggle("primary", !canUpload(app.session));
+  link.classList.toggle("quiet", canUpload(app.session));
   link.hidden = false;
   $("share-button").hidden = true;
 }
@@ -173,7 +189,7 @@ async function deleteFromPhone() {
   link.removeAttribute("href");
   app.session = null;
   app.bundle = null;
-  for (const id of ["share-button", "share-fallback", "done-delete", "done-body"]) $(id).hidden = true;
+  for (const id of ["send-button", "share-button", "share-fallback", "done-delete", "done-body"]) $(id).hidden = true;
   setText($("share-status"), app.t("done.deleted"));
 }
 
@@ -294,6 +310,28 @@ function wire() {
       markShared();
     } else if (result !== "cancelled") {
       showDownload();
+    }
+  });
+
+  // R131: Send posts the bundle to the site. Sending again replaces what the server holds, so a
+  // retry after any outcome is safe; "Send again" shows only once the store holds that it was sent.
+  onTap("send-button", async () => {
+    const button = $("send-button");
+    if (!app.bundle || button.disabled) return;
+    button.disabled = true;
+    setText($("share-status"), app.t("send.sending"));
+    const result = await uploadBundle(app.bundle);
+    if (result === "sent") {
+      app.session.sent = true;
+      await save();
+      markSent();
+      button.disabled = false;
+    } else if (result === "refused") {
+      setText($("share-status"), app.t("send.refused"));
+      button.hidden = true;
+    } else {
+      setText($("share-status"), app.t("send.failed"));
+      button.disabled = false;
     }
   });
 
