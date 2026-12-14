@@ -168,8 +168,8 @@ describe("announce", () => {
   test("reads each syllable in order for the live region (the engine's own explanation)", () => {
     const text = announce(explanation, card);
     expect(text).toBe(
-      "Result for 一杯水. yì: Tone 4, falling. Heard tone 4. Close match. Use more of your range. " +
-        "bēi: Tone 1, high and level. Heard tone 1. Close match. " +
+      "Result for 一杯水. yì: Tone 4, falling. Heard tone 4. Close match. End higher. " +
+        "bēi: Tone 1, high and level. Not clearly one tone. Shape: fair. " +
         "shuǐ: Tone 3, low, dipping. Not clearly one tone. Shape: close.",
     );
   });
