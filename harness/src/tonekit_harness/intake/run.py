@@ -22,6 +22,7 @@ from .manifest_lines import appended
 from .packs import pack_path
 from .rows import Joined, join_session
 from .silence import silent_cards
+from .split_count import gate_speakers
 from .stage import Staged, clear_leftovers, stage
 from .trace import find_session, manifest_text
 
@@ -126,7 +127,7 @@ def _plan(path: Path, opts: IntakeOptions) -> _Plan:
     base, created = existing_or_new(
         opts.root, corpus_id, lect=lect, pack=pack, source=opts.source, register=opts.register
     )
-    speaker = session_speaker(session)
+    speaker = session_speaker(session, gate_speakers(opts.root, lect, opts.repo))
     updated = with_speaker(base, speaker, pack)
     corpus = corpus_dir(opts.root, corpus_id)
     _refuse_unusable_dir(corpus, created)

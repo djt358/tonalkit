@@ -1,6 +1,6 @@
 # Decisions
 
-The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R133`. Code comments
+The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R134`. Code comments
 and tests cite them as "ruling R27" or just `R27`; this is where they are written down. Each entry
 says what was decided, why, and what it costs if it turns out wrong. The spec
 ([`docs/superpowers/specs/`](superpowers/specs/2026-09-28-tone-assessment-design.md)) says what
@@ -814,7 +814,7 @@ list would be a format change.
 decides who is held out, so it must never drift. **Cost if wrong.** Changing it silently moves
 speakers between fitting and held-out sets.
 
-### R70: Recorded corpora default to the gate split
+### R70: Recorded corpora default to the gate split (volunteers: amended by R134)
 
 **Decision.** `recorded` corpora (volunteers, DJ) default to `gate`; `public` and `synthetic`
 corpora to the hash split. **Why.** The contract covered recorded and public sets only.
@@ -1098,6 +1098,22 @@ volunteers' voices. **Cost if wrong.** Purge removes a batch and its report here
 report name the session), but not the copy the rater was sent: the page asks them to delete the folder
 once they have saved their answers, and a purge after a batch went out has to be passed on to them by
 hand. Agreement is measured against the corpus's current labels, so it mixes the rater's errors with DJ's.
+
+### R134: New volunteers fill the gate first, then a hash sends about 40% to calib
+
+**Decision.** Amends R70 for volunteers. `tkh intake` gives a new volunteer speaker `gate` while
+the recorded corpora of the deck's lect under the data root hold fewer than 6 distinct `gate`
+speakers; after that, sha256(`tonalkit.volunteer-split.v1/` + speaker id), first 8 bytes
+big-endian, mod 100, sends buckets 0 to 39 to `calib` and the rest to `gate`
+(`intake/split.py`). The split is decided once, at intake, and stored in `corpus.toml`: later
+intakes and purges never move a speaker already in, and a corpus that will not load refuses the
+intake rather than guess the count. Golden buckets are pinned by tests. **Why.** DJ's call (14 Dec):
+the S1 gate needs speakers it has never fitted on before the fit gets more, and the fit needs more
+than two speakers. A salted hash, not R69's, keeps the rule its own and versioned. **Cost if
+wrong.** The count depends on the order sessions arrive and on purges before the gate filled, so the
+6 may be reached a session early or late; a speaker can be moved by hand in `corpus.toml` (R82),
+which changes what the next count sees. A purge of a gate speaker after the gate filled leaves it
+at 5 and the hash keeps deciding.
 
 ### R118: Purge removes review pages and relabel entries
 
