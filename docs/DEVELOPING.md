@@ -162,7 +162,7 @@ From `harness/` (`uv sync --locked`, then `uv run tkh <command>`):
 | `tkh synth`, `tkh adversary` | Synthetic perturbations of correct clips (WORLD resynthesis), and a random search for false accepts and rejects. Tests and diagnostics only; never used to fit calibration |
 | `tkh bakeoff` | pYIN against SwiftF0 as the runtime f0: accuracy under noise, and the gate |
 | `tkh pull` | Fetch volunteer bundles from the private R2 bucket into the data root's `inbox/`; `--intake` takes them in ([R135](decisions.md)) |
-| `tkh rate make`, `tkh rate import` | A blind batch for a second native rater (a page and its clips to send privately), and the answers read back as agreement with the corpus's labels ([R133](decisions.md)) |
+| `tkh rate make`, `tkh rate import` | A blind batch for a second native rater (a page and its clips to send privately), and the answers read back as agreement with the corpus's labels ([R133](decisions.md)); disagreements come first in `tkh review` as flags to listen again ([R138](decisions.md)) |
 | `tkh provenance` | Check every pack's `PROVENANCE.toml` against `data-register.csv`: each data file in a pack must be listed and each source cleared |
 
 The recording protocol and the manifest format are in `harness/corpus/PROTOCOL.md`. Run the

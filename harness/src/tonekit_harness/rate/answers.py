@@ -6,7 +6,8 @@ session). A copy of the answers is kept with the batch."""
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import UTC, datetime
 from pathlib import Path
 
 from ..atomic import write_text_atomic
@@ -35,6 +36,7 @@ class Outcome:
     kappa: float | None
     disagreements: list[Disagreement]
     report: Path
+    flagged: int = 0  # clips left for another listen (R138)
 
 
 def _load(path: Path) -> dict:
@@ -102,7 +104,7 @@ def _report(o: Outcome, key: dict, answered_clips: int) -> str:
     return "\n".join(lines) + "\n"
 
 
-def import_answers(root: Path, path: Path) -> Outcome:
+def import_answers(root: Path, path: Path, *, now: datetime | None = None) -> Outcome:
     """Read the answers file `path` for a batch under the data root `root`, compare it with the
     batch's key, write the report and keep a copy of the answers with the batch. Raises
     `RateError` (nothing written) when the file or its batch cannot be read or they disagree."""
@@ -135,7 +137,11 @@ def import_answers(root: Path, path: Path) -> Outcome:
         disagreements=disagreements,
         report=report,
     )
+    flagged = len({d.clip for d in disagreements})
+    outcome = replace(outcome, flagged=flagged)
     touched = sum(any(t is not None for t in tones) for tones in answers.values())
     write_text_atomic(report, _report(outcome, key, touched))
-    write_text_atomic(d / "answers.json", json.dumps(doc, ensure_ascii=False, indent=1) + "\n")
+    # When it was imported: a decision DJ makes after this clears the clip's re-listen flag (R138).
+    kept = doc | {"imported_at": (now or datetime.now(UTC)).isoformat(timespec="seconds")}
+    write_text_atomic(d / "answers.json", json.dumps(kept, ensure_ascii=False, indent=1) + "\n")
     return outcome

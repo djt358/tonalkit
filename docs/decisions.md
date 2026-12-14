@@ -1,6 +1,6 @@
 # Decisions
 
-The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R137`. Code comments
+The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R138`. Code comments
 and tests cite them as "ruling R27" or just `R27`; this is where they are written down. Each entry
 says what was decided, why, and what it costs if it turns out wrong. The spec
 ([`docs/superpowers/specs/`](superpowers/specs/2026-09-28-tone-assessment-design.md)) says what
@@ -1159,6 +1159,23 @@ to the data root; boto3 or a CLI would add a dependency or a `subprocess` that c
 where this path can only fetch. **Cost if wrong.** A hand-written signer could drift from S3's rules
 on an edge the tests miss (keys here are plain ASCII); the bucket keeps every object until a person
 deletes it, so a purge still needs that deletion by hand, which the pull reminds of.
+
+### R138: A second rater's disagreements are flags to listen again, never labels
+
+**Decision.** `tkh rate import` stamps the kept `answers.json` with `imported_at`. `tkh review` reads
+every rate batch of the corpus under the data root (`rate/flags.py`) and flags a clip while a rater
+heard, on some syllable, a tone other than the one the manifest says now and no relabel decision on
+it is newer than that import; an excluded clip is never flagged. Flagged clips come first on the
+page, with what each rater heard, and the import and review commands say how many there are.
+Nothing is written for a flag and no label changes: DJ listens, and any decision he exports and
+applies (as the card, heard, unclear) clears it. An answers file imported before this has no
+stamp, so its file time stands in. Purge already removes a batch that names the session (R133), so
+the flags go with it. (R136 and R137 are taken by PRs 36 and 37.) **Why.** DJ's choice (14 Dec) over
+"report only" and "two-rater consensus": `tkh relabel` rebuilds a row from the card plus the latest
+decision, so writing the rater's tones as a decision would replace a heard-tones decision DJ already
+made. **Cost if wrong.** A rater who is wrong on many clips puts them all at the top until DJ
+decides each; there is no "dismiss" short of a decision. Consensus labels for the gate would need a
+later ruling.
 
 ### R118: Purge removes review pages and relabel entries
 

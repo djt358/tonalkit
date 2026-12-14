@@ -46,6 +46,7 @@ main { padding: 8px 16px 40vh; }
 .label.error { color: var(--changed); }
 .note, .now { font-size: 13px; color: var(--muted); margin: 2px 0; }
 .now { color: var(--changed); }
+.rater { font-size: 13px; margin: 2px 0; color: var(--changed); font-weight: 600; }
 .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 6px; }
 audio { height: 32px; width: 260px; max-width: 100%; }
 .syls { display: flex; flex-wrap: wrap; gap: 8px; }
