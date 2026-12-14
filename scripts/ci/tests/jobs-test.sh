@@ -43,7 +43,10 @@ third_party/pyin/Cargo.toml|no-audio fmt clippy test msrv deny ffi python-bindin
 scripts/build-wasm.sh|no-audio wasm site
 scripts/ci/wasm.sh|wasm no-audio
 swift/TonalkitSmoke/Package.swift|no-audio ios
-kit/index.html|no-audio kit
+kit/index.html|no-audio kit site
+kit/CONSENT.md|no-audio kit site
+kit/deck/s05-v1.json|no-audio kit site
+kit/assemble-site.sh|no-audio kit site
 harness/src/tonekit_harness/contracts/bundle.py|no-audio kit harness
 harness/pyproject.toml|no-audio harness
 packs/mandarin/pack.json|no-audio harness site

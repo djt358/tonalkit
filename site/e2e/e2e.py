@@ -24,6 +24,7 @@ import argparse
 import functools
 import http.server
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -121,13 +122,38 @@ def mics(tmp: Path) -> dict[str, Path]:
     return paths
 
 
-def headers() -> dict[str, str]:
-    lines = (SITE / "public" / "_headers").read_text().splitlines()
-    return dict(line.strip().split(": ", 1) for line in lines if line.startswith("  "))
+def path_matches(pattern: str, path: str) -> bool:
+    head, star, tail = pattern.partition("*")
+    if not star:
+        return path == pattern
+    return path.startswith(head) and path.endswith(tail) and len(path) >= len(head) + len(tail)
+
+
+def headers(rules: str, path: str) -> dict[str, str]:
+    """The headers a built _headers gives `path`, as Cloudflare applies them (dev.ts headersFor):
+    every matching rule in order, values for one name joined, `! Name` detaching earlier ones."""
+    out: dict[str, str] = {}
+    applies = False
+    for line in rules.splitlines():
+        t = line.strip()
+        if not t or t.startswith("#"):
+            continue
+        if not line[:1].isspace():
+            applies = path_matches(t, path)
+            continue
+        if not applies:
+            continue
+        if t.startswith("! "):
+            out.pop(t[2:].strip(), None)
+            continue
+        name, _, value = t.partition(":")
+        name, value = name.strip(), value.strip()
+        out[name] = f"{out[name]}, {value}" if name in out else value
+    return out
 
 
 def serve(directory: Path) -> http.server.ThreadingHTTPServer:
-    extra = headers()
+    rules = (directory / "_headers").read_text()
 
     class Handler(http.server.SimpleHTTPRequestHandler):
         extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".wasm": "application/wasm", ".js": "text/javascript"}
@@ -136,14 +162,18 @@ def serve(directory: Path) -> http.server.ThreadingHTTPServer:
             pass
 
         def end_headers(self):
-            for k, v in extra.items():
+            for k, v in headers(rules, urlsplit(self.path).path).items():
                 self.send_header(k, v)
             super().end_headers()
 
         def send_head(self):
-            # /demo -> demo.html, as Cloudflare's static assets do.
-            if "." not in self.path.rsplit("/", 1)[-1] and self.path not in ("/", ""):
-                self.path = self.path.split("?")[0] + ".html"
+            # /demo -> demo.html, as Cloudflare's static assets do; a directory (/contribute,
+            # /contribute/) is left to the base class, which redirects to the slash and serves
+            # its index.html.
+            path = urlsplit(self.path).path
+            last = path.rsplit("/", 1)[-1]
+            if last and "." not in last and not (directory / path.lstrip("/")).is_dir():
+                self.path = path + ".html"
             return super().send_head()
 
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=str(directory)))
@@ -443,6 +473,43 @@ def developer_page(run: Run) -> None:
     run.clean(page)
 
 
+def contribute(run: Run) -> None:
+    """The volunteer kit at /contribute/ (R130): linked from the landing page, served under its own
+    CSP (blob: audio for playback, nothing off the site), and it starts at the welcome screen."""
+    page = run.page(viewport=(390, 844))
+    page.goto(run.base + "/")
+    page.click("text=Lend us your voice")
+    expect(page).to_have_url(re.compile(r"/contribute/app/$"))
+    expect(page.locator("#screen-welcome")).to_be_visible(timeout=15_000)
+    expect(page.locator("#dev-banner")).to_be_hidden()
+    expect(page.locator("#error-banner")).to_be_hidden()
+    page.click("#welcome-start")
+    expect(page.locator("#consent-text")).to_contain_text("What will never happen")
+    expect(page.locator("#consent-agree")).to_be_visible()
+    # Playback of a take is a blob: URL: the header CSP must allow it, as the kit's meta does.
+    loaded = page.evaluate(
+        """async () => {
+          const b = new Uint8Array(44 + 3200); const v = new DataView(b.buffer);
+          const s = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+          s(0, "RIFF"); v.setUint32(4, 36 + 3200, true); s(8, "WAVEfmt "); v.setUint32(16, 16, true);
+          v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 16000, true);
+          v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+          s(36, "data"); v.setUint32(40, 3200, true);
+          const a = new Audio(URL.createObjectURL(new Blob([b], { type: "audio/wav" })));
+          return await new Promise((r) => { a.onloadedmetadata = () => r(true); a.onerror = () => r(false); });
+        }"""
+    )
+    if not loaded:
+        run.problems.append("contribute: a blob: take can't be loaded for playback")
+    response = page.request.get(run.base + "/contribute/app/")
+    csp = response.headers.get("content-security-policy", "")
+    if "media-src 'self' blob:" not in csp or "wasm-unsafe-eval" in csp or "frame-ancestors 'none'" not in csp:
+        run.problems.append(f"contribute: unexpected CSP {csp!r}")
+    if response.headers.get("x-robots-tag") != "noindex, nofollow":
+        run.problems.append("contribute: not marked noindex")
+    run.clean(page)
+
+
 AXE = SITE / "node_modules" / "axe-core" / "axe.min.js"
 
 
@@ -602,7 +669,7 @@ def main() -> int:
                     checks = {
                         "pausing": [lambda: mic_path(run, "silence"), lambda: sample_path(run), lambda: space_and_tap_stop(run), lambda: space_after_card_click(run), lambda: languages_and_tiers(run)],
                         "talking": [lambda: mic_path(run, "cap"), lambda: denied(run), lambda: in_app(run),
-                                    lambda: reduced_motion(run), lambda: developer_page(run), lambda: axe_scan(run),
+                                    lambda: reduced_motion(run), lambda: developer_page(run), lambda: contribute(run), lambda: axe_scan(run),
                                     lambda: space_hold_to_talk(run), lambda: mouse_hold_to_talk(run),
                                     lambda: space_on_record_button(run), lambda: one_screen(run)],
                         "quiet": [lambda: quiet_take(run)],

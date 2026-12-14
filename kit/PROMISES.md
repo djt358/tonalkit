@@ -71,8 +71,8 @@ Gaps found while writing this register:
 - "Never identify you", "never clone your voice" outside the harness, and "settings can't recreate
   your voice" are policy, with no automated test.
 - No test removes `consent` from a bundle to see it refused; the model simply has no default for it.
-- GitHub, which hosts the page, can see that the page was opened (never the recordings). The consent
-  doesn't say so.
+- Cloudflare, which hosts the page at tonalkit.tech/contribute/ (R130), and GitHub, which hosted it
+  before, can see that the page was opened (never the recordings). The consent doesn't say so.
 - The private workspace's provider has its own rules for how long it keeps what it holds. The
   consent says who can open the workspace, not how long the provider retains it.
 - Safari may clear a site's saved data after a long time unused. The "within a few days" in

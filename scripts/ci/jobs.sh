@@ -64,8 +64,9 @@ ci_jobs_for_path() {
     harness/* | packs/* | data-register.csv) echo harness ;;
   esac
   case "$p" in
-    # The site bakes in the pack and imports the kit's capture modules.
-    site/* | packs/* | kit/app/* | .github/workflows/site.yml) echo site ;;
+    # The site bakes in the pack, imports the kit's capture modules and serves the whole kit at
+    # /contribute/ (R130).
+    site/* | packs/* | kit/* | .github/workflows/site.yml) echo site ;;
   esac
   case "$p" in
     scripts/check-no-audio.sh) echo no-audio ;;
