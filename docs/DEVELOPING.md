@@ -5,9 +5,9 @@ The practical guide: what's where, how to build and test it, and how each front 
 ## Where things stand
 
 P0 is built. The Rust library, the CLI, the Swift and Python bindings and the
-evaluation harness are done and tested on Linux. Two things are still to come: the first build and
-test run on the iOS Simulator ([`docs/ios-verification.md`](ios-verification.md)), and the P0
-gate on real recordings ([`harness/corpus/PROTOCOL.md`](../harness/corpus/PROTOCOL.md)). Scores are
+evaluation harness are done and tested on Linux, and the Swift package builds and passes its tests on
+the iOS Simulator ([`docs/ios-verification.md`](ios-verification.md)). Still to come: a run on a
+physical iPhone, and the P0 gate on real recordings ([`harness/corpus/PROTOCOL.md`](../harness/corpus/PROTOCOL.md)). Scores are
 uncalibrated seeds until P1. The design is in
 [`docs/superpowers/specs/`](superpowers/specs/2026-09-28-tone-assessment-design.md), the plan
 in [`docs/superpowers/plans/`](superpowers/plans/2026-09-28-tonekit-p0.md), and the choices

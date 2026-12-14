@@ -14,7 +14,8 @@ mkdir -p build
 scripts/build-xcframework.sh 2>&1 | tee build/build-xcframework.log
 
 cd swift/TonalkitSmoke
-destination="${TONALKIT_IOS_DESTINATION:-platform=iOS Simulator,name=iPhone 15}"
+# Current Xcodes ship no iPhone 15 Simulator; set TONALKIT_IOS_DESTINATION for another device.
+destination="${TONALKIT_IOS_DESTINATION:-platform=iOS Simulator,name=iPhone 17}"
 log=../../build/xcodebuild-test.log
 export TEST_RUNNER_TONALKIT_QUICK_LATENCY="${TONALKIT_QUICK_LATENCY:-1}"
 # SwiftPM names the scheme after the library product; if this Xcode only offers the

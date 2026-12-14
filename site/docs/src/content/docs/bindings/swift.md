@@ -31,8 +31,8 @@ let graded = try assess(analysis: analysis, pack: pack, request: request)
 
 Building the request is in the [quickstart](/docs/quickstart/).
 
-:::caution[Not yet verified on a device]
-The bindings are generated and their API checked on Linux in CI. The first build and Swift test
-run on the iOS Simulator is still to come; see
+:::note[Verified on the Simulator, not yet on a device]
+The XCFramework builds and all 13 Swift tests pass on the iOS Simulator, including the shared
+fixture check. The first run on a physical iPhone is still to come; see
 [the checklist](https://github.com/djt358/tonalkit/blob/main/docs/ios-verification.md).
 :::

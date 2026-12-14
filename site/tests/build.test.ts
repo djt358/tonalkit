@@ -217,6 +217,9 @@ describe("build", () => {
     test("the docs say plainly that scores are uncalibrated", () => {
       expect(read(out, "docs/status/index.html")).toContain("unfitted");
       expect(read(out, "docs/index.html")).toContain("Research preview");
+      // iOS: verified on the Simulator only, and the docs must not claim more.
+      expect(read(out, "docs/status/index.html")).toContain("not run on a physical");
+      expect(read(out, "docs/bindings/swift/index.html")).toContain("Verified on the Simulator, not yet on a device");
     });
   });
 
