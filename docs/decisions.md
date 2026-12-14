@@ -1245,19 +1245,25 @@ IndexedDB; the site has no third-party script today and its CSP forbids one.
 POSTs the bundle to `/contribute/upload`, the one path tonalkit.tech's Worker runs first
 (`site/src/worker.ts`); Share and the download stay as the other way. The Worker checks the
 request (same origin, `application/zip`, a declared length under 40 MiB, a kit bundle name),
-rate-limits it per address in memory (6 a minute per Cloudflare location), reads the first zip
-entry and refuses anything that isn't the kit's `session.json`, whose name doesn't match its
-session, or whose consent is older than v2, then stores it in the R2 bucket
-`tonalkit-volunteer-uploads` as `inbox/<deck>/<code>.zip`, so sending again replaces it. The only
+rate-limits it per address in memory (6 a minute per Cloudflare location), and stores only what
+is exactly a kit bundle: the zip holds `session.json` then the clips it lists and nothing else;
+`session.json` has the contract's fields and fixed answers only, names a deck we published (id,
+sha256 of its bytes, approved card ids, from `src/upload/known-decks.json`, which
+`gen-decks.ts` writes and a test keeps current), and a consent of v2 or later; every clip is
+16 kHz mono 16-bit PCM, louder than -60 dBFS, 0.05 to 30.5 s, and matches the duration and peak
+`session.json` gives it. A bundle the kit's own code builds is tested to pass. It goes to the R2 bucket
+`tonalkit-volunteer-uploads` as `quarantine/<deck>/<code>.zip`, so sending again replaces it. The only
 metadata is the consent version. The Worker has request logs off and never stores the address.
 The consent becomes v2.0.0: it names Send, Cloudflare and that nothing about the sender is kept.
 Send is offered only to a session agreed under v2 or later (`canUpload`); a v1 session still sees
 Share alone. The consent's word cap moves from 350 to 370 for the new bullet.
 **Why.** The share sheet asks a volunteer to pick an app and a recipient and send a few MB, which
 loses people; DJ chose share-sheet first and upload after (14 Dec). **Cost if wrong.** A public
-endpoint can be fed junk: the checks keep out anything that isn't shaped like a kit bundle, but a
-determined sender can fill the bucket with valid-looking zips up to the rate limit, which is per
-location and approximate. Cloudflare sees each request in transit under its own terms, which the
+endpoint can be fed junk: the checks keep out anything that isn't exactly a kit bundle, but a
+determined sender can still script the kit's format (it is public) up to the rate limit, which is
+per location and approximate; everything waits in `quarantine/` for a person. Turnstile was not
+added: it runs Cloudflare's challenge script in the page and scores the browser on signals it
+collects, which the consent would have to name, and it breaks the CSP's no-third-party rule. Cloudflare sees each request in transit under its own terms, which the
 consent states only as "Cloudflare, which hosts this site". A purge must now also delete the
 bucket's object (PROMISES, team routine).
 
