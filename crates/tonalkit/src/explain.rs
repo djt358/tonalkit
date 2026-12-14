@@ -4,7 +4,7 @@ use tonalkit_core::{
     Analysis, AssessError, Explanation, MeasureStatus, PitchPoint, SyllableExplanation,
     CONTOUR_POINTS, EXPLAIN_SCHEMA, HOP, SAMPLE_RATE,
 };
-use tonalkit_decode::syllable_evidence;
+use tonalkit_decode::{grading_register, syllable_evidence};
 use tonalkit_pack::{Expectation, LanguagePack};
 use tonalkit_shape::{hz_to_st, st_to_chao};
 
@@ -66,6 +66,8 @@ pub fn explain(
     }
 
     let frames = u32::try_from(a.f0.frames.len()).unwrap_or(u32::MAX);
+    // The register the syllables were graded against, so the trace and the shapes agree (R134).
+    let register = grading_register(a);
     let pitch =
         a.f0.frames
             .iter()
@@ -75,7 +77,7 @@ pub fn explain(
                 chao: frame
                     .hz
                     .filter(|hz| hz.is_finite() && *hz > 0.0)
-                    .map(|hz| st_to_chao(hz_to_st(hz), &a.register))
+                    .map(|hz| st_to_chao(hz_to_st(hz), &register))
                     .filter(|c| c.is_finite()),
                 voiced_p: if frame.voiced_p.is_finite() {
                     frame.voiced_p

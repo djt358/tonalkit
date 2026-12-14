@@ -135,6 +135,34 @@ pub(crate) fn merge_at_least(
     })
 }
 
+/// The register to grade an utterance against when the caller gave `given` (ruling R134).
+///
+/// A cold `given` rests on few syllables (one, after a one-syllable first take, where it is a
+/// 4 st band around a single pitch), so it is moved toward the utterance's own p5, p50 and p95
+/// (over `voiced_st`, finite values only) by `w = u/(n+u) · (1 − n/30)`, for `n` =
+/// `given.n_syllables` and `u` = `syllables` (the utterance's nuclei). That is the merge's
+/// running weight, fading to nothing as the register warms, so there is no step at 30. The result
+/// is at least 4 st wide and keeps `given`'s count: grading learns nothing, `register_update` and
+/// the rolling registers do. A warm `given`, a take with no syllable, or one with no finite voiced
+/// frame comes back unchanged.
+pub fn grading_register(given: &Register, voiced_st: &[f32], syllables: u32) -> Register {
+    if !is_cold(given) || syllables == 0 {
+        return given.clone();
+    }
+    let Some((p5, p50, p95)) = p5_p50_p95(voiced_st) else {
+        return given.clone();
+    };
+    let (n, u) = (f64::from(given.n_syllables), f64::from(syllables));
+    let w = u / (n + u) * (1.0 - n / f64::from(WARM_SYLLABLES));
+    let toward = |old: f32, new: f64| (f64::from(old) + w * (new - f64::from(old))) as f32;
+    at_least_min_span(Register {
+        floor_st: toward(given.floor_st, p5),
+        median_st: toward(given.median_st, p50),
+        ceil_st: toward(given.ceil_st, p95),
+        n_syllables: given.n_syllables,
+    })
+}
+
 /// Whether the register has seen fewer than 30 syllables.
 pub fn is_cold(r: &Register) -> bool {
     r.n_syllables < WARM_SYLLABLES

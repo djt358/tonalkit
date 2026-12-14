@@ -17,7 +17,7 @@ use tonalkit_core::{Analysis, EnergyTrack, MeasureIssue, TbuSpan};
 use tonalkit_segment::{extra_candidates, speech_frames, SegmentParams, SONORANT_SHARE};
 use tonalkit_shape::{extract_nucleus, Extracted, Joins, JOIN_TRIM_FRAMES};
 
-use crate::count_u32;
+use crate::{count_u32, grading_register};
 
 /// A TBU's shape, or why there is none.
 pub(crate) type Segment = Result<Extracted, MeasureIssue>;
@@ -40,8 +40,8 @@ const MIN_TAIL_FRAMES: usize = 5;
 
 /// The evidence of every distinct nucleus of `a`, in frame order: its TBU ([`tbu_spans`], falling
 /// back to the speech region's edges, or the track's without one) and the shape of its own voiced
-/// run there, normalised by the analysis's register, with the frames beside a coarticulated edge
-/// left out ([`joins`], ruling R61).
+/// run there, normalised by the analysis's grading register ([`grading_register`], ruling R134),
+/// with the frames beside a coarticulated edge left out ([`joins`], ruling R61).
 pub(crate) fn tbus(a: &Analysis) -> Vec<Tbu> {
     let mut nuclei: Vec<u32> = a.nuclei.iter().map(|n| n.frame).collect();
     nuclei.sort_unstable();
@@ -129,6 +129,7 @@ fn tbus_over(a: &Analysis, anchors: &[u32], bounds: &[u32], candidates: &[u32]) 
         (f.saturating_sub(VOICING_RADIUS)..=f + VOICING_RADIUS)
             .any(|i| pitched.get(i as usize).copied().unwrap_or(false))
     };
+    let register = grading_register(a);
     tbu_spans(anchors, bounds, lo_edge, hi_edge)
         .into_iter()
         .zip(anchors)
@@ -143,7 +144,7 @@ fn tbus_over(a: &Analysis, anchors: &[u32], bounds: &[u32], candidates: &[u32]) 
                         &a.f0,
                         &span,
                         anchor,
-                        &a.register,
+                        &register,
                         joins(&voice_level, &pitched, &span),
                     )
                 };

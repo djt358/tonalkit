@@ -24,12 +24,25 @@ mod lattice;
 mod null;
 
 use tonalkit_core::{
-    Analysis, AssessError, Candidate, DecodeResult, GradingTarget, TbuSpan, ToneId, ToneLattice,
-    ToneShape,
+    Analysis, AssessError, Candidate, DecodeResult, GradingTarget, Register, RegisterSource,
+    TbuSpan, ToneId, ToneLattice, ToneShape,
 };
 use tonalkit_pack::{Expectation, LanguagePack, PackError, TargetContext};
 
 use crate::closed::Decoder;
+
+/// The register every shape of `a` is normalised by (ruling R134): a given register, moved while
+/// it is cold toward the utterance's own range ([`tonalkit_shape::grading_register`], the nuclei
+/// counting as its syllables), or the utterance's cold start as it is. `a.register` stays what
+/// the caller gave, so `register_update` and the rolling registers learn from the utterance once.
+pub fn grading_register(a: &Analysis) -> Register {
+    match a.register_source {
+        RegisterSource::Given => {
+            tonalkit_shape::grading_register(&a.register, &a.voiced_st, count_u32(a.nuclei.len()))
+        }
+        RegisterSource::ColdStart => a.register.clone(),
+    }
+}
 
 /// Log-values are clamped into `[-LOG_CLAMP, LOG_CLAMP]` (ruling R12).
 const LOG_CLAMP: f64 = 1.0e6;

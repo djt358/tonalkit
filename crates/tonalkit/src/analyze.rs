@@ -122,7 +122,9 @@ pub(crate) fn usable(r: &Register) -> bool {
 ///    register that is not usable (a level that is not finite or outside -24 to 72 semitones, a
 ///    median outside the floor-to-ceiling range, a ceiling not above the floor, more than ten
 ///    million syllables) is replaced by that cold start and flagged `InvalidRegister` too: a
-///    corrupted persisted register must not stop grading.
+///    corrupted persisted register must not stop grading. `register` is kept as given; while it
+///    is cold the syllables are graded against it blended with the utterance's own range
+///    ([`tonalkit_decode::grading_register`], ruling R134).
 ///
 /// # Errors
 ///
