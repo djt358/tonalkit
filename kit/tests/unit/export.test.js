@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sessionJson, buildBundle, bundleName, shareBundle, SCHEMA } from "../../app/export.js";
+import { sessionJson, buildBundle, bundleName, shareBundle, uploadBundle, UPLOAD_URL, SCHEMA } from "../../app/export.js";
 import { processTake } from "../../app/take.js";
 import { python, sine, noise, concat } from "./support.js";
 
@@ -100,4 +100,33 @@ test("share: the share sheet when it takes files; otherwise the caller falls bac
   assert.equal(await shareBundle(file, nav(async () => { throw Object.assign(new Error(), { name: "NotAllowedError" }); })), "failed");
   assert.equal(await shareBundle(file, nav(async () => {}, () => false)), "unsupported");
   assert.equal(await shareBundle(file, {}), "unsupported");
+});
+
+test("R131: upload posts the bundle to the site's own upload path, named, as a zip", async () => {
+  assert.equal(UPLOAD_URL, "../upload");
+  const calls = [];
+  const file = { name: "tonekit-s05-v1-ABC234.zip" };
+  const fetcher = async (url, init) => {
+    calls.push({ url, init });
+    return { status: 201 };
+  };
+  assert.equal(await uploadBundle(file, fetcher), "sent");
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, "../upload");
+  assert.equal(calls[0].init.method, "POST");
+  assert.equal(calls[0].init.body, file);
+  assert.deepEqual(calls[0].init.headers, { "content-type": "application/zip", "x-bundle-name": "tonekit-s05-v1-ABC234.zip" });
+  assert.equal(calls[0].init.credentials, "omit");
+  assert.equal(calls[0].init.cache, "no-store");
+});
+
+test("R131: upload outcomes: refused (4xx but 429), retryable (429, 5xx, network), never throws", async () => {
+  const file = { name: "tonekit-s05-v1-ABC234.zip" };
+  const status = (s) => async () => ({ status: s });
+  assert.equal(await uploadBundle(file, status(200)), "sent");
+  assert.equal(await uploadBundle(file, status(201)), "sent");
+  for (const s of [400, 403, 404, 405, 413, 415]) assert.equal(await uploadBundle(file, status(s)), "refused", String(s));
+  for (const s of [429, 500, 503]) assert.equal(await uploadBundle(file, status(s)), "failed", String(s));
+  assert.equal(await uploadBundle(file, async () => { throw new TypeError("offline"); }), "failed");
+  assert.equal(await uploadBundle(file, undefined), "failed");
 });

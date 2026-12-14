@@ -18,7 +18,7 @@ One thing to know
 A few cards are deliberately wrong or "off," like a character that doesn't belong. Read them exactly as written, even if they look wrong. I need some wrong ones to check the app notices.
 
 When you're done
-Tap Share and send the file to me. Just me, please, not a group chat.
+Tap Send. Or tap Share and send the file to me, not a group chat.
 
 Your recordings
 They stay on your phone until you send them, and they carry a random code instead of your name. I use them only to test and tune the app. I analyze them in a private workspace, and I'll never publish them or pass them to anyone else. I'll delete your recordings whenever you ask. Full details are on the consent screen.

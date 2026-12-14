@@ -87,9 +87,17 @@ export function createSession({ deck, cards, dev, now = new Date(), code = newCo
   };
 }
 
-/** R90: before the bundle was shared or downloaded, a delete says nothing has been sent. */
+/** R90: before the bundle was shared, downloaded or sent, a delete says nothing has been sent. */
 export const deleteConfirmKey = (session) =>
-  session.shared || session.downloaded ? "done.delete_confirm" : "done.delete_confirm_unsent";
+  session.shared || session.downloaded || session.sent ? "done.delete_confirm" : "done.delete_confirm_unsent";
+
+/** R131: Send (upload to the site) is offered only to a session whose speaker agreed to consent
+ * v2 or later, the first that names it; the server refuses the rest too. */
+export function canUpload(session) {
+  const version = session?.consent?.version;
+  const m = typeof version === "string" ? /^v(\d+)(?:\.\d+)*$/.exec(version) : null;
+  return m !== null && Number(m[1]) >= 2;
+}
 
 /** Progress for one card (created on first use). */
 export function cardState(session, id) {

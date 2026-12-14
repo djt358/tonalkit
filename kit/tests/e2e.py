@@ -23,6 +23,7 @@ import functools
 import http.server
 import io
 import json
+import os
 import re
 import struct
 import subprocess
@@ -646,6 +647,72 @@ def finish_early(browser, base: str, tmp: Path, problems: list[str]) -> Path:
     return bundle
 
 
+def send(browser, base: str, tmp: Path, problems: list[str]) -> None:
+    """R131: a consent v2 session finishes early and taps Send. Nothing is uploaded before the tap;
+    a failed send says so and keeps Share; a retry stores the bundle and offers Send again."""
+    context = new_context(browser, base, problems)
+    page = context.new_page()
+    watch(page, problems)
+    uploads: list[dict] = []
+
+    def upload(route):
+        r = route.request
+        uploads.append({"method": r.method, "headers": r.headers, "body": r.post_data_buffer})
+        if len(uploads) == 1:
+            route.abort("internetdisconnected")  # the first try: offline
+        else:
+            route.fulfill(status=201, content_type="application/json", body="{}")
+
+    page.route("**/upload", upload)
+    start_session(page, base)
+    page.click("#background-next")
+    check_microphone(page)
+    record(page)
+    page.once("dialog", lambda d: d.accept())
+    page.click("#card-finish")
+    expect(page.locator("#screen-done")).to_be_visible()
+    expect(page.locator("#done-body")).to_have_text(copy_text("done.body_send"))
+    button = page.locator("#send-button")
+    expect(button).to_have_text(copy_text("send.button"))
+    expect(button).to_be_enabled(timeout=10_000)
+    # No share sheet in this browser: the download link is the other way, and Send leads.
+    expect(page.locator("#share-fallback")).to_be_visible()
+    expect(page.locator("#share-fallback")).to_have_class(re.compile(r"\bquiet\b"))
+    if uploads:
+        problems.append("send: an upload before Send was tapped")
+    button.click()
+    expect(page.locator("#share-status")).to_have_text(copy_text("send.failed"))
+    expect(button).to_be_enabled()
+    assert delete_confirm_text(page) == copy_text("done.delete_confirm_unsent")
+    button.click()
+    expect(page.locator("#share-status")).to_have_text(copy_text("send.done"))
+    expect(button).to_have_text(copy_text("send.again"))
+    assert delete_confirm_text(page) == copy_text("done.delete_confirm")
+    page.reload()
+    expect(page.locator("#send-button")).to_have_text(copy_text("send.again"), timeout=10_000)
+    page_clean(page, problems)
+    context.close()
+    if len(uploads) != 2:
+        problems.append(f"send: {len(uploads)} uploads, expected 2")
+        return
+    last = uploads[-1]
+    if last["method"] != "POST" or last["headers"].get("content-type") != "application/zip":
+        problems.append(f"send: {last['method']} {last['headers'].get('content-type')}")
+    name = last["headers"].get("x-bundle-name", "")
+    if not re.fullmatch(r"tonekit-[a-z0-9-]+-[A-HJ-NP-Z2-9]{6}\.zip", name):
+        problems.append(f"send: bundle name {name!r}")
+    path = tmp / "sent.zip"
+    path.write_bytes(last["body"] or b"")
+    with zipfile.ZipFile(path) as z:
+        if z.namelist()[0] != "session.json":
+            problems.append("send: session.json is not the first entry")
+        session = json.loads(z.read("session.json"))
+    if not session["consent"]["version"].startswith("v2"):
+        problems.append(f"send: consent {session['consent']['version']}")
+    if name != f"tonekit-{session['deck']['id']}-{session['session']}.zip":
+        problems.append("send: the name doesn't match the session")
+
+
 def turn_mic(page, gain: float) -> None:
     """Sets the microphone's level, then waits out the capture's 0.3 s of pre-roll, which still
     holds what was heard before."""
@@ -815,7 +882,9 @@ def run(tmp: Path) -> tuple[list[Path], list[str], list[str]]:
     problems: list[str] = []
     try:
         with sync_playwright() as p:
+            # CHROMIUM_EXECUTABLE picks another Chromium, as site/e2e/e2e.py does.
             browser = p.chromium.launch(
+                executable_path=os.environ.get("CHROMIUM_EXECUTABLE") or None,
                 args=[
                     "--use-fake-ui-for-media-stream",
                     "--use-fake-device-for-media-stream",
@@ -824,6 +893,7 @@ def run(tmp: Path) -> tuple[list[Path], list[str], list[str]]:
             )
             bundle, shown = volunteer_session(browser, base, tmp, problems)
             early = finish_early(browser, base, tmp, problems)
+            send(browser, base, tmp, problems)
             silent_takes(browser, base, problems)
             blocked_microphone(browser, base, problems)
             in_app_browser(browser, base, problems)

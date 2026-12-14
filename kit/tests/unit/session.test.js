@@ -15,6 +15,7 @@ import {
   skipRemaining,
   hasKeptTake,
   deleteConfirmKey,
+  canUpload,
 } from "../../app/session.js";
 import { cardOrder } from "../../app/order.js";
 
@@ -139,6 +140,16 @@ test("R90: a delete confirm says nothing was sent until the bundle was shared or
   assert.equal(deleteConfirmKey({ ...s, shared: true }), "done.delete_confirm");
   assert.equal(deleteConfirmKey({ ...s, downloaded: true }), "done.delete_confirm");
   assert.equal(deleteConfirmKey({ ...s, shared: true, downloaded: true }), "done.delete_confirm");
+  assert.equal(deleteConfirmKey({ ...s, sent: true }), "done.delete_confirm");
   const { shared, downloaded, ...stored } = s; // a session stored before the flags existed
   assert.equal(deleteConfirmKey(stored), "done.delete_confirm_unsent");
+});
+
+test("R131: only a session agreed under consent v2 or later may be sent to the server", () => {
+  const at = (version) => ({ consent: { version, agreed_at: "2026-12-14T00:00:00Z" } });
+  for (const v of ["v2", "v2.0.0", "v3.1", "v10"]) assert.equal(canUpload(at(v)), true, v);
+  for (const v of ["v1", "v1.0.1", "v0", "standin", "2", "", "v"]) assert.equal(canUpload(at(v)), false, v);
+  assert.equal(canUpload({}), false);
+  assert.equal(canUpload(null), false);
+  assert.equal(canUpload({ consent: { version: 2 } }), false);
 });
