@@ -1,6 +1,6 @@
 # Decisions
 
-The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R133`. Code comments
+The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R135`. Code comments
 and tests cite them as "ruling R27" or just `R27`; this is where they are written down. Each entry
 says what was decided, why, and what it costs if it turns out wrong. The spec
 ([`docs/superpowers/specs/`](superpowers/specs/2026-09-28-tone-assessment-design.md)) says what
@@ -814,7 +814,7 @@ list would be a format change.
 decides who is held out, so it must never drift. **Cost if wrong.** Changing it silently moves
 speakers between fitting and held-out sets.
 
-### R70: Recorded corpora default to the gate split
+### R70: Recorded corpora default to the gate split (volunteers: amended by R134)
 
 **Decision.** `recorded` corpora (volunteers, DJ) default to `gate`; `public` and `synthetic`
 corpora to the hash split. **Why.** The contract covered recorded and public sets only.
@@ -1098,6 +1098,43 @@ volunteers' voices. **Cost if wrong.** Purge removes a batch and its report here
 report name the session), but not the copy the rater was sent: the page asks them to delete the folder
 once they have saved their answers, and a purge after a batch went out has to be passed on to them by
 hand. Agreement is measured against the corpus's current labels, so it mixes the rater's errors with DJ's.
+
+### R134: New volunteers fill the gate first, then a hash sends about 40% to calib
+
+**Decision.** Amends R70 for volunteers. `tkh intake` gives a new volunteer speaker `gate` while
+the recorded corpora of the deck's lect under the data root hold fewer than 6 distinct `gate`
+speakers; after that, sha256(`tonalkit.volunteer-split.v1/` + speaker id), first 8 bytes
+big-endian, mod 100, sends buckets 0 to 39 to `calib` and the rest to `gate`
+(`intake/split.py`). The split is decided once, at intake, and stored in `corpus.toml`: later
+intakes and purges never move a speaker already in, and a corpus that will not load refuses the
+intake rather than guess the count. Golden buckets are pinned by tests. **Why.** DJ's call (14 Dec):
+the S1 gate needs speakers it has never fitted on before the fit gets more, and the fit needs more
+than two speakers. A salted hash, not R69's, keeps the rule its own and versioned. **Cost if
+wrong.** The count depends on the order sessions arrive and on purges before the gate filled, so the
+6 may be reached a session early or late; a speaker can be moved by hand in `corpus.toml` (R82),
+which changes what the next count sees. A purge of a gate speaker after the gate filled leaves it
+at 5 and the hash keeps deciding.
+
+### R135: `tkh pull` fetches the volunteer bucket over one reviewed HTTPS GET
+
+**Decision.** `tkh pull` lists `quarantine/` and `inbox/` (uploads from before PR 33) in the R2
+bucket `tonalkit-volunteer-uploads` through R2's S3 API and fetches each kit bundle whose key is
+exactly `<prefix>/<deck>/<CODE>.zip` into `<data root>/inbox/tonalkit-<deck>-<CODE>.zip`, the kit's
+own name, so `tkh purge` already removes it. A fetch is checked against the listing's size and,
+for a single-part ETag, its MD5, and written to a temp name then renamed. It never fetches a session
+in `purge-log.jsonl` (it names the bucket copy still to delete instead), one already in a corpus,
+one under two decks, an object over the Worker's 40 MiB cap, or any other key. `--intake` runs
+`tkh intake` on each and removes the inbox copy once it is in; a refused bundle stays. Credentials
+come from `TONALKIT_R2_ACCOUNT_ID`, `TONALKIT_R2_ACCESS_KEY_ID` and `TONALKIT_R2_SECRET_ACCESS_KEY`
+(an R2 token with Object Read only, on that bucket) and are never printed. SigV4 is written on the
+standard library (`pull/sigv4.py`), pinned to AWS's worked example and to botocore's signature for
+an R2 GET. `pull/transport.py` is R71's second reviewed exception: GET only, HTTPS only, only
+`<32 hex>.r2.cloudflarestorage.com`, redirects refused, no request body. Nothing is deleted from the
+bucket. **Why.** Uploads wait in the bucket (R131) and DJ needs one command on his Mac to bring them
+to the data root; boto3 or a CLI would add a dependency or a `subprocess` that could send anything,
+where this path can only fetch. **Cost if wrong.** A hand-written signer could drift from S3's rules
+on an edge the tests miss (keys here are plain ASCII); the bucket keeps every object until a person
+deletes it, so a purge still needs that deletion by hand, which the pull reminds of.
 
 ### R118: Purge removes review pages and relabel entries
 

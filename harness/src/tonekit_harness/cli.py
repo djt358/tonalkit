@@ -23,6 +23,7 @@ from .data_option import add_data_option
 from .fit import cli as fit_cli
 from .intake import cli as intake_cli
 from .intake import purge_cli
+from .pull import cli as pull_cli
 from .rate import cli as rate_cli
 from .registry import corpora_cmd
 from .relabel import cli as relabel_cli
@@ -33,6 +34,7 @@ MODULES = [
     adapt_cli,
     corpora_cmd,
     rate_cli,
+    pull_cli,
 ]  # fmt: skip
 OPTIONAL_MODULES = ["synth", "adversary"]  # tonekit_harness.<name>; both need pyworld
 
