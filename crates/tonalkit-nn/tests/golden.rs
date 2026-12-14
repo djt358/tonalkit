@@ -1,7 +1,7 @@
 //! The recommended `tone-cnn-v1` shape (5 channels × 96 frames, convs 32/48/64 with strides
 //! 1/2/2, 10 scalars, hidden 64, 5 tones, 3 pitch targets) with seeded pseudo-random weights.
 //! Its outputs are pinned bit for bit in `fixtures/golden-tone-cnn-v1.json`; CI runs this test
-//! natively and on wasm32-wasip1 (scripts/ci/wasm.sh), so the two must agree exactly (R137).
+//! natively and on wasm32-wasip1 (scripts/ci/wasm.sh), so the two must agree exactly (R139).
 //! `UPDATE_FIXTURES=1 cargo test -p tonalkit-nn --test golden` rewrites the fixture (native only).
 
 use tonalkit_nn::{Tensor, Tensors, ToneInput, ToneNet, ARCH};

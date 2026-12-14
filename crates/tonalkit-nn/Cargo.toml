@@ -8,7 +8,7 @@ license.workspace = true
 publish = false
 
 [dependencies]
-# Pure-Rust maths, so `exp` is the same code on every target (R137).
+# Pure-Rust maths, so `exp` is the same code on every target (R139).
 libm = "0.2"
 serde_json = { workspace = true }
 thiserror = { workspace = true }
@@ -16,6 +16,6 @@ thiserror = { workspace = true }
 [dev-dependencies]
 approx = { workspace = true }
 
-# proptest's fork support doesn't build for wasm32-wasip1, where the golden test also runs (R137).
+# proptest's fork support doesn't build for wasm32-wasip1, where the golden test also runs (R139).
 [target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
 proptest = { workspace = true }

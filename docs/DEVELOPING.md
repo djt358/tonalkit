@@ -48,7 +48,7 @@ The privacy limits and the misuse boundary are in the [README](../README.md#-mis
 | `crates/tonalkit-pack` | Language packs: TOML schema, loading, validation, context-dependent expected shapes |
 | `crates/tonalkit-decode` | Closed-set candidate decoding and the open per-syllable tone lattice |
 | `crates/tonalkit-fuse` | Evidence fusion into calibrated probabilities, and the utterance assessment |
-| `crates/tonalkit-nn` | Neural tone evidence: the `tone-cnn-v1` forward pass from safetensors weights, bit-identical on native and WASM (R137); not yet wired into fusion |
+| `crates/tonalkit-nn` | Neural tone evidence: the `tone-cnn-v1` forward pass from safetensors weights, bit-identical on native and WASM (R139); not yet wired into fusion |
 | `crates/tonalkit` | The facade: `analyze` once, then `decode`, `lattice`, `assess` or `explain` |
 | `crates/tonalkit-cli` | The `tonalkit` command line, for quick local checks on WAV files |
 | `crates/tonalkit-ffi` | UniFFI bindings: the Swift API, built for iOS |
@@ -162,7 +162,8 @@ From `harness/` (`uv sync --locked`, then `uv run tkh <command>`):
 | `tkh eval` | Grade a corpus manifest and write the gate report (S1, leave-one-pair-out). Only real recordings allowed by `data-register.csv` earn a PASS or FAIL: anything else is reported as `NOT A GATE`, or `SMOKE (synthetic)` with `--allow-synthetic` |
 | `tkh synth`, `tkh adversary` | Synthetic perturbations of correct clips (WORLD resynthesis), and a random search for false accepts and rejects. Tests and diagnostics only; never used to fit calibration |
 | `tkh bakeoff` | pYIN against SwiftF0 as the runtime f0: accuracy under noise, and the gate |
-| `tkh rate make`, `tkh rate import` | A blind batch for a second native rater (a page and its clips to send privately), and the answers read back as agreement with the corpus's labels ([R133](decisions.md)) |
+| `tkh pull` | Fetch volunteer bundles from the private R2 bucket into the data root's `inbox/`; `--intake` takes them in ([R135](decisions.md)) |
+| `tkh rate make`, `tkh rate import` | A blind batch for a second native rater (a page and its clips to send privately), and the answers read back as agreement with the corpus's labels ([R133](decisions.md)); disagreements come first in `tkh review` as flags to listen again ([R138](decisions.md)) |
 | `tkh provenance` | Check every pack's `PROVENANCE.toml` against `data-register.csv`: each data file in a pack must be listed and each source cleared |
 
 The recording protocol and the manifest format are in `harness/corpus/PROTOCOL.md`. Run the

@@ -129,6 +129,17 @@
     return `${t}.`;
   }
 
+  // R138: a second rater heard another tone on some syllable; listen again (labels are unchanged)
+  function raterText(c) {
+    if (!c.second_rater) return null;
+    return c.second_rater
+      .map((r) => {
+        const heard = r.heard.map((t, k) => (t === null ? "?" : c.syllables[k].forms[t] || `${c.syllables[k].label}${t}`));
+        return `Second rater ${r.rater} heard: ${heard.join(" ")}. Listen again.`;
+      })
+      .join(" ");
+  }
+
   function scorerText(c, s, k) {
     if (!DATA.results || c.group === "not_graded") return ["scorer", "scorer: not graded"];
     if (s.note === "not measured") return ["scorer", "scorer: not measured"];
@@ -168,6 +179,8 @@
     if (c.note) box.append(el("p", "note", `Card note: ${c.note}`));
     const now = nowText(c.now);
     if (now) box.append(el("p", "now", now));
+    const rater = raterText(c);
+    if (rater) box.append(el("p", "rater", rater));
 
     const row = el("div", "row");
     let audio = null;

@@ -1,6 +1,6 @@
 // Runs a wasm32-wasip1 binary (a cargo test harness) under Node's WASI, as cargo's runner:
 //   CARGO_TARGET_WASM32_WASIP1_RUNNER="node scripts/wasi-run.mjs" cargo test --target wasm32-wasip1 ...
-// The module gets its arguments and no filesystem or environment access (R137).
+// The module gets its arguments and no filesystem or environment access (R139).
 import { readFile } from "node:fs/promises";
 import { argv, exit } from "node:process";
 import { WASI } from "node:wasi";

@@ -13,12 +13,12 @@ from ..contracts.registry import (
     RegistryError,
     Speaker,
     corpus_file_path,
-    default_split,
     load_corpus_file,
     parse_corpus,
     volunteer_speaker_id,
 )
 from .errors import IntakeError
+from .split import volunteer_split
 
 DEFAULT_SOURCE = "volunteer-corpus"
 
@@ -62,15 +62,15 @@ def existing_or_new(
     return corpus, False
 
 
-def session_speaker(session: Session) -> Speaker:
-    """`v-<code>`, from the session's answers (prefer_not included), split `gate`, and no stored
-    accent: graders use the default for `grew_up_hearing` (R82)."""
+def session_speaker(session: Session, gate_speakers: int) -> Speaker:
+    """`v-<code>`, from the session's answers (prefer_not included), split by R134's rule given the
+    lect's `gate_speakers`, and no stored accent: graders use the default for `grew_up_hearing` (R82)."""
     sid = volunteer_speaker_id(session.session)
     return Speaker(
         id=sid,
         background=session.speaker.background,
         grew_up_hearing=session.speaker.grew_up_hearing,
-        split=default_split("recorded", sid),
+        split=volunteer_split(sid, gate_speakers),
         sessions=[session.session],
     )
 

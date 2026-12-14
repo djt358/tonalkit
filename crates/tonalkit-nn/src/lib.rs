@@ -1,4 +1,4 @@
-//! Neural tone evidence: the forward pass of a small context-window 1D CNN (R137).
+//! Neural tone evidence: the forward pass of a small context-window 1D CNN (R139).
 //!
 //! The model reads one target syllable with a syllable of context on each side, as a
 //! channels × frames pitch track plus a few per-syllable scalars, and returns a posterior over

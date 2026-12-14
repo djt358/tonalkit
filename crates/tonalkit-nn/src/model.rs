@@ -1,4 +1,4 @@
-//! The tone model: architecture `tone-cnn-v1` (R137).
+//! The tone model: architecture `tone-cnn-v1` (R139).
 //!
 //! `conv_0 … conv_{n-1}` (Conv1d, "same" padding, ReLU) → mean over the target's positions →
 //! concatenate the per-syllable scalars → `fc` (Linear, ReLU) → two heads: `tone` (Linear,

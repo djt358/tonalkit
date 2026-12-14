@@ -1,6 +1,6 @@
 //! The layers, as plain loops over row-major slices. Each output is accumulated in one fixed
 //! order (bias, then inputs in index order) with separate multiply and add, so results are
-//! bit-identical wherever IEEE f32 arithmetic is (R137).
+//! bit-identical wherever IEEE f32 arithmetic is (R139).
 
 /// A 1D convolution with "same" zero padding (`k / 2` each side, odd `k` only) and a stride.
 /// `input` is `cin × len`, `weight` is `cout × cin × k` (PyTorch's `Conv1d` layout), and the

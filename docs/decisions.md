@@ -1,6 +1,6 @@
 # Decisions
 
-The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R137`. Code comments
+The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R139`. Code comments
 and tests cite them as "ruling R27" or just `R27`; this is where they are written down. Each entry
 says what was decided, why, and what it costs if it turns out wrong. The spec
 ([`docs/superpowers/specs/`](superpowers/specs/2026-09-28-tone-assessment-design.md)) says what
@@ -292,6 +292,30 @@ corpus) and short utterances narrow it more. Its outlier bound is weaker: one fa
 moves all three numbers by up to max_share of its distance (a 5 s shout an octave up moved floor,
 median and ceiling 0.3 to 0.4 st, where the pool's ceiling moved 1 st and its median 0.1). While
 cold one utterance can move it half way.
+
+### R137: A cold register is graded with the take's own range blended in
+
+**Decision.** When the caller gives a register that is still cold (fewer than 30 syllables), the
+syllables are graded, and `explain`'s pitch trace drawn, against that register moved toward the
+take's own p5, p50 and p95 (speech-only voiced frames, R106) by `w = u/(n+u) · (1 − n/30)`, `n`
+the register's syllables and `u` the take's nuclei, at least 4 st wide
+(`tonalkit_shape::grading_register`, `tonalkit::grading_register`). A warm register is used as
+given, and so is a cold start (R38). `Analysis.register` stays what the caller gave, so
+`register_update` and the rolling registers (R111, R120) learn from the take once. **Why.** A
+one-syllable first take sets the register on its own: a lone tone 1 leaves a 4 st band around one
+pitch, and every later take is graded against it until the merge catches up. On the fluent synthetic
+voices (`first_take.rs`, `first_take_sweep`), a three-syllable second take after a lone tone 1
+graded 0.333 on average (0.809 warm, 0.751 from a cold start) with 36 of 99 wrong tones graded too
+well; now 0.783 and 9. Over the four single-tone first takes, wrong tones heard at 0.6 or more fell
+from 52 to 3 (`register_update`; the same with the rolling register). Blending toward the take's
+cold-start register (with its 2 st margins) instead of its raw percentiles, and the merge's own
+`min(0.5, u/(n+u))` weight, both did worse; the fade makes the pull continuous at 30 syllables.
+`tkh eval --register-from rolling` stays causal: a clip uses earlier clips and its own audio, as
+a cold start always has. **Cost if wrong.** A good cold register (a proper drill) is pulled toward
+whatever the take spans, so a take said all high or all low is partly normalised to itself until
+the register warms. After a lone tone 4, wrong tones graded at 0.5 or more rose from 7 to 11 of 99
+(none reaches 0.6, against 2 before). The weights are chosen on synthetic voices; real speech is
+`tkh eval`'s to judge.
 
 ## Decoding
 
@@ -690,7 +714,7 @@ that corpus must not ship until it is refitted (PROMISES row 35). **Cost if wron
 a marker yet and `tkh fit` does not write `corpora`: after a refit the marker is removed by hand,
 and a pack whose manifest omits `corpora` escapes the check.
 
-### R137: Neural tone evidence runs in a hand-written, dependency-light Rust forward pass
+### R139: Neural tone evidence runs in a hand-written, dependency-light Rust forward pass
 
 **Decision.** DJ pulled the neural evidence source forward from P3 (14 Dec 2026), to ship only if
 an offline model beats the fitted templates by at least 5 points of syllable tone accuracy on
@@ -837,7 +861,7 @@ list would be a format change.
 decides who is held out, so it must never drift. **Cost if wrong.** Changing it silently moves
 speakers between fitting and held-out sets.
 
-### R70: Recorded corpora default to the gate split
+### R70: Recorded corpora default to the gate split (volunteers: amended by R134)
 
 **Decision.** `recorded` corpora (volunteers, DJ) default to `gate`; `public` and `synthetic`
 corpora to the hash split. **Why.** The contract covered recorded and public sets only.
@@ -1122,6 +1146,60 @@ report name the session), but not the copy the rater was sent: the page asks the
 once they have saved their answers, and a purge after a batch went out has to be passed on to them by
 hand. Agreement is measured against the corpus's current labels, so it mixes the rater's errors with DJ's.
 
+### R134: New volunteers fill the gate first, then a hash sends about 40% to calib
+
+**Decision.** Amends R70 for volunteers. `tkh intake` gives a new volunteer speaker `gate` while
+the recorded corpora of the deck's lect under the data root hold fewer than 6 distinct `gate`
+speakers; after that, sha256(`tonalkit.volunteer-split.v1/` + speaker id), first 8 bytes
+big-endian, mod 100, sends buckets 0 to 39 to `calib` and the rest to `gate`
+(`intake/split.py`). The split is decided once, at intake, and stored in `corpus.toml`: later
+intakes and purges never move a speaker already in, and a corpus that will not load refuses the
+intake rather than guess the count. Golden buckets are pinned by tests. **Why.** DJ's call (14 Dec):
+the S1 gate needs speakers it has never fitted on before the fit gets more, and the fit needs more
+than two speakers. A salted hash, not R69's, keeps the rule its own and versioned. **Cost if
+wrong.** The count depends on the order sessions arrive and on purges before the gate filled, so the
+6 may be reached a session early or late; a speaker can be moved by hand in `corpus.toml` (R82),
+which changes what the next count sees. A purge of a gate speaker after the gate filled leaves it
+at 5 and the hash keeps deciding.
+
+### R135: `tkh pull` fetches the volunteer bucket over one reviewed HTTPS GET
+
+**Decision.** `tkh pull` lists `quarantine/` and `inbox/` (uploads from before PR 33) in the R2
+bucket `tonalkit-volunteer-uploads` through R2's S3 API and fetches each kit bundle whose key is
+exactly `<prefix>/<deck>/<CODE>.zip` into `<data root>/inbox/tonalkit-<deck>-<CODE>.zip`, the kit's
+own name, so `tkh purge` already removes it. A fetch is checked against the listing's size and,
+for a single-part ETag, its MD5, and written to a temp name then renamed. It never fetches a session
+in `purge-log.jsonl` (it names the bucket copy still to delete instead), one already in a corpus,
+one under two decks, an object over the Worker's 40 MiB cap, or any other key. `--intake` runs
+`tkh intake` on each and removes the inbox copy once it is in; a refused bundle stays. Credentials
+come from `TONALKIT_R2_ACCOUNT_ID`, `TONALKIT_R2_ACCESS_KEY_ID` and `TONALKIT_R2_SECRET_ACCESS_KEY`
+(an R2 token with Object Read only, on that bucket) and are never printed. SigV4 is written on the
+standard library (`pull/sigv4.py`), pinned to AWS's worked example and to botocore's signature for
+an R2 GET. `pull/transport.py` is R71's second reviewed exception: GET only, HTTPS only, only
+`<32 hex>.r2.cloudflarestorage.com`, redirects refused, no request body. Nothing is deleted from the
+bucket. **Why.** Uploads wait in the bucket (R131) and DJ needs one command on his Mac to bring them
+to the data root; boto3 or a CLI would add a dependency or a `subprocess` that could send anything,
+where this path can only fetch. **Cost if wrong.** A hand-written signer could drift from S3's rules
+on an edge the tests miss (keys here are plain ASCII); the bucket keeps every object until a person
+deletes it, so a purge still needs that deletion by hand, which the pull reminds of.
+
+### R138: A second rater's disagreements are flags to listen again, never labels
+
+**Decision.** `tkh rate import` stamps the kept `answers.json` with `imported_at`. `tkh review` reads
+every rate batch of the corpus under the data root (`rate/flags.py`) and flags a clip while a rater
+heard, on some syllable, a tone other than the one the manifest says now and no relabel decision on
+it is newer than that import; an excluded clip is never flagged. Flagged clips come first on the
+page, with what each rater heard, and the import and review commands say how many there are.
+Nothing is written for a flag and no label changes: DJ listens, and any decision he exports and
+applies (as the card, heard, unclear) clears it. An answers file imported before this has no
+stamp, so its file time stands in. Purge already removes a batch that names the session (R133), so
+the flags go with it. (R136 and R137 are taken by PRs 36 and 37.) **Why.** DJ's choice (14 Dec) over
+"report only" and "two-rater consensus": `tkh relabel` rebuilds a row from the card plus the latest
+decision, so writing the rater's tones as a decision would replace a heard-tones decision DJ already
+made. **Cost if wrong.** A rater who is wrong on many clips puts them all at the top until DJ
+decides each; there is no "dismiss" short of a decision. Consensus labels for the gate would need a
+later ruling.
+
 ### R118: Purge removes review pages and relabel entries
 
 **Decision.** `tkh purge` removes every `review/<corpus>/` page that mentions the session, the
@@ -1225,6 +1303,29 @@ speakers with tones transcribed per recording, far more than the five or more ca
 speakers the template fit was waiting for. **Cost if wrong.** zh-TW and zh-HK speakers (Common
 Voice is the register's only source of them) wait; adding the reader later is one more corpus
 module plus the trust mark.
+
+### R136: Native tone-ID counts every measured syllable, and the baseline also reads it as an argmax
+
+**Decision.** `tkh eval` reports, beside R121's sentence accuracy (over heard syllables only),
+native tone-ID: syllables heard as the transcript's tone over every measured syllable (neither
+`NotMeasured` nor an R102 fallback), so a syllable heard as no tone counts as wrong, plus each
+tone's recall and a confusion matrix ("Sentence tones"). `tkh eval --heard-threshold P` grades with
+the `[pack]` table's heard_threshold replaced by P (the pack on disk is untouched; the report says
+which applied), and P = 0 makes `heard` the most likely tone of every measured syllable.
+`tkh adapt --per-speaker N` keeps each speaker's first N utterances, by id, whose audio converts.
+`harness/scripts/native_baseline.py` adapts AISHELL-3, fits on its calib speakers, grades the seed
+and fitted packs on dev (or heldout) at the pack's threshold and at 0, and writes `summary.md`
+with the fitted argmax tone-ID against a bar (default 0.80; below it, the plan adds a small
+supervised tone classifier as evidence). **Why.** At the shipped threshold of 0.6 an unsure
+syllable is not heard, so accuracy over heard syllables flatters a pack that is often unsure;
+counting it wrong and also reading the argmax brackets the real number. The argmax is the
+standard tone-ID measure, so it is the one compared with the bar. Speaker variety matters more
+than clips per speaker for a held-out number, and grading is single-threaded (about 0.6 s per
+AISHELL-3 clip here), so `--per-speaker` buys all 218 speakers in hours rather than a day.
+**Cost if wrong.** The bar is the plan's, not the spec's (the spec's P2 gate is 70% native tone-ID
+for `yue`, and 80% is where its diagnosis trusts a supervised head); a fitted pack just under it
+should be read with the per-tone table before anything is built. Argmax tone-ID ignores the
+pack's priors on how sure to be, so it can rise while grading gets no better.
 
 ### R126: The library is tonalkit
 

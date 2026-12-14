@@ -97,7 +97,56 @@ def _sentence_rows(sentences: SentenceAccuracy | None) -> list[list[str]]:
             "diagnostic",
             "-",
         ],
+        [
+            "Sentence tone-ID (sentence; measured syllables, not heard counts as wrong)",
+            rate(sentences.measured_accuracy, sentences.measured, missing="n/a (no syllable measured)"),
+            "diagnostic",
+            "-",
+        ],
+        [
+            "Sentence syllables heard (of measured)",
+            rate(
+                sentences.measured_heard / sentences.measured if sentences.measured else None,
+                sentences.measured,
+                missing="n/a (no syllable measured)",
+            ),
+            "diagnostic",
+            "-",
+        ],
         ["Sentences with no score", f"{sentences.unscored}/{sentences.clips}", "diagnostic", "-"],
+    ]
+
+
+def _sentence_tones_section(sentences: SentenceAccuracy | None, tones: Sequence[str] = ()) -> list[str]:
+    """Per expected tone over the sentences' measured syllables (R136): how many, how many heard
+    as that tone, and what each was heard as. `tones` are the columns (the pack's inventory);
+    a tone heard or expected outside it gets a column after them."""
+    if sentences is None or not sentences.measured:
+        return []
+    seen = {t for (e, h), _ in sentences.confusion for t in (e, h) if t is not None}
+    columns = list(tones) + sorted(seen - set(tones))
+    counts = dict(sentences.confusion)
+    rows = [
+        [
+            tone,
+            measured,
+            agreed,
+            f"{agreed / measured:.3f}",
+            *[counts.get((tone, h), 0) for h in columns],
+            counts.get((tone, None), 0),
+        ]
+        for tone, measured, agreed in sentences.per_tone()
+    ]
+    header = ["Expected", "Measured", "Heard as expected", "Recall", *columns, "not heard"]
+    return [
+        "## Sentence tones",
+        "",
+        "Each measured syllable of the sentences by the tone the transcript gives it (rows) and the "
+        "tone tonalkit heard (columns). A syllable is heard only when its most likely tone reaches "
+        "the pack's heard_threshold.",
+        "",
+        *table(header, rows),
+        "",
     ]
 
 
@@ -272,6 +321,7 @@ def write(
     context: Mapping[str, str] | None = None,
     results: Sequence[Result] = (),
     sentences: SentenceAccuracy | None = None,
+    tones: Sequence[str] = ("1", "2", "3", "4", "5"),
 ) -> None:
     """Write the gate report to `path` (parent directories are created).
 
@@ -281,7 +331,8 @@ def write(
     `clearance` (`clearance.assess`) decides whether the headline is an S1 verdict or says why it
     is not one. `context` (label to text) is printed as a "Run" section. `gate` is None for a run
     with no gate clips (a public corpus's sentences, R121): no verdict, no pairs. `sentences` is
-    `metrics.sentence_accuracy` (None without sentence clips). The output depends only on the
+    `metrics.sentence_accuracy` (None without sentence clips); `tones` are the columns of its
+    confusion matrix (the pack's inventory). The output depends only on the
     arguments: no timestamps.
     """
     lines = ["# P0 gate report", "", _headline(gate, clearance), ""]
@@ -290,6 +341,7 @@ def write(
         lines.append("")
     if gate is None:
         lines += ["## Metrics", ""] + _no_gate_table(cand_acc, n_minimal, sentences) + [""]
+        lines += _sentence_tones_section(sentences, tones)
         lines += _failures_section(failures)
         _write_lines(path, lines)
         return
@@ -300,6 +352,7 @@ def write(
     lines += _pair_table(gate) + [""]
     lines += _unpaired_section(gate)
     lines += _fallback_section(results)
+    lines += _sentence_tones_section(sentences, tones)
     if gate.rejected_none:
         lines += ["## Clips with no score", ""]
         lines += [
