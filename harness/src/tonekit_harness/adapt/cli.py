@@ -1,5 +1,5 @@
 """`tkh adapt {aishell3,thchs30} SRC [--data DIR] [--corpus ID] [--max-syllables N]
-[--limit-speakers N] [--register CSV]`."""
+[--limit-speakers N] [--per-speaker N] [--register CSV]`."""
 
 from __future__ import annotations
 
@@ -33,6 +33,7 @@ def _run(args: argparse.Namespace) -> int:
             corpus_id=args.corpus,
             max_syllables=args.max_syllables,
             limit_speakers=args.limit_speakers,
+            per_speaker=args.per_speaker,
         )
         result = adapt(ADAPTERS[args.adapter], Path(args.src), opts)
     except REFUSED as e:
@@ -63,6 +64,13 @@ def register(subparsers) -> None:
         type=int,
         metavar="N",
         help="adapt only the first N speakers by id (a quick trial; default: every speaker)",
+    )
+    p.add_argument(
+        "--per-speaker",
+        type=int,
+        metavar="N",
+        help="keep only each speaker's first N usable utterances by id: every speaker, fewer clips "
+        "(R134; default: every utterance)",
     )
     p.add_argument(
         "--register", metavar="CSV", help="data register (default: data-register.csv at the repository root)"

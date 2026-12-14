@@ -14,6 +14,7 @@ import argparse
 import hashlib
 import io
 import json
+import math
 import struct
 import sys
 import tomllib
@@ -444,10 +445,40 @@ def register_context(register_from: str, pack_toml: str, calib_json: str | None)
 
 
 def sentence_note(sentences: metrics.SentenceAccuracy | None) -> str:
-    """`, sentence tone accuracy 0.812 (n heard syllables)` for the summary line, or nothing."""
-    if sentences is None or sentences.accuracy is None:
+    """`, sentence tone accuracy 0.812 (n heard syllables), tone-ID 0.700 (m measured syllables)` for
+    the summary line: each part only when it has syllables, so possibly nothing."""
+    if sentences is None:
         return ""
-    return f", sentence tone accuracy {sentences.accuracy:.3f} ({sentences.heard} heard syllables)"
+    note = ""
+    if sentences.accuracy is not None:
+        note += f", sentence tone accuracy {sentences.accuracy:.3f} ({sentences.heard} heard syllables)"
+    if sentences.measured_accuracy is not None:
+        note += f", tone-ID {sentences.measured_accuracy:.3f} ({sentences.measured} measured syllables)"
+    return note
+
+
+def pack_inventory(pack_toml: str) -> list[str]:
+    """The pack's tone ids, in its order."""
+    return [str(t["id"]) for t in tomllib.loads(pack_toml).get("tone", [])]
+
+
+def _graded_pack(pack_toml: str, threshold: float | None) -> tuple[str, str]:
+    """The pack text to grade with, and how the report says its heard threshold (R134)."""
+    own = calibration.heard_threshold(pack_toml)
+    if threshold is None:
+        return pack_toml, f"{own:g} (the pack's)"
+    return calibration.with_heard_threshold(pack_toml, threshold), f"{threshold:g} (--heard-threshold; the pack says {own:g})"
+
+
+def _threshold(text: str) -> float:
+    """argparse type for --heard-threshold: a number in [0, 1]."""
+    try:
+        p = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a number: {text!r}") from None
+    if not (math.isfinite(p) and 0.0 <= p <= 1.0):
+        raise argparse.ArgumentTypeError(f"must be in [0, 1], got {text}")
+    return p
 
 
 def _run(args: argparse.Namespace) -> int:
@@ -456,9 +487,10 @@ def _run(args: argparse.Namespace) -> int:
         given = eval_input(args, data_register)
         clips, cleared = given.clips, given.cleared
         files = calibration.load(args.pack, args.calib)
+        pack_toml, threshold_note = _graded_pack(files.pack_toml, args.heard_threshold)
         results = run(
             clips,
-            files.pack_toml,
+            pack_toml,
             files.calib_json,
             args.accent,
             root=given.root,
@@ -481,10 +513,12 @@ def _run(args: argparse.Namespace) -> int:
             n_count=given.sets.get("diag_count", 0),
             results=results,
             sentences=sentences,
+            tones=pack_inventory(pack_toml),
             context={
                 **given.context,
                 "data register": str(args.register or clearance.default_register()),
                 **files.context(),
+                "heard threshold": threshold_note,
                 "register": register_context(args.register_from, files.pack_toml, files.calib_json),
                 "clips": ", ".join(f"{name} {n}" for name, n in given.sets.items()),
                 "tonalkit-py": tonalkit_py_fingerprint(),
@@ -567,6 +601,13 @@ def register(subparsers) -> None:
         "it lists clips by id, so keep it under the data root like the report",
     )
     p.add_argument("--no-cache", action="store_true", help="neither read nor write the analysis cache")
+    p.add_argument(
+        "--heard-threshold",
+        type=_threshold,
+        metavar="P",
+        help="grade with the pack's heard_threshold replaced by P in [0, 1] (R134); 0 hears every measured "
+        "syllable as its most likely tone, so sentence tone-ID is an argmax (default: the pack's)",
+    )
     p.add_argument(
         "--register-from",
         choices=REGISTER_FROM,

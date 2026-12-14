@@ -98,7 +98,7 @@ def test_sentence_accuracy_counts_heard_syllables_heard_as_the_transcript():
         result("m", TONES, 0.9, "diag_minimal"),
     ]
     found = metrics.sentence_accuracy(results)
-    assert found == metrics.SentenceAccuracy(clips=2, unscored=1, syllables=8, heard=7, agreed=6)
+    assert (found.clips, found.unscored, found.syllables, found.heard, found.agreed) == (2, 1, 8, 7, 6)
     assert found.accuracy == pytest.approx(6 / 7)
     assert metrics.sentence_accuracy([result("m", TONES, 0.9, "diag_minimal")]) is None
 
@@ -139,3 +139,105 @@ def test_tkh_eval_grades_a_corpus_of_sentences_without_a_verdict(tmp_path, capsy
     text = report_path.read_text(encoding="utf-8")
     assert "**No S1 verdict**" in text and "- clips: sentence 2" in text
     assert "Sentences with no score" in text
+
+
+# ---- native tone-ID: every measured syllable, and what it was heard as -----------------------
+
+
+def syl(expected: str, heard: str | None, measured: str = "Full", issues: list[str] | None = None) -> Syllable:
+    return Syllable(expected=expected, heard=heard, p_correct=0.5, distance=1.0, measured=measured, issues=issues or [])
+
+
+def clip_of(cid: str, syllables: list[Syllable], set_: str = "sentence") -> Result:
+    return Result(cid, set_, None, "correct", "s1", 0.5, 1, 1.0, syllables, "cold")
+
+
+MIXED = [
+    clip_of("a", [syl("1", "1"), syl("2", "3"), syl("3", None)]),  # heard None: measured, not heard
+    clip_of(
+        "b",
+        [
+            syl("4", "4"),
+            syl("5", None, measured="NotMeasured"),  # not measured: left out
+            syl("3", None, measured="Partial", issues=["NoNucleus"]),  # fallback (R102): left out
+            syl("2", "2", measured="Partial", issues=["TooShort"]),  # partial: measured
+        ],
+    ),
+    clip_of("m", [syl("1", "4")], "diag_minimal"),  # not a sentence: left out
+]
+
+
+def test_sentence_tone_id_counts_every_measured_syllable_and_unheard_ones_as_wrong():
+    found = metrics.sentence_accuracy(MIXED)
+    assert found.syllables == 7 and found.heard == 4 and found.agreed == 3
+    assert found.measured == 5
+    assert found.measured_accuracy == pytest.approx(3 / 5)
+    assert found.accuracy == pytest.approx(3 / 4)
+
+
+def test_sentence_confusion_is_expected_against_heard_over_measured_syllables_only():
+    found = metrics.sentence_accuracy(MIXED)
+    assert found.confusion == (
+        (("1", "1"), 1),
+        (("2", "2"), 1),
+        (("2", "3"), 1),
+        (("3", None), 1),
+        (("4", "4"), 1),
+    )
+    assert sum(n for _, n in found.confusion) == found.measured
+
+
+def test_sentence_per_tone_recall_is_over_measured_syllables_of_that_tone():
+    found = metrics.sentence_accuracy(MIXED)
+    assert found.per_tone() == (("1", 1, 1), ("2", 2, 1), ("3", 1, 0), ("4", 1, 1))
+
+
+def test_sentence_confusion_does_not_depend_on_the_order_of_clips():
+    forward = metrics.sentence_accuracy(MIXED)
+    backward = metrics.sentence_accuracy(list(reversed(MIXED)))
+    assert forward == backward
+
+
+def test_sentence_tone_id_with_nothing_measured_is_none_not_zero():
+    found = metrics.sentence_accuracy([clip_of("x", [syl("1", None, measured="NotMeasured")])])
+    assert found.measured == 0 and found.measured_accuracy is None
+    assert found.confusion == () and found.per_tone() == ()
+
+
+def test_the_report_shows_native_tone_id_and_the_confusion_matrix(tmp_path):
+    out = tmp_path / "r.md"
+    report.write(out, None, None, None, [], clearance=Clearance("gate"), sentences=metrics.sentence_accuracy(MIXED))
+    text = out.read_text(encoding="utf-8")
+    assert "| Sentence tone-ID (sentence; measured syllables, not heard counts as wrong) | 0.600 (3/5) |" in text
+    assert "| Sentence syllables heard (of measured) | 0.800 (4/5) |" in text
+    assert "## Sentence tones" in text
+    assert "| Expected | Measured | Heard as expected | Recall | 1 | 2 | 3 | 4 | 5 | not heard |" in text
+    assert "| 2 | 2 | 1 | 0.500 | 0 | 1 | 1 | 0 | 0 | 0 |" in text
+    assert "| 3 | 1 | 0 | 0.000 | 0 | 0 | 0 | 0 | 0 | 1 |" in text
+
+
+def test_a_report_without_sentences_has_no_sentence_tones_section(tmp_path):
+    out = tmp_path / "r.md"
+    report.write(out, None, None, None, [], clearance=Clearance("gate"), sentences=None)
+    assert "## Sentence tones" not in out.read_text(encoding="utf-8")
+
+
+def test_the_report_is_the_same_bytes_for_the_same_results(tmp_path):
+    a, b = tmp_path / "a.md", tmp_path / "b.md"
+    for path, results in ((a, MIXED), (b, list(reversed(MIXED)))):
+        report.write(path, None, None, None, [], clearance=Clearance("gate"), sentences=metrics.sentence_accuracy(results))
+    assert a.read_bytes() == b.read_bytes()
+
+
+def test_the_summary_line_gives_tone_id_over_measured_syllables():
+    from tonekit_harness.evaluate import sentence_note
+
+    note = sentence_note(metrics.sentence_accuracy(MIXED))
+    assert note == ", sentence tone accuracy 0.750 (4 heard syllables), tone-ID 0.600 (5 measured syllables)"
+
+
+def test_the_summary_line_gives_tone_id_even_when_no_syllable_was_heard():
+    from tonekit_harness.evaluate import sentence_note
+
+    unheard = [clip_of("u", [syl("1", None), syl("2", None)])]
+    assert sentence_note(metrics.sentence_accuracy(unheard)) == ", tone-ID 0.000 (2 measured syllables)"

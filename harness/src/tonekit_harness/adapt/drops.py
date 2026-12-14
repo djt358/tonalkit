@@ -24,6 +24,7 @@ YI_BU_DICTIONARY = "一 or 不 in its dictionary tone where the checker applies 
 T3_ACROSS_WORDS = "third-tone sandhi across a word boundary, or with no word boundaries"
 # The clip
 TOO_LONG = "longer than --max-syllables"
+PER_SPEAKER = "past --per-speaker (the speaker's first N usable utterances by id are kept)"
 NO_AUDIO = "no audio file"
 BAD_AUDIO = "audio not readable"
 NO_TRANSCRIPT = "no transcript"

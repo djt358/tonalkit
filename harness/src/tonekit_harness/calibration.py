@@ -9,6 +9,9 @@ compiled-in default. The harness does the same, through `load`, so `tkh eval` gr
 from __future__ import annotations
 
 import hashlib
+import math
+import re
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -67,3 +70,25 @@ def load(pack: str | Path, calib: str | Path | None) -> PackFiles:
         return PackFiles(pack, pack_toml, pack_sha, None, None, None, "")
     calib_json, calib_sha = _read(calib_path)
     return PackFiles(pack, pack_toml, pack_sha, calib_path, calib_json, calib_sha, origin)
+
+
+_PACK_TABLE = re.compile(r"^\[pack\][ \t]*$(.*?)(?=^\[|\Z)", re.M | re.S)
+_HEARD_THRESHOLD = re.compile(r"^heard_threshold[ \t]*=[^\n]*$", re.M)
+
+
+def heard_threshold(pack_toml: str) -> float:
+    """The `[pack]` table's heard_threshold."""
+    return float(tomllib.loads(pack_toml)["pack"]["heard_threshold"])
+
+
+def with_heard_threshold(pack_toml: str, p: float) -> str:
+    """`pack_toml` with the `[pack]` table's heard_threshold line replaced by `p` (ruling R134), every
+    other byte kept. 0 hears every measured syllable as its most likely tone. Raises `ValueError` for
+    a `p` outside [0, 1] (or not a number) and for a pack whose `[pack]` table has no such line."""
+    if not (isinstance(p, (int, float)) and math.isfinite(p) and 0.0 <= p <= 1.0):
+        raise ValueError(f"heard threshold must be in [0, 1], got {p}")
+    table = _PACK_TABLE.search(pack_toml)
+    line = _HEARD_THRESHOLD.search(pack_toml, table.start(1), table.end(1)) if table else None
+    if line is None:
+        raise ValueError("no heard_threshold line in the pack's [pack] table")
+    return f"{pack_toml[: line.start()]}heard_threshold = {float(p)!r}{pack_toml[line.end() :]}"

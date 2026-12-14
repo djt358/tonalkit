@@ -105,6 +105,40 @@ def test_limit_speakers_takes_the_first_by_id(aishell, tmp_path):
     assert {r.speaker for r in rows(tmp_path / "data", "aishell3").values()} == {"SSB0005"}
 
 
+def test_per_speaker_keeps_the_first_n_utterances_of_each_speaker_by_id(aishell, tmp_path):
+    result = adapt(aishell3, aishell, options(tmp_path / "data", per_speaker=1))
+    assert sorted(rows(tmp_path / "data", "aishell3")) == ["SSB00050001", "SSB00110001", "SSB00120002"]
+    assert result.plan.dropped.counts[drops.PER_SPEAKER] == 3  # SSB00050002, SSB00120003, SSB00120004
+    assert result.plan.dropped.examples[drops.PER_SPEAKER] == ["SSB00050002", "SSB00120003", "SSB00120004"]
+    assert drops.BAD_AUDIO not in result.plan.dropped.counts  # SSB00120003's audio was never read
+
+
+def test_per_speaker_counts_only_utterances_whose_audio_converted(aishell, tmp_path):
+    result = adapt(aishell3, aishell, options(tmp_path / "data", per_speaker=2))
+    kept_rows = rows(tmp_path / "data", "aishell3")
+    # SSB00120003's audio is not readable, so SSB0012's second row is its next utterance
+    assert sorted(kept_rows) == ["SSB00050001", "SSB00050002", "SSB00110001", "SSB00120002", "SSB00120004"]
+    assert result.plan.dropped.counts[drops.BAD_AUDIO] == 1
+    assert drops.PER_SPEAKER not in result.plan.dropped.counts
+
+
+def test_per_speaker_above_every_speakers_count_keeps_everything(aishell, tmp_path):
+    every = adapt(aishell3, aishell, options(tmp_path / "a"))
+    capped = adapt(aishell3, aishell, options(tmp_path / "b", per_speaker=1000))
+    assert rows(tmp_path / "a", "aishell3") == rows(tmp_path / "b", "aishell3")
+    assert drops.PER_SPEAKER not in capped.plan.dropped.counts and every.kept == capped.kept
+
+
+def test_per_speaker_composes_with_limit_speakers(aishell, tmp_path):
+    adapt(aishell3, aishell, options(tmp_path / "data", per_speaker=1, limit_speakers=2))
+    assert sorted(rows(tmp_path / "data", "aishell3")) == ["SSB00050001", "SSB00110001"]
+
+
+def test_tkh_adapt_takes_per_speaker(aishell, tmp_path, capsys):
+    code, out, _ = tkh(capsys, "adapt", "aishell3", str(aishell), "--data", str(tmp_path / "d"), "--per-speaker", "1")
+    assert code == 0 and f"{drops.PER_SPEAKER} (e.g. SSB00050002, SSB00120003, SSB00120004)" in out
+
+
 # ---- the licence --------------------------------------------------------------------------------
 
 
@@ -214,7 +248,9 @@ def test_a_download_with_nothing_to_keep_writes_nothing(aishell, tmp_path):
     assert not (tmp_path / "data").exists()  # not even the data root it would have made
 
 
-@pytest.mark.parametrize("bad", [{"max_syllables": 0}, {"limit_speakers": 0}, {"corpus_id": "Not/Valid"}])
+@pytest.mark.parametrize(
+    "bad", [{"max_syllables": 0}, {"limit_speakers": 0}, {"per_speaker": 0}, {"per_speaker": -1}, {"corpus_id": "Not/Valid"}]
+)
 def test_bad_options_are_refused(aishell, tmp_path, bad):
     with pytest.raises(AdaptError):
         adapt(aishell3, aishell, options(tmp_path / "data", **bad))

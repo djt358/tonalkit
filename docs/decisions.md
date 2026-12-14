@@ -1,6 +1,6 @@
 # Decisions
 
-The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R133`. Code comments
+The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R134`. Code comments
 and tests cite them as "ruling R27" or just `R27`; this is where they are written down. Each entry
 says what was decided, why, and what it costs if it turns out wrong. The spec
 ([`docs/superpowers/specs/`](superpowers/specs/2026-09-28-tone-assessment-design.md)) says what
@@ -1202,6 +1202,29 @@ speakers with tones transcribed per recording, far more than the five or more ca
 speakers the template fit was waiting for. **Cost if wrong.** zh-TW and zh-HK speakers (Common
 Voice is the register's only source of them) wait; adding the reader later is one more corpus
 module plus the trust mark.
+
+### R134: Native tone-ID counts every measured syllable, and the baseline also reads it as an argmax
+
+**Decision.** `tkh eval` reports, beside R121's sentence accuracy (over heard syllables only),
+native tone-ID: syllables heard as the transcript's tone over every measured syllable (neither
+`NotMeasured` nor an R102 fallback), so a syllable heard as no tone counts as wrong, plus each
+tone's recall and a confusion matrix ("Sentence tones"). `tkh eval --heard-threshold P` grades with
+the `[pack]` table's heard_threshold replaced by P (the pack on disk is untouched; the report says
+which applied), and P = 0 makes `heard` the most likely tone of every measured syllable.
+`tkh adapt --per-speaker N` keeps each speaker's first N utterances, by id, whose audio converts.
+`harness/scripts/native_baseline.py` adapts AISHELL-3, fits on its calib speakers, grades the seed
+and fitted packs on dev (or heldout) at the pack's threshold and at 0, and writes `summary.md`
+with the fitted argmax tone-ID against a bar (default 0.80; below it, the plan adds a small
+supervised tone classifier as evidence). **Why.** At the shipped threshold of 0.6 an unsure
+syllable is not heard, so accuracy over heard syllables flatters a pack that is often unsure;
+counting it wrong and also reading the argmax brackets the real number. The argmax is the
+standard tone-ID measure, so it is the one compared with the bar. Speaker variety matters more
+than clips per speaker for a held-out number, and grading is single-threaded (about 0.6 s per
+AISHELL-3 clip here), so `--per-speaker` buys all 218 speakers in hours rather than a day.
+**Cost if wrong.** The bar is the plan's, not the spec's (the spec's P2 gate is 70% native tone-ID
+for `yue`, and 80% is where its diagnosis trusts a supervised head); a fitted pack just under it
+should be read with the per-tone table before anything is built. Argmax tone-ID ignores the
+pack's priors on how sure to be, so it can rise while grading gets no better.
 
 ### R126: The library is tonalkit
 

@@ -9,6 +9,7 @@ diagnostic beside it that needs no threshold.
 from __future__ import annotations
 
 import math
+from collections import Counter
 from dataclasses import dataclass, field
 from fractions import Fraction
 from typing import TYPE_CHECKING
@@ -16,7 +17,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from .evaluate import Result
+    from .evaluate import Result, Syllable
 
 CA_MIN = Fraction(9, 10)  # gate S1: correct-accept at least this ...
 WA_MAX = Fraction(1, 10)  # ... and wrong-accept at most this
@@ -259,18 +260,54 @@ def has_gate_clips(results: Sequence[Result]) -> bool:
 @dataclass(frozen=True)
 class SentenceAccuracy:
     """How tonalkit heard the sentences of public corpora, whose transcripts say what was spoken
-    (R121): a diagnostic, never part of a gate."""
+    (R121): a diagnostic, never part of a gate.
+
+    `accuracy` is over the syllables tonalkit gave a tone; `measured_accuracy` is native tone-ID
+    (R134): over every measured syllable, one with no tone heard counting as wrong. A measured
+    syllable is neither `NotMeasured` nor a fallback (R102), whose number is a fixed prior."""
 
     clips: int
     unscored: int  # sentence clips with no overall (tone not checked)
     syllables: int  # the sentences' syllables
     heard: int  # syllables tonalkit gave a tone (`heard` is not None)
     agreed: int  # ... and the tone is the transcript's
+    measured: int = 0  # syllables measured (not `NotMeasured`, not a fallback)
+    # ((expected, heard or None), count) over the measured syllables, sorted: no counts of zero
+    confusion: tuple[tuple[tuple[str, str | None], int], ...] = ()
 
     @property
     def accuracy(self) -> float | None:
         """The share of heard syllables heard as the transcript's tone; None if none was heard."""
         return self.agreed / self.heard if self.heard else None
+
+    @property
+    def measured_heard(self) -> int:
+        """Measured syllables that tonalkit gave a tone."""
+        return sum(n for (_, heard), n in self.confusion if heard is not None)
+
+    @property
+    def measured_agreed(self) -> int:
+        """Measured syllables heard as the transcript's tone."""
+        return sum(n for (expected, heard), n in self.confusion if heard == expected)
+
+    @property
+    def measured_accuracy(self) -> float | None:
+        """Native tone-ID: measured syllables heard as the transcript's tone, over all measured
+        syllables; None if none was measured."""
+        return self.measured_agreed / self.measured if self.measured else None
+
+    def per_tone(self) -> tuple[tuple[str, int, int], ...]:
+        """(expected tone, measured syllables of it, of those heard as it), by tone."""
+        totals: dict[str, list[int]] = {}
+        for (expected, heard), n in self.confusion:
+            t = totals.setdefault(expected, [0, 0])
+            t[0] += n
+            t[1] += n if heard == expected else 0
+        return tuple((tone, m, a) for tone, (m, a) in sorted(totals.items()))
+
+
+def _is_measured(s: Syllable) -> bool:
+    return s.measured != "NotMeasured" and not s.fallback
 
 
 def sentence_accuracy(results: Sequence[Result]) -> SentenceAccuracy | None:
@@ -280,12 +317,17 @@ def sentence_accuracy(results: Sequence[Result]) -> SentenceAccuracy | None:
         return None
     syllables = [s for r in clips for s in r.syllables]
     heard = [s for s in syllables if s.heard is not None]
+    measured = [s for s in syllables if _is_measured(s)]
+    counts = Counter((s.expected, s.heard) for s in measured)
     return SentenceAccuracy(
         clips=len(clips),
         unscored=sum(r.overall is None for r in clips),
         syllables=len(syllables),
         heard=len(heard),
         agreed=sum(s.heard == s.expected for s in heard),
+        measured=len(measured),
+        # None (not heard) sorts after every tone
+        confusion=tuple(sorted(counts.items(), key=lambda kv: (kv[0][0], kv[0][1] is None, kv[0][1] or ""))),
     )
 
 
