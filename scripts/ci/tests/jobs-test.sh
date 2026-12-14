@@ -56,6 +56,9 @@ AGENTS.md|ci-self no-audio
 CLAUDE.md|ci-self no-audio
 CONTRIBUTING.md|ci-self no-audio
 scripts/check-swift-bindings.sh|no-audio ffi
+scripts/release-swift.sh|ci-self no-audio
+scripts/release-swift-lib.sh|ci-self no-audio
+scripts/ci/tests/release-swift-test.sh|ci-self no-audio
 docs/README.md|no-audio
 scripts/install-binaryen.sh|no-audio wasm site
 scripts/ci/site.sh|site no-audio
