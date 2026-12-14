@@ -36,8 +36,10 @@ def _lines(path: Path, data: dict, opts: ReviewOptions) -> list[str]:
     clips = data["clips"]
     twin = sum(c["group"] == TWIN for c in clips)
     disagree = sum(c["group"] == DISAGREES for c in clips)
+    rater = sum(c["second_rater"] is not None for c in clips)
+    first = f"first the {rater} a second rater heard otherwise (R136), then " if rater else "first "
     lines = [
-        f"review {opts.corpus_id}: {len(clips)} clips; first the {twin} where the scorer hears the twin card's "
+        f"review {opts.corpus_id}: {len(clips)} clips; {first}the {twin} where the scorer hears the twin card's "
         f"reading, then the {disagree} where it otherwise disagrees with the card"
     ]
     if data["results"] is None:

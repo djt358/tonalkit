@@ -54,7 +54,9 @@ def _import(args: argparse.Namespace) -> int:
     print(
         f"batch {o.batch}: the rater and the corpus agree on {o.agreed} of {o.compared} syllables ({share}, kappa {kappa}); "
         f"{len(o.disagreements)} disagreements, {o.cant_tell} can't tell, {o.unanswered} not answered\n"
-        f"  report: {o.report}"
+        f"  report: {o.report}\n"
+        f"  {o.flagged} clip{'' if o.flagged == 1 else 's'} flagged for another listen; they come first in tkh review "
+        "(your labels are unchanged)"
     )
     return 0
 

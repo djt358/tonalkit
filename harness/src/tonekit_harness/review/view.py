@@ -18,6 +18,7 @@ from ..intake import layout
 from ..intake.packs import pack_path
 from ..intake.trace import corpus_document
 from ..manifest import Clip
+from ..rate.flags import FlagError, relisten_flags
 from ..registry.items import qualify
 from ..relabel.pairs import twins
 from ..relabel.rules import card_tones
@@ -137,6 +138,7 @@ def _clip(cid: str, st: ClipState, shown: Shown | None, view: ScorerView, ctx: d
         "overall": view.overall,
         "now": _now(st),
         "applied": None if st.applied is None else st.applied.model_dump(mode="json", exclude={"who"}),
+        "second_rater": [{"rater": f.rater, "heard": f.heard} for f in ctx["flags"][cid]] if cid in ctx["flags"] else None,
     }
 
 
@@ -185,9 +187,13 @@ def page_data(opts: ReviewOptions, *, now: datetime | None = None) -> dict:
     }
     tones = sorted(load_pack_info(pack_path(opts.repo, state.lect)).tone_ids) if state.lect else []
     page_dir = layout.review_dir(opts.root, opts.corpus_id)
+    try:
+        flags = relisten_flags(opts.root, state)
+    except FlagError as e:
+        raise ReviewError(str(e)) from e
     ctx = {"state": state, "page_dir": page_dir, "root": opts.root, "tones": tones,
-           "speakers": _speakers(opts.root, opts.corpus_id)}  # fmt: skip
-    order = review_order(list(selected), views)
+           "speakers": _speakers(opts.root, opts.corpus_id), "flags": flags}  # fmt: skip
+    order = review_order(list(selected), views, flags)
     clips = [_clip(cid, selected[cid], shown.get(cid), views[cid], ctx) for cid in order]
     return {
         "schema": PAGE_SCHEMA,
