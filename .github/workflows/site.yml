@@ -2,7 +2,8 @@ name: site
 
 # Builds tonalkit.tech (site/) on the real engine, runs ci.yml's `site` job on it
 # (scripts/ci/site.sh: parity of the optimised WASM module, biome, tsc, bun test, the
-# headless-Chromium e2e), then deploys site/dist to Cloudflare Workers static assets
+# headless-Chromium e2e), then deploys site/dist (the landing page, /demo, /docs and the
+# volunteer kit at /contribute/) to Cloudflare Workers static assets
 # (site/wrangler.jsonc). One-time setup: site/README.md.
 #
 # The deploy step needs the repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
@@ -15,9 +16,9 @@ on:
       - "crates/**"
       - "packs/**"
       - "third_party/**"
-      # Also built into the site: the kit's capture modules, the fixture sample, the lockfile
-      # and the WASM build scripts.
-      - "kit/app/**"
+      # Also built into the site: the whole volunteer kit (the demo's capture modules, and
+      # /contribute/, R130), the fixture sample, the lockfile and the WASM build scripts.
+      - "kit/**"
       - "fixtures/**"
       - "Cargo.lock"
       - "Cargo.toml"

@@ -2,7 +2,8 @@
 // here, at build time) and their stylesheet, the page bundle
 // (demo.js), the engine worker (worker.js, with every language's pack baked in as text), the kit's
 // capture worklet, the WASM engine from ENGINE_DIR (scripts/build-wasm.sh output), the samples,
-// _headers, and the docs under docs/ (docs.ts: Astro + Starlight). Static output only.
+// _headers, the docs under docs/ (docs.ts: Astro + Starlight) and the volunteer recording kit
+// under contribute/ (kit/assemble-site.sh). Static output only.
 //
 //   ENGINE_DIR=/path/to/wasm-out bun build.ts       release
 //   TONALKIT_FAKE_ENGINE=1 bun build.ts             dev: canned results, the page says so
@@ -11,6 +12,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import { join, resolve } from "node:path";
 import { buildDocs } from "./docs";
 import { highlightHtml } from "./src/build/highlight";
+import { CONTRIBUTE_PATH, contributeCsp, contributeHeaders, kitMetaCsp } from "./src/contribute/headers";
 
 const SITE = import.meta.dir;
 const ROOT = resolve(SITE, "..");
@@ -54,6 +56,17 @@ async function bundle(entry: string, name: string, out: string, define: Record<s
   if (!result.success) throw new AggregateError(result.logs, `bundling ${entry} failed`);
 }
 
+/** The volunteer kit at /contribute/ (R130): kit/assemble-site.sh's output, unchanged, and its
+ * own CSP appended to _headers. The script refuses audio in what it assembles. */
+export function buildContribute(out: string): void {
+  const dir = join(out, CONTRIBUTE_PATH);
+  const run = Bun.spawnSync(["bash", join(ROOT, "kit/assemble-site.sh"), dir], { stderr: "pipe", stdout: "pipe" });
+  if (run.exitCode !== 0) throw new Error(`kit/assemble-site.sh failed: ${run.stderr.toString()}`);
+  const csp = contributeCsp(kitMetaCsp(readFileSync(join(dir, "app/index.html"), "utf8")));
+  const headersFile = join(out, "_headers");
+  writeFileSync(headersFile, `${readFileSync(headersFile, "utf8").trimEnd()}\n${contributeHeaders(csp)}`);
+}
+
 export async function build({ out, engineDir, fake }: BuildOptions): Promise<void> {
   if (!fake) {
     if (!engineDir)
@@ -91,6 +104,7 @@ export async function build({ out, engineDir, fake }: BuildOptions): Promise<voi
   const headers = readFileSync(join(out, "_headers"), "utf8");
   if (!headers.includes(`Content-Security-Policy: ${CSP}`)) throw new Error("public/_headers does not carry the CSP");
   await buildDocs(out);
+  buildContribute(out);
   const page = readFileSync(join(out, "demo.js"), "utf8");
   if (page.includes("tonalkit_wasm")) throw new Error("demo.js names the engine: only the worker may load it");
   writeFileSync(join(out, "build.json"), `${JSON.stringify({ fake, engine: Boolean(engineDir) && !fake })}\n`);

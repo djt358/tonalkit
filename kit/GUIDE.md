@@ -3,7 +3,7 @@ Hi! I'm building an app that helps people learn Mandarin, and I need your help t
 (FYI: You're not being tested. The app is.)
 
 Open it in Safari, not inside WeChat or another app:
-https://tonalkit.getbendy.app
+https://tonalkit.tech/contribute
 
 What you'll do
 Answer a few quick questions, then read about 70 short cards aloud, one word or phrase at a time. Speak the way you normally do; every accent helps. You can pause and finish later, within a few days. It should take no more than 20 minutes start-to-finish.

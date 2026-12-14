@@ -1,6 +1,6 @@
 # Decisions
 
-The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R129`. Code comments
+The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R130`. Code comments
 and tests cite them as "ruling R27" or just `R27`; this is where they are written down. Each entry
 says what was decided, why, and what it costs if it turns out wrong. The spec
 ([`docs/superpowers/specs/`](superpowers/specs/2026-09-28-tone-assessment-design.md)) says what
@@ -1201,6 +1201,23 @@ register, and a cold start on a short clip has little of it, so 3 and 6 may be c
 speech; the tighter tolerance also grades real speakers more harshly. The English pack may
 reward a reading of a sentence that native listeners would not hear as the intended focus. All
 three need recordings and a fit before any claim beyond "it runs".
+
+### R130: The volunteer kit is served at tonalkit.tech/contribute/, unchanged
+
+**Decision.** `site/build.ts` runs `kit/assemble-site.sh` into `dist/contribute/`, so the kit
+volunteers use is the same files, byte for byte, as `kit/` (the landing page links to it). The
+kit keeps its share-sheet delivery: no upload endpoint, so every promise in `kit/PROMISES.md`
+stands and the consent stays v1. The site-wide `/*` CSP has no `media-src blob:`, which the kit
+needs to play a take back, and browsers enforce every policy they get, so the build appends a
+`/contribute/*` block to `_headers` that detaches the site's CSP and sends the kit's own meta
+policy as a header, plus `object-src 'none'` and `frame-ancestors 'none'`, with
+`X-Robots-Tag: noindex, nofollow`. The site deploys on every change under `kit/`.
+**Why.** One link on the project's own domain for the 15 Dec push, with no new data path and no
+consent change. **Cost if wrong.** The kit now deploys with the site, so a change to `kit/app/`
+can reach a volunteer mid-session (R84 deployed by hand to avoid that): a session in progress on
+the old GitHub Pages origin stays there, and kit changes should wait for quiet periods. The kit
+shares an origin with the demo and docs, so a future script on the site could read the kit's
+IndexedDB; the site has no third-party script today and its CSP forbids one.
 
 ## Process
 
