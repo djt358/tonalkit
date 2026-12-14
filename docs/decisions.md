@@ -1,6 +1,6 @@
 # Decisions
 
-The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R130`. Code comments
+The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R131`. Code comments
 and tests cite them as "ruling R27" or just `R27`; this is where they are written down. Each entry
 says what was decided, why, and what it costs if it turns out wrong. The spec
 ([`docs/superpowers/specs/`](superpowers/specs/2026-09-28-tone-assessment-design.md)) says what
@@ -1218,6 +1218,28 @@ can reach a volunteer mid-session (R84 deployed by hand to avoid that): a sessio
 the old GitHub Pages origin stays there, and kit changes should wait for quiet periods. The kit
 shares an origin with the demo and docs, so a future script on the site could read the kit's
 IndexedDB; the site has no third-party script today and its CSP forbids one.
+
+### R131: Volunteers can send their recordings straight to a private R2 bucket (consent v2)
+
+**Decision.** The kit's done screen gets a Send button (`uploadBundle`, `kit/app/export.js`) that
+POSTs the bundle to `/contribute/upload`, the one path tonalkit.tech's Worker runs first
+(`site/src/worker.ts`); Share and the download stay as the other way. The Worker checks the
+request (same origin, `application/zip`, a declared length under 40 MiB, a kit bundle name),
+rate-limits it per address in memory (6 a minute per Cloudflare location), reads the first zip
+entry and refuses anything that isn't the kit's `session.json`, whose name doesn't match its
+session, or whose consent is older than v2, then stores it in the R2 bucket
+`tonalkit-volunteer-uploads` as `inbox/<deck>/<code>.zip`, so sending again replaces it. The only
+metadata is the consent version. The Worker has request logs off and never stores the address.
+The consent becomes v2.0.0: it names Send, Cloudflare and that nothing about the sender is kept.
+Send is offered only to a session agreed under v2 or later (`canUpload`); a v1 session still sees
+Share alone. The consent's word cap moves from 350 to 370 for the new bullet.
+**Why.** The share sheet asks a volunteer to pick an app and a recipient and send a few MB, which
+loses people; DJ chose share-sheet first and upload after (14 Dec). **Cost if wrong.** A public
+endpoint can be fed junk: the checks keep out anything that isn't shaped like a kit bundle, but a
+determined sender can fill the bucket with valid-looking zips up to the rate limit, which is per
+location and approximate. Cloudflare sees each request in transit under its own terms, which the
+consent states only as "Cloudflare, which hosts this site". A purge must now also delete the
+bucket's object (PROMISES, team routine).
 
 ## Process
 

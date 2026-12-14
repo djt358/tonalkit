@@ -22,6 +22,8 @@ and `explain` against the card's tones and its language's bundled pack (`packs/c
 | `src/audio/` | The recorder (kit capture, resample to 16 kHz, silence check) and the sample WAV reader |
 | `src/readout/` | Scales, advice text, chart annotations, the SVG readout and its animation, chip text |
 | `src/demo/` | Cards, copy, the state machine, push to talk (`ptt.ts`), the page controller |
+| `src/upload/`, `src/worker.ts` | The one Worker route, `POST /contribute/upload`: bundle checks and the handler that stores a volunteer's bundle in R2 (R131) |
+| `src/contribute/` | The `/contribute/*` headers block for the volunteer kit (R130) |
 | `src/build/` | Build-time helpers: syntax highlighting for the developer page |
 | `src/pages/` | `index.html`, `demo.html`, `style.css` |
 | `../fixtures/spoken-413.explain.json` | The engine's Explanation for 一杯水 (the repo fixture; the tests and the dev fake engine import it, no copy here) |
@@ -106,8 +108,9 @@ parity test and the e2e, then `wrangler deploy` from `site/` with
 `cloudflare/wrangler-action`. Without the two secrets below the deploy step is skipped with a
 notice and the run stays green.
 
-`wrangler.jsonc` makes a Worker named `tonalkit-site` with static assets only (no script), and
-attaches `tonalkit.tech` and `www.tonalkit.tech` as Custom Domains. By hand, from `site/` after a release build:
+`wrangler.jsonc` makes a Worker named `tonalkit-site`: static assets, plus one script route,
+`POST /contribute/upload` (`src/worker.ts`, R131), bound to the R2 bucket
+`tonalkit-volunteer-uploads` and a rate limiter, with request logs off. It also attaches `tonalkit.tech` and `www.tonalkit.tech` as Custom Domains. By hand, from `site/` after a release build:
 
 ```sh
 bunx wrangler@4.173.1 deploy --dry-run      # checks the config and lists the files
@@ -138,6 +141,14 @@ bunx wrangler@4.173.1 deploy                # needs CLOUDFLARE_API_TOKEN and CLO
    Domains, and Cloudflare issues the certificates (usually a few minutes). Then check
    `https://tonalkit.tech/demo` and `https://www.tonalkit.tech/demo`: "Try a sample" gives three
    chips, and the response headers carry the CSP.
+
+5. **Create the volunteer upload bucket (R131), before the first deploy that has it.** Dashboard >
+   R2 object storage > Create bucket, name `tonalkit-volunteer-uploads`, location Automatic, default
+   storage class. Leave Public access off and don't connect a custom domain or r2.dev URL: only the
+   Worker binding and your account reach it. The deploy token needs no R2 permission (bindings ride
+   on Workers Scripts > Edit), but a deploy fails while the bucket doesn't exist. Bundles land as
+   `inbox/<deck>/<code>.zip`; download them from the bucket's Objects tab, and delete the object
+   when a volunteer asks to be deleted (kit/PROMISES.md).
 
 `workers_dev` is off: the site answers on tonalkit.tech and www.tonalkit.tech only, and a deploy needs no `workers.dev`
 subdomain on the account. So until the zone from step 1 is active, a deploy fails at the Custom

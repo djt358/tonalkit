@@ -1,4 +1,4 @@
-<!-- consent: v1.0.1 -->
+<!-- consent: v2.0.0 -->
 
 ## What we record
 
@@ -9,11 +9,12 @@
 
 ## Why
 
-We are building Bendy, a Mandarin-learning app, and tonalkit, an open-source library that checks tones and suggests corrections. Your recordings are used only to test the checker on real voices and tune its settings, which are just numbers that can't recreate your voice. 
+We are building Bendy, a Mandarin-learning app, and tonalkit, an open-source tone checker. Your recordings are used only to test the checker on real voices and tune its settings, which are just numbers that can't recreate your voice. 
 
 ## Who gets it
 
-- Your recordings and answers stay on your phone until you tap Share.
+- Your recordings and answers stay on your phone until you tap **Send** or **Share**.
+- **Send** stores them privately at Cloudflare, which hosts this site, for the team only. We keep nothing about who sent them, not even your internet address.
 - One of us will analyze them in a private cloud workspace that only the team can open. We may use an LLM to assist with some analyses, but your data is not retained by the LLM provider.
 - No one else will see or hear them.
 - We may publish overall results and the tuned settings, but we will never release your recordings.

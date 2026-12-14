@@ -1,6 +1,6 @@
 // The session bundle (docs/s05/contracts.md §2): session.json + clips/<card>.wav in a zip named
-// tonekit-<deck id>-<code>.zip, handed to the share sheet (or downloaded where sharing files
-// isn't available).
+// tonekit-<deck id>-<code>.zip, sent to the site's upload path (R131, consent v2 sessions only),
+// or handed to the share sheet (or downloaded where sharing files isn't available).
 import { makeZip } from "./zip.js";
 
 export const SCHEMA = "tonekit.session.v1";
@@ -64,5 +64,30 @@ export async function shareBundle(file, nav = globalThis.navigator) {
     return "shared";
   } catch (e) {
     return e?.name === "AbortError" ? "cancelled" : "failed";
+  }
+}
+
+/** The upload path, relative to app/: /contribute/upload on tonalkit.tech (site/src/upload). */
+export const UPLOAD_URL = "../upload";
+
+/**
+ * Sends the bundle to the site (R131). Same origin, no cookies, nothing cached.
+ * @returns {Promise<"sent"|"refused"|"failed">} refused: the server won't take it (sending again
+ *   won't help, Share still will); failed: try again.
+ */
+export async function uploadBundle(file, fetcher = globalThis.fetch) {
+  try {
+    const res = await fetcher(UPLOAD_URL, {
+      method: "POST",
+      body: file,
+      headers: { "content-type": "application/zip", "x-bundle-name": file.name },
+      credentials: "omit",
+      cache: "no-store",
+    });
+    if (res.status >= 200 && res.status < 300) return "sent";
+    if (res.status >= 400 && res.status < 500 && res.status !== 429) return "refused";
+    return "failed";
+  } catch {
+    return "failed";
   }
 }

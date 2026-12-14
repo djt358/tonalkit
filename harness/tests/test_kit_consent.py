@@ -7,7 +7,7 @@ from kit_support import CONSENT, GUIDE, copy, text
 
 VERSION_LINE = re.compile(r"<!-- consent: v\d+(?:\.\d+)* -->")
 SECTIONS = ["What we record", "Why", "Who gets it", "What will never happen", "How long we keep it", "Your choice"]
-MAX_CONSENT_WORDS = 350  # every word still has to earn its place
+MAX_CONSENT_WORDS = 370  # every word still has to earn its place; v2 adds Send (R131), was 350
 MAX_GUIDE_WORDS = 250
 
 HEADING = re.compile(r"## \S.*")
@@ -74,6 +74,17 @@ def test_the_consent_says_what_was_decided_about_use_place_and_deletion():
     assert "in a private cloud workspace that only the team can open." in consent  # R78: where it is analysed
     assert "(characters or pinyin, simplified or traditional)" in consent  # R74
     assert "can't be pulled back if they're already released, but they contain no audio or identifying data." in consent
+
+
+def test_consent_v2_names_the_upload_where_it_goes_and_what_it_keeps_about_the_sender():
+    # R131: Send uploads to Cloudflare, which hosts the site. v2 is the first consent that says so,
+    # and the server refuses uploads from sessions agreed under v1.
+    first = text(CONSENT).split("\n", 1)[0]
+    assert re.fullmatch(r"<!-- consent: v2(\.\d+)* -->", first)
+    consent = body()
+    assert f"until you tap **{copy()['send.button']}** or **{copy()['share.button']}**." in consent
+    assert "stores them privately at Cloudflare, which hosts this site, for the team only." in consent
+    assert "not even your internet address" in consent
 
 
 def test_volunteer_facing_text_names_no_one():
