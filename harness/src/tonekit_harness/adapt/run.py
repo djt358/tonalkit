@@ -47,6 +47,7 @@ class AdaptOptions:
     corpus_id: str | None = None  # default: the adapter's name (aishell3, thchs30)
     max_syllables: int = DEFAULT_MAX_SYLLABLES
     limit_speakers: int | None = None
+    per_speaker: int | None = None  # keep each speaker's first N usable utterances by id (R136)
 
 
 @dataclass(frozen=True)
@@ -101,11 +102,17 @@ def _refuse_other_corpus(corpus: Path, source: str, pack: Path) -> None:
         raise AdaptError(f"{corpus} has relabels ({RELABEL_LOG}); adapting it again would lose them")
 
 
-def _stage(staged: Path, p: Plan) -> list[Clip]:
+def _stage(staged: Path, p: Plan, per_speaker: int | None = None) -> list[Clip]:
     """Write the kept utterances' audio into `staged`; the rows whose audio converted (the others
-    are dropped, and counted)."""
+    are dropped, and counted). With `per_speaker`, a speaker's utterances past their first
+    `per_speaker` converted ones (in id order, as planned) are dropped before their audio is read."""
     rows = []
+    staged_of: dict[str, int] = {}
     for planned in p.kept:
+        speaker = planned.row.speaker
+        if per_speaker is not None and staged_of.get(speaker, 0) >= per_speaker:
+            p.dropped.add(drops.PER_SPEAKER, planned.utterance.id)
+            continue
         wav = converted(planned.utterance.audio)  # type: ignore[arg-type]
         if wav is None:
             p.dropped.add(drops.BAD_AUDIO, planned.utterance.id)
@@ -114,6 +121,7 @@ def _stage(staged: Path, p: Plan) -> list[Clip]:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(wav)
         rows.append(planned.row)
+        staged_of[speaker] = staged_of.get(speaker, 0) + 1
     return rows
 
 
@@ -132,6 +140,8 @@ def adapt(adapter: ModuleType, src: Path, opts: AdaptOptions) -> AdaptResult:
         raise AdaptError(f"--max-syllables must be at least 1, not {opts.max_syllables}")
     if opts.limit_speakers is not None and opts.limit_speakers < 1:
         raise AdaptError(f"--limit-speakers must be at least 1, not {opts.limit_speakers}")
+    if opts.per_speaker is not None and opts.per_speaker < 1:
+        raise AdaptError(f"--per-speaker must be at least 1, not {opts.per_speaker}")
     cid = _corpus_id(adapter, opts.corpus_id)
     pack = pack_path(opts.repo, LECT)
     corpus = corpus_dir(opts.root, cid)
@@ -147,7 +157,7 @@ def adapt(adapter: ModuleType, src: Path, opts: AdaptOptions) -> AdaptResult:
     made = make_parents(staged)  # the data root and corpora/, when new: removed again on failure
     staged.mkdir()
     try:
-        rows = _stage(staged, p)
+        rows = _stage(staged, p, opts.per_speaker)
         if not rows:
             raise AdaptError(f"no utterance of {src} could be kept ({p.dropped.total} dropped); nothing written")
         speakers = sorted({r.speaker for r in rows})
