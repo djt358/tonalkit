@@ -1012,6 +1012,19 @@ body[data-phase="error"] .sample-row {
   filter: brightness(1.06);
 }
 
+/* The secondary call to action beside the demo: contribute recordings (R130). */
+.site-header nav a.nav-cta-secondary {
+  color: var(--ink);
+  border: 1.5px solid var(--violet);
+  padding: 0.38rem 0.9rem;
+  border-radius: 999px;
+  font-weight: 560;
+}
+
+.site-header nav a.nav-cta-secondary:hover {
+  background: color-mix(in srgb, var(--violet) 12%, transparent);
+}
+
 .home .button-primary {
   background: var(--grad);
   box-shadow: 0 6px 20px -8px var(--violet);
@@ -1027,6 +1040,38 @@ body[data-phase="error"] .sample-row {
   color: #1a1f4d;
   font-weight: 600;
   text-decoration: none;
+}
+
+.hero-text .cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.cta-band .cta-band-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  max-width: none;
+  margin: 0;
+  opacity: 1;
+}
+
+.button-outline-light {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.55rem 1.3rem;
+  border-radius: 999px;
+  border: 1.5px solid rgb(255 255 255 / 0.85);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.button-outline-light:hover {
+  background: rgb(255 255 255 / 0.12);
 }
 
 .button-light:hover {
@@ -1573,8 +1618,14 @@ pre code {
   .io {
     grid-template-columns: 1fr;
   }
-  .site-header nav a:not(.nav-cta) {
+  .site-header nav a:not(.nav-cta, .nav-cta-secondary) {
     display: none;
+  }
+  /* The demo is locked to one screen: on phones its header keeps the wordmark's height. */
+  body:has(main.demo) .site-header nav a.nav-cta-secondary {
+    padding: 0.2rem 0.7rem;
+    font-size: 0.85rem;
+    line-height: 1.2;
   }
   .mini-chips li {
     font-size: 0.72rem;

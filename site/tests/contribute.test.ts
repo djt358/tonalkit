@@ -161,4 +161,26 @@ describe("a build serves the volunteer kit at /contribute/", async () => {
   test("the landing page links to it", () => {
     expect(readFileSync(join(out, "index.html"), "utf8")).toContain(`href="${CONTRIBUTE_PATH}"`);
   });
+
+  test("every primary 'try the demo' call to action has 'contribute' beside it", () => {
+    const home = readFileSync(join(out, "index.html"), "utf8");
+    const demo = readFileSync(join(out, "demo.html"), "utf8");
+    const nav = (page: string) => page.match(/<nav aria-label="Site">([\s\S]*?)<\/nav>/)?.[1] ?? "";
+    expect(nav(home)).toContain('class="nav-cta" href="/demo"');
+    expect(nav(home)).toContain(`class="nav-cta-secondary" href="${CONTRIBUTE_PATH}"`);
+    expect(nav(demo)).toContain(`class="nav-cta-secondary" href="${CONTRIBUTE_PATH}"`);
+    // The hero's buttons and the closing band: the demo and contribute side by side.
+    const hero = home.match(/<p class="cta">([\s\S]*?)<\/p>/)?.[1] ?? "";
+    const band = home.match(/<section class="cta-band"[\s\S]*?<\/section>/)?.[0] ?? "";
+    for (const group of [hero, band]) {
+      expect(group).toContain('href="/demo"');
+      expect(group).toContain(`href="${CONTRIBUTE_PATH}"`);
+    }
+  });
+
+  test("the nav styles its secondary call to action", () => {
+    const css = readFileSync(join(out, "style.css"), "utf8");
+    expect(css).toContain(".site-header nav a.nav-cta-secondary");
+    expect(css).toContain(".button-outline-light");
+  });
 });
