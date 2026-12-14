@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Opened from disk. Nothing leaves this page: no network source is allowed, and the clips play from the folder beside it. -->
+<meta http-equiv="Content-Security-Policy" content="{{CSP}}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>Which tone did you hear?</title>
+<style>{{STYLE}}</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Which tone did you hear?</h1>
+    <p id="progress" role="status"></p>
+  </header>
+  <details id="guide" open>
+    <summary>How this works (2 minutes to read)</summary>
+    <p>You'll hear short words and phrases that volunteers recorded on their phones. For each syllable, pick the tone you <strong>hear</strong>, not the tone the word should have. Some recordings are wrong on purpose, so trust your ears.</p>
+    <ol>
+      <li>Tap <strong>Play</strong> (or press Space). Replay as often as you like.</li>
+      <li>For each syllable, pick a tone: 1 high level, 2 rising, 3 dipping, 4 falling, 5 neutral. Keys 1 to 5 work too.</li>
+      <li>Not sure? Tap <strong>Can't tell</strong>. That's a useful answer, not a failure.</li>
+      <li>Tap <strong>Next</strong>. About 15 minutes for 50 clips.</li>
+    </ol>
+    <p>Go with your first instinct. Mark what was said, even where a tone usually changes (你好 said as ní hǎo: mark 2 then 3). If a recording is broken or silent, mark Can't tell.</p>
+    <p>You can close this page and come back later in the same browser. When you're done, tap <strong>Save answers</strong> at the bottom and send that file back. Then delete this folder: these are volunteers' voices, so please don't share or post them.</p>
+  </details>
+
+  <section id="clip" aria-live="polite">
+    <button id="play" type="button" class="play">▶ Play</button>
+    <ol id="syllables"></ol>
+    <nav>
+      <button id="back" type="button">← Back</button>
+      <button id="next" type="button">Next →</button>
+    </nav>
+  </section>
+  <section id="done" hidden>
+    <h2>All done. Thank you!</h2>
+    <p>Tap <strong>Save answers</strong>, then send the file it saves back. You can still go back and change any answer first.</p>
+  </section>
+  <footer>
+    <button id="save" type="button" class="save">Save answers</button>
+    <span id="saved" role="status"></span>
+    <p class="keys">Keys: <kbd>Space</kbd> play · <kbd>1</kbd>–<kbd>5</kbd> tone for the highlighted syllable · <kbd>0</kbd> can't tell · <kbd>←</kbd><kbd>→</kbd> clip</p>
+    <p class="keys">Your answers are kept in this browser as you go, so you can close the page and come back.</p>
+  </footer>
+</main>
+<audio id="audio" preload="auto"></audio>
+<script type="application/json" id="rate-data">{{DATA}}</script>
+<script>{{SCRIPT}}</script>
+</body>
+</html>
