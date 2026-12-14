@@ -1,6 +1,6 @@
 # Decisions
 
-The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R133`. Code comments
+The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R137`. Code comments
 and tests cite them as "ruling R27" or just `R27`; this is where they are written down. Each entry
 says what was decided, why, and what it costs if it turns out wrong. The spec
 ([`docs/superpowers/specs/`](superpowers/specs/2026-09-28-tone-assessment-design.md)) says what
@@ -293,7 +293,7 @@ moves all three numbers by up to max_share of its distance (a 5 s shout an octav
 median and ceiling 0.3 to 0.4 st, where the pool's ceiling moved 1 st and its median 0.1). While
 cold one utterance can move it half way.
 
-### R134: A cold register is graded with the take's own range blended in
+### R137: A cold register is graded with the take's own range blended in
 
 **Decision.** When the caller gives a register that is still cold (fewer than 30 syllables), the
 syllables are graded, and `explain`'s pitch trace drawn, against that register moved toward the

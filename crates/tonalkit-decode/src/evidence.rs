@@ -40,7 +40,7 @@ const MIN_TAIL_FRAMES: usize = 5;
 
 /// The evidence of every distinct nucleus of `a`, in frame order: its TBU ([`tbu_spans`], falling
 /// back to the speech region's edges, or the track's without one) and the shape of its own voiced
-/// run there, normalised by the analysis's grading register ([`grading_register`], ruling R134),
+/// run there, normalised by the analysis's grading register ([`grading_register`], ruling R137),
 /// with the frames beside a coarticulated edge left out ([`joins`], ruling R61).
 pub(crate) fn tbus(a: &Analysis) -> Vec<Tbu> {
     let mut nuclei: Vec<u32> = a.nuclei.iter().map(|n| n.frame).collect();

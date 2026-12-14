@@ -66,7 +66,7 @@ pub fn explain(
     }
 
     let frames = u32::try_from(a.f0.frames.len()).unwrap_or(u32::MAX);
-    // The register the syllables were graded against, so the trace and the shapes agree (R134).
+    // The register the syllables were graded against, so the trace and the shapes agree (R137).
     let register = grading_register(a);
     let pitch =
         a.f0.frames

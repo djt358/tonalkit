@@ -1,4 +1,4 @@
-//! `grading_register` (ruling R134): a cold given register is moved toward the utterance's own
+//! `grading_register` (ruling R137): a cold given register is moved toward the utterance's own
 //! p5, p50 and p95 by `u/(n+u) · (1 − n/30)` before grading, so a one-syllable first take can't
 //! set the range on its own; a warm one is left alone.
 

@@ -31,7 +31,7 @@ use tonalkit_pack::{Expectation, LanguagePack, PackError, TargetContext};
 
 use crate::closed::Decoder;
 
-/// The register every shape of `a` is normalised by (ruling R134): a given register, moved while
+/// The register every shape of `a` is normalised by (ruling R137): a given register, moved while
 /// it is cold toward the utterance's own range ([`tonalkit_shape::grading_register`], the nuclei
 /// counting as its syllables), or the utterance's cold start as it is. `a.register` stays what
 /// the caller gave, so `register_update` and the rolling registers learn from the utterance once.

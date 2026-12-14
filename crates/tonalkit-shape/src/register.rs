@@ -135,7 +135,7 @@ pub(crate) fn merge_at_least(
     })
 }
 
-/// The register to grade an utterance against when the caller gave `given` (ruling R134).
+/// The register to grade an utterance against when the caller gave `given` (ruling R137).
 ///
 /// A cold `given` rests on few syllables (one, after a one-syllable first take, where it is a
 /// 4 st band around a single pitch), so it is moved toward the utterance's own p5, p50 and p95

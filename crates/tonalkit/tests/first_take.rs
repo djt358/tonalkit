@@ -1,4 +1,4 @@
-//! A one-syllable first take must not set the speaker's range on its own (ruling R134).
+//! A one-syllable first take must not set the speaker's range on its own (ruling R137).
 //!
 //! The demo and a fresh app start with no register: the first take is graded from its own cold
 //! start, and its `register_update` (or its rolled register, R111) grades the next take. When
@@ -149,7 +149,7 @@ fn a_lone_tone_1_first_take_does_not_wreck_the_next_take() {
 
 #[test]
 fn a_warm_register_grades_exactly_as_before() {
-    // R134 touches only cold registers: the warm one is used as given, whatever the take.
+    // R137 touches only cold registers: the warm one is used as given, whatever the take.
     let pack = cmn();
     let speaker = &FLUENT_SPEAKERS[0];
     let warm = speaker.register();
@@ -193,11 +193,11 @@ fn the_analysis_keeps_the_given_register_and_the_update_learns_the_take_once() {
     );
 }
 
-/// The table for ruling R134: how a fluent second take grades after each kind of first take,
+/// The table for ruling R137: how a fluent second take grades after each kind of first take,
 /// every reading and every speaker, with the substitution sweep's counts.
 /// `cargo test --release -p tonalkit --test first_take -- --ignored --nocapture`
 #[test]
-#[ignore = "about a minute in release; prints the R134 table"]
+#[ignore = "about a minute in release; prints the R137 table"]
 fn first_take_sweep() {
     let pack = cmn();
     let mut table = String::new();

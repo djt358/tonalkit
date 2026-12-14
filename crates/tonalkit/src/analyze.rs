@@ -124,7 +124,7 @@ pub(crate) fn usable(r: &Register) -> bool {
 ///    million syllables) is replaced by that cold start and flagged `InvalidRegister` too: a
 ///    corrupted persisted register must not stop grading. `register` is kept as given; while it
 ///    is cold the syllables are graded against it blended with the utterance's own range
-///    ([`tonalkit_decode::grading_register`], ruling R134).
+///    ([`tonalkit_decode::grading_register`], ruling R137).
 ///
 /// # Errors
 ///
