@@ -1,6 +1,6 @@
 # Decisions
 
-The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R143`. Code comments
+The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R147`. Code comments
 and tests cite them as "ruling R27" or just `R27`; this is where they are written down. Each entry
 says what was decided, why, and what it costs if it turns out wrong. The spec
 ([`docs/superpowers/specs/`](superpowers/specs/2026-09-28-tone-assessment-design.md)) says what
@@ -803,6 +803,19 @@ of the sweep is a gate verdict. The library still neither loads nor runs the mod
 engine already fuses external neural evidence, so the gate can be read with the model before any
 engine or binding change; the sweep says whether the evidence helps at all. **Cost if wrong.**
 Choosing β from the sweep would tune on the gate; that waits for a fit on calib speakers.
+
+### R147: Training can scale the model's width and reports train accuracy each epoch
+
+**Decision.** `tkh nn train --width W` multiplies every channel count of the default `tone-cnn-v1`
+shape (convolutions and hidden layer) by W, rounded and at least 1; kernels, strides, inputs and
+outputs stay, so the weights load in `tonalkit-nn` unchanged and the manifest records the shape.
+Each epoch also reports accuracy on a fixed, seeded sample of at most 20,000 training rows next to
+dev accuracy. **Why.** On AISHELL-3, five times the data (20 to 100 clips per speaker) moved
+held-out tone ID only 0.625 to 0.642 (DJ, 16 Dec). Train accuracy near dev says the model underfits,
+so capacity or features limit it; train well above dev says it overfits, so data or regularisation
+do. A wider run is the cheapest test of capacity. **Cost if wrong.** A wider model costs roughly
+the square of W in training time and in the shipped file's size; the library's budget still decides
+what ships.
 
 ## Data, licensing and the gate
 
