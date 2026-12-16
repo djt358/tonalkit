@@ -1,0 +1,1662 @@
+{
+  "deck": {
+    "id": "yor-v1",
+    "lect": "yor",
+    "version": 1,
+    "title": "Yorùbá tones: words and short phrases"
+  },
+  "card": [
+    {
+      "id": "r01",
+      "set": "register",
+      "label": "correct",
+      "text": "bá ba bà",
+      "pinyin": "bá ba bà",
+      "citation_pinyin": "bá ba bà",
+      "context": "isolated",
+      "intended": {
+        "id": "r01",
+        "tones": [
+          "H",
+          "M",
+          "L"
+        ],
+        "labels": [
+          "ba",
+          "ba",
+          "ba"
+        ]
+      },
+      "produced_tones": [
+        "H",
+        "M",
+        "L"
+      ],
+      "distractors": [],
+      "prompt_note": "Three separate sounds, high, mid and low, with a short pause between each. You'll read this card 8 times in a row.",
+      "status": "unverified"
+    },
+    {
+      "id": "r02",
+      "set": "register",
+      "label": "correct",
+      "text": "bá ba bà",
+      "pinyin": "bá ba bà",
+      "citation_pinyin": "bá ba bà",
+      "context": "isolated",
+      "intended": {
+        "id": "r02",
+        "tones": [
+          "H",
+          "M",
+          "L"
+        ],
+        "labels": [
+          "ba",
+          "ba",
+          "ba"
+        ]
+      },
+      "produced_tones": [
+        "H",
+        "M",
+        "L"
+      ],
+      "distractors": [],
+      "prompt_note": "Again, 2 of 8. Three separate sounds, high, mid and low, with a short pause between each.",
+      "status": "unverified"
+    },
+    {
+      "id": "r03",
+      "set": "register",
+      "label": "correct",
+      "text": "bá ba bà",
+      "pinyin": "bá ba bà",
+      "citation_pinyin": "bá ba bà",
+      "context": "isolated",
+      "intended": {
+        "id": "r03",
+        "tones": [
+          "H",
+          "M",
+          "L"
+        ],
+        "labels": [
+          "ba",
+          "ba",
+          "ba"
+        ]
+      },
+      "produced_tones": [
+        "H",
+        "M",
+        "L"
+      ],
+      "distractors": [],
+      "prompt_note": "Again, 3 of 8. Three separate sounds, high, mid and low, with a short pause between each.",
+      "status": "unverified"
+    },
+    {
+      "id": "r04",
+      "set": "register",
+      "label": "correct",
+      "text": "bá ba bà",
+      "pinyin": "bá ba bà",
+      "citation_pinyin": "bá ba bà",
+      "context": "isolated",
+      "intended": {
+        "id": "r04",
+        "tones": [
+          "H",
+          "M",
+          "L"
+        ],
+        "labels": [
+          "ba",
+          "ba",
+          "ba"
+        ]
+      },
+      "produced_tones": [
+        "H",
+        "M",
+        "L"
+      ],
+      "distractors": [],
+      "prompt_note": "Again, 4 of 8. Three separate sounds, high, mid and low, with a short pause between each.",
+      "status": "unverified"
+    },
+    {
+      "id": "r05",
+      "set": "register",
+      "label": "correct",
+      "text": "bá ba bà",
+      "pinyin": "bá ba bà",
+      "citation_pinyin": "bá ba bà",
+      "context": "isolated",
+      "intended": {
+        "id": "r05",
+        "tones": [
+          "H",
+          "M",
+          "L"
+        ],
+        "labels": [
+          "ba",
+          "ba",
+          "ba"
+        ]
+      },
+      "produced_tones": [
+        "H",
+        "M",
+        "L"
+      ],
+      "distractors": [],
+      "prompt_note": "Again, 5 of 8. Three separate sounds, high, mid and low, with a short pause between each.",
+      "status": "unverified"
+    },
+    {
+      "id": "r06",
+      "set": "register",
+      "label": "correct",
+      "text": "bá ba bà",
+      "pinyin": "bá ba bà",
+      "citation_pinyin": "bá ba bà",
+      "context": "isolated",
+      "intended": {
+        "id": "r06",
+        "tones": [
+          "H",
+          "M",
+          "L"
+        ],
+        "labels": [
+          "ba",
+          "ba",
+          "ba"
+        ]
+      },
+      "produced_tones": [
+        "H",
+        "M",
+        "L"
+      ],
+      "distractors": [],
+      "prompt_note": "Again, 6 of 8. Three separate sounds, high, mid and low, with a short pause between each.",
+      "status": "unverified"
+    },
+    {
+      "id": "r07",
+      "set": "register",
+      "label": "correct",
+      "text": "bá ba bà",
+      "pinyin": "bá ba bà",
+      "citation_pinyin": "bá ba bà",
+      "context": "isolated",
+      "intended": {
+        "id": "r07",
+        "tones": [
+          "H",
+          "M",
+          "L"
+        ],
+        "labels": [
+          "ba",
+          "ba",
+          "ba"
+        ]
+      },
+      "produced_tones": [
+        "H",
+        "M",
+        "L"
+      ],
+      "distractors": [],
+      "prompt_note": "Again, 7 of 8. Three separate sounds, high, mid and low, with a short pause between each.",
+      "status": "unverified"
+    },
+    {
+      "id": "r08",
+      "set": "register",
+      "label": "correct",
+      "text": "bá ba bà",
+      "pinyin": "bá ba bà",
+      "citation_pinyin": "bá ba bà",
+      "context": "isolated",
+      "intended": {
+        "id": "r08",
+        "tones": [
+          "H",
+          "M",
+          "L"
+        ],
+        "labels": [
+          "ba",
+          "ba",
+          "ba"
+        ]
+      },
+      "produced_tones": [
+        "H",
+        "M",
+        "L"
+      ],
+      "distractors": [],
+      "prompt_note": "Again, 8 of 8. Three separate sounds, high, mid and low, with a short pause between each.",
+      "status": "unverified"
+    },
+    {
+      "id": "m01-a",
+      "set": "diag_minimal",
+      "label": "correct",
+      "text": "ọkọ",
+      "pinyin": "ọkọ",
+      "citation_pinyin": "ọkọ",
+      "context": "isolated",
+      "intended": {
+        "id": "m01-a",
+        "tones": [
+          "M",
+          "M"
+        ],
+        "labels": [
+          "ọ",
+          "kọ"
+        ]
+      },
+      "produced_tones": [
+        "M",
+        "M"
+      ],
+      "distractors": [
+        {
+          "id": "m01-b",
+          "tones": [
+            "M",
+            "L"
+          ],
+          "labels": [
+            "ọ",
+            "kọ"
+          ]
+        },
+        {
+          "id": "m01-c",
+          "tones": [
+            "M",
+            "H"
+          ],
+          "labels": [
+            "ọ",
+            "kọ"
+          ]
+        },
+        {
+          "id": "m01-d",
+          "tones": [
+            "L",
+            "L"
+          ],
+          "labels": [
+            "ọ",
+            "kọ"
+          ]
+        }
+      ],
+      "prompt_note": "Meaning: husband.",
+      "status": "unverified",
+      "pair": "m01"
+    },
+    {
+      "id": "m01-b",
+      "set": "diag_minimal",
+      "label": "correct",
+      "text": "ọkọ̀",
+      "pinyin": "ọkọ̀",
+      "citation_pinyin": "ọkọ̀",
+      "context": "isolated",
+      "intended": {
+        "id": "m01-b",
+        "tones": [
+          "M",
+          "L"
+        ],
+        "labels": [
+          "ọ",
+          "kọ"
+        ]
+      },
+      "produced_tones": [
+        "M",
+        "L"
+      ],
+      "distractors": [
+        {
+          "id": "m01-a",
+          "tones": [
+            "M",
+            "M"
+          ],
+          "labels": [
+            "ọ",
+            "kọ"
+          ]
+        },
+        {
+          "id": "m01-c",
+          "tones": [
+            "M",
+            "H"
+          ],
+          "labels": [
+            "ọ",
+            "kọ"
+          ]
+        },
+        {
+          "id": "m01-d",
+          "tones": [
+            "L",
+            "L"
+          ],
+          "labels": [
+            "ọ",
+            "kọ"
+          ]
+        }
+      ],
+      "prompt_note": "Meaning: vehicle (boat, car).",
+      "status": "unverified",
+      "pair": "m01"
+    },
+    {
+      "id": "m01-c",
+      "set": "diag_minimal",
+      "label": "correct",
+      "text": "ọkọ́",
+      "pinyin": "ọkọ́",
+      "citation_pinyin": "ọkọ́",
+      "context": "isolated",
+      "intended": {
+        "id": "m01-c",
+        "tones": [
+          "M",
+          "H"
+        ],
+        "labels": [
+          "ọ",
+          "kọ"
+        ]
+      },
+      "produced_tones": [
+        "M",
+        "H"
+      ],
+      "distractors": [
+        {
+          "id": "m01-a",
+          "tones": [
+            "M",
+            "M"
+          ],
+          "labels": [
+            "ọ",
+            "kọ"
+          ]
+        },
+        {
+          "id": "m01-b",
+          "tones": [
+            "M",
+            "L"
+          ],
+          "labels": [
+            "ọ",
+            "kọ"
+          ]
+        },
+        {
+          "id": "m01-d",
+          "tones": [
+            "L",
+            "L"
+          ],
+          "labels": [
+            "ọ",
+            "kọ"
+          ]
+        }
+      ],
+      "prompt_note": "Meaning: hoe.",
+      "status": "unverified",
+      "pair": "m01"
+    },
+    {
+      "id": "m01-d",
+      "set": "diag_minimal",
+      "label": "correct",
+      "text": "ọ̀kọ̀",
+      "pinyin": "ọ̀kọ̀",
+      "citation_pinyin": "ọ̀kọ̀",
+      "context": "isolated",
+      "intended": {
+        "id": "m01-d",
+        "tones": [
+          "L",
+          "L"
+        ],
+        "labels": [
+          "ọ",
+          "kọ"
+        ]
+      },
+      "produced_tones": [
+        "L",
+        "L"
+      ],
+      "distractors": [
+        {
+          "id": "m01-a",
+          "tones": [
+            "M",
+            "M"
+          ],
+          "labels": [
+            "ọ",
+            "kọ"
+          ]
+        },
+        {
+          "id": "m01-b",
+          "tones": [
+            "M",
+            "L"
+          ],
+          "labels": [
+            "ọ",
+            "kọ"
+          ]
+        },
+        {
+          "id": "m01-c",
+          "tones": [
+            "M",
+            "H"
+          ],
+          "labels": [
+            "ọ",
+            "kọ"
+          ]
+        }
+      ],
+      "prompt_note": "Meaning: spear.",
+      "status": "unverified",
+      "pair": "m01"
+    },
+    {
+      "id": "m02-a",
+      "set": "diag_minimal",
+      "label": "correct",
+      "text": "igba",
+      "pinyin": "igba",
+      "citation_pinyin": "igba",
+      "context": "isolated",
+      "intended": {
+        "id": "m02-a",
+        "tones": [
+          "M",
+          "M"
+        ],
+        "labels": [
+          "i",
+          "gba"
+        ]
+      },
+      "produced_tones": [
+        "M",
+        "M"
+      ],
+      "distractors": [
+        {
+          "id": "m02-b",
+          "tones": [
+            "L",
+            "L"
+          ],
+          "labels": [
+            "i",
+            "gba"
+          ]
+        },
+        {
+          "id": "m02-c",
+          "tones": [
+            "M",
+            "H"
+          ],
+          "labels": [
+            "i",
+            "gba"
+          ]
+        },
+        {
+          "id": "m02-d",
+          "tones": [
+            "L",
+            "H"
+          ],
+          "labels": [
+            "i",
+            "gba"
+          ]
+        }
+      ],
+      "prompt_note": "Meaning: two hundred.",
+      "status": "unverified",
+      "pair": "m02"
+    },
+    {
+      "id": "m02-b",
+      "set": "diag_minimal",
+      "label": "correct",
+      "text": "ìgbà",
+      "pinyin": "ìgbà",
+      "citation_pinyin": "ìgbà",
+      "context": "isolated",
+      "intended": {
+        "id": "m02-b",
+        "tones": [
+          "L",
+          "L"
+        ],
+        "labels": [
+          "i",
+          "gba"
+        ]
+      },
+      "produced_tones": [
+        "L",
+        "L"
+      ],
+      "distractors": [
+        {
+          "id": "m02-a",
+          "tones": [
+            "M",
+            "M"
+          ],
+          "labels": [
+            "i",
+            "gba"
+          ]
+        },
+        {
+          "id": "m02-c",
+          "tones": [
+            "M",
+            "H"
+          ],
+          "labels": [
+            "i",
+            "gba"
+          ]
+        },
+        {
+          "id": "m02-d",
+          "tones": [
+            "L",
+            "H"
+          ],
+          "labels": [
+            "i",
+            "gba"
+          ]
+        }
+      ],
+      "prompt_note": "Meaning: time.",
+      "status": "unverified",
+      "pair": "m02"
+    },
+    {
+      "id": "m02-c",
+      "set": "diag_minimal",
+      "label": "correct",
+      "text": "igbá",
+      "pinyin": "igbá",
+      "citation_pinyin": "igbá",
+      "context": "isolated",
+      "intended": {
+        "id": "m02-c",
+        "tones": [
+          "M",
+          "H"
+        ],
+        "labels": [
+          "i",
+          "gba"
+        ]
+      },
+      "produced_tones": [
+        "M",
+        "H"
+      ],
+      "distractors": [
+        {
+          "id": "m02-a",
+          "tones": [
+            "M",
+            "M"
+          ],
+          "labels": [
+            "i",
+            "gba"
+          ]
+        },
+        {
+          "id": "m02-b",
+          "tones": [
+            "L",
+            "L"
+          ],
+          "labels": [
+            "i",
+            "gba"
+          ]
+        },
+        {
+          "id": "m02-d",
+          "tones": [
+            "L",
+            "H"
+          ],
+          "labels": [
+            "i",
+            "gba"
+          ]
+        }
+      ],
+      "prompt_note": "Meaning: calabash.",
+      "status": "unverified",
+      "pair": "m02"
+    },
+    {
+      "id": "m02-d",
+      "set": "diag_minimal",
+      "label": "correct",
+      "text": "ìgbá",
+      "pinyin": "ìgbá",
+      "citation_pinyin": "ìgbá",
+      "context": "isolated",
+      "intended": {
+        "id": "m02-d",
+        "tones": [
+          "L",
+          "H"
+        ],
+        "labels": [
+          "i",
+          "gba"
+        ]
+      },
+      "produced_tones": [
+        "L",
+        "H"
+      ],
+      "distractors": [
+        {
+          "id": "m02-a",
+          "tones": [
+            "M",
+            "M"
+          ],
+          "labels": [
+            "i",
+            "gba"
+          ]
+        },
+        {
+          "id": "m02-b",
+          "tones": [
+            "L",
+            "L"
+          ],
+          "labels": [
+            "i",
+            "gba"
+          ]
+        },
+        {
+          "id": "m02-c",
+          "tones": [
+            "M",
+            "H"
+          ],
+          "labels": [
+            "i",
+            "gba"
+          ]
+        }
+      ],
+      "prompt_note": "Meaning: garden egg.",
+      "status": "unverified",
+      "pair": "m02"
+    },
+    {
+      "id": "m03-a",
+      "set": "diag_minimal",
+      "label": "correct",
+      "text": "ọwọ́",
+      "pinyin": "ọwọ́",
+      "citation_pinyin": "ọwọ́",
+      "context": "isolated",
+      "intended": {
+        "id": "m03-a",
+        "tones": [
+          "M",
+          "H"
+        ],
+        "labels": [
+          "ọ",
+          "wọ"
+        ]
+      },
+      "produced_tones": [
+        "M",
+        "H"
+      ],
+      "distractors": [
+        {
+          "id": "m03-b",
+          "tones": [
+            "M",
+            "L"
+          ],
+          "labels": [
+            "ọ",
+            "wọ"
+          ]
+        },
+        {
+          "id": "m03-c",
+          "tones": [
+            "L",
+            "L"
+          ],
+          "labels": [
+            "ọ",
+            "wọ"
+          ]
+        }
+      ],
+      "prompt_note": "Meaning: hand.",
+      "status": "unverified",
+      "pair": "m03"
+    },
+    {
+      "id": "m03-b",
+      "set": "diag_minimal",
+      "label": "correct",
+      "text": "ọwọ̀",
+      "pinyin": "ọwọ̀",
+      "citation_pinyin": "ọwọ̀",
+      "context": "isolated",
+      "intended": {
+        "id": "m03-b",
+        "tones": [
+          "M",
+          "L"
+        ],
+        "labels": [
+          "ọ",
+          "wọ"
+        ]
+      },
+      "produced_tones": [
+        "M",
+        "L"
+      ],
+      "distractors": [
+        {
+          "id": "m03-a",
+          "tones": [
+            "M",
+            "H"
+          ],
+          "labels": [
+            "ọ",
+            "wọ"
+          ]
+        },
+        {
+          "id": "m03-c",
+          "tones": [
+            "L",
+            "L"
+          ],
+          "labels": [
+            "ọ",
+            "wọ"
+          ]
+        }
+      ],
+      "prompt_note": "Meaning: broom.",
+      "status": "unverified",
+      "pair": "m03"
+    },
+    {
+      "id": "m03-c",
+      "set": "diag_minimal",
+      "label": "correct",
+      "text": "ọ̀wọ̀",
+      "pinyin": "ọ̀wọ̀",
+      "citation_pinyin": "ọ̀wọ̀",
+      "context": "isolated",
+      "intended": {
+        "id": "m03-c",
+        "tones": [
+          "L",
+          "L"
+        ],
+        "labels": [
+          "ọ",
+          "wọ"
+        ]
+      },
+      "produced_tones": [
+        "L",
+        "L"
+      ],
+      "distractors": [
+        {
+          "id": "m03-a",
+          "tones": [
+            "M",
+            "H"
+          ],
+          "labels": [
+            "ọ",
+            "wọ"
+          ]
+        },
+        {
+          "id": "m03-b",
+          "tones": [
+            "M",
+            "L"
+          ],
+          "labels": [
+            "ọ",
+            "wọ"
+          ]
+        }
+      ],
+      "prompt_note": "Meaning: respect.",
+      "status": "unverified",
+      "pair": "m03"
+    },
+    {
+      "id": "m04-a",
+      "set": "diag_minimal",
+      "label": "correct",
+      "text": "apá",
+      "pinyin": "apá",
+      "citation_pinyin": "apá",
+      "context": "isolated",
+      "intended": {
+        "id": "m04-a",
+        "tones": [
+          "M",
+          "H"
+        ],
+        "labels": [
+          "a",
+          "pa"
+        ]
+      },
+      "produced_tones": [
+        "M",
+        "H"
+      ],
+      "distractors": [
+        {
+          "id": "m04-b",
+          "tones": [
+            "L",
+            "H"
+          ],
+          "labels": [
+            "a",
+            "pa"
+          ]
+        },
+        {
+          "id": "m04-c",
+          "tones": [
+            "L",
+            "L"
+          ],
+          "labels": [
+            "a",
+            "pa"
+          ]
+        }
+      ],
+      "prompt_note": "Meaning: arm.",
+      "status": "unverified",
+      "pair": "m04"
+    },
+    {
+      "id": "m04-b",
+      "set": "diag_minimal",
+      "label": "correct",
+      "text": "àpá",
+      "pinyin": "àpá",
+      "citation_pinyin": "àpá",
+      "context": "isolated",
+      "intended": {
+        "id": "m04-b",
+        "tones": [
+          "L",
+          "H"
+        ],
+        "labels": [
+          "a",
+          "pa"
+        ]
+      },
+      "produced_tones": [
+        "L",
+        "H"
+      ],
+      "distractors": [
+        {
+          "id": "m04-a",
+          "tones": [
+            "M",
+            "H"
+          ],
+          "labels": [
+            "a",
+            "pa"
+          ]
+        },
+        {
+          "id": "m04-c",
+          "tones": [
+            "L",
+            "L"
+          ],
+          "labels": [
+            "a",
+            "pa"
+          ]
+        }
+      ],
+      "prompt_note": "Meaning: scar.",
+      "status": "unverified",
+      "pair": "m04"
+    },
+    {
+      "id": "m04-c",
+      "set": "diag_minimal",
+      "label": "correct",
+      "text": "àpà",
+      "pinyin": "àpà",
+      "citation_pinyin": "àpà",
+      "context": "isolated",
+      "intended": {
+        "id": "m04-c",
+        "tones": [
+          "L",
+          "L"
+        ],
+        "labels": [
+          "a",
+          "pa"
+        ]
+      },
+      "produced_tones": [
+        "L",
+        "L"
+      ],
+      "distractors": [
+        {
+          "id": "m04-a",
+          "tones": [
+            "M",
+            "H"
+          ],
+          "labels": [
+            "a",
+            "pa"
+          ]
+        },
+        {
+          "id": "m04-b",
+          "tones": [
+            "L",
+            "H"
+          ],
+          "labels": [
+            "a",
+            "pa"
+          ]
+        }
+      ],
+      "prompt_note": "Meaning: wasteful person.",
+      "status": "unverified",
+      "pair": "m04"
+    },
+    {
+      "id": "m05-a",
+      "set": "diag_minimal",
+      "label": "correct",
+      "text": "ìlú",
+      "pinyin": "ìlú",
+      "citation_pinyin": "ìlú",
+      "context": "isolated",
+      "intended": {
+        "id": "m05-a",
+        "tones": [
+          "L",
+          "H"
+        ],
+        "labels": [
+          "i",
+          "lu"
+        ]
+      },
+      "produced_tones": [
+        "L",
+        "H"
+      ],
+      "distractors": [
+        {
+          "id": "m05-b",
+          "tones": [
+            "L",
+            "L"
+          ],
+          "labels": [
+            "i",
+            "lu"
+          ]
+        }
+      ],
+      "prompt_note": "Meaning: town.",
+      "status": "unverified",
+      "pair": "m05"
+    },
+    {
+      "id": "m05-b",
+      "set": "diag_minimal",
+      "label": "correct",
+      "text": "ìlù",
+      "pinyin": "ìlù",
+      "citation_pinyin": "ìlù",
+      "context": "isolated",
+      "intended": {
+        "id": "m05-b",
+        "tones": [
+          "L",
+          "L"
+        ],
+        "labels": [
+          "i",
+          "lu"
+        ]
+      },
+      "produced_tones": [
+        "L",
+        "L"
+      ],
+      "distractors": [
+        {
+          "id": "m05-a",
+          "tones": [
+            "L",
+            "H"
+          ],
+          "labels": [
+            "i",
+            "lu"
+          ]
+        }
+      ],
+      "prompt_note": "Meaning: drum.",
+      "status": "unverified",
+      "pair": "m05"
+    },
+    {
+      "id": "m06-a",
+      "set": "diag_minimal",
+      "label": "correct",
+      "text": "owó",
+      "pinyin": "owó",
+      "citation_pinyin": "owó",
+      "context": "isolated",
+      "intended": {
+        "id": "m06-a",
+        "tones": [
+          "M",
+          "H"
+        ],
+        "labels": [
+          "o",
+          "wo"
+        ]
+      },
+      "produced_tones": [
+        "M",
+        "H"
+      ],
+      "distractors": [
+        {
+          "id": "m06-b",
+          "tones": [
+            "L",
+            "L"
+          ],
+          "labels": [
+            "o",
+            "wo"
+          ]
+        }
+      ],
+      "prompt_note": "Meaning: money.",
+      "status": "unverified",
+      "pair": "m06"
+    },
+    {
+      "id": "m06-b",
+      "set": "diag_minimal",
+      "label": "correct",
+      "text": "òwò",
+      "pinyin": "òwò",
+      "citation_pinyin": "òwò",
+      "context": "isolated",
+      "intended": {
+        "id": "m06-b",
+        "tones": [
+          "L",
+          "L"
+        ],
+        "labels": [
+          "o",
+          "wo"
+        ]
+      },
+      "produced_tones": [
+        "L",
+        "L"
+      ],
+      "distractors": [
+        {
+          "id": "m06-a",
+          "tones": [
+            "M",
+            "H"
+          ],
+          "labels": [
+            "o",
+            "wo"
+          ]
+        }
+      ],
+      "prompt_note": "Meaning: trade.",
+      "status": "unverified",
+      "pair": "m06"
+    },
+    {
+      "id": "m07-a",
+      "set": "diag_minimal",
+      "label": "correct",
+      "text": "wá",
+      "pinyin": "wá",
+      "citation_pinyin": "wá",
+      "context": "isolated",
+      "intended": {
+        "id": "m07-a",
+        "tones": [
+          "H"
+        ],
+        "labels": [
+          "wa"
+        ]
+      },
+      "produced_tones": [
+        "H"
+      ],
+      "distractors": [
+        {
+          "id": "m07-b",
+          "tones": [
+            "M"
+          ],
+          "labels": [
+            "wa"
+          ]
+        },
+        {
+          "id": "m07-c",
+          "tones": [
+            "L"
+          ],
+          "labels": [
+            "wa"
+          ]
+        }
+      ],
+      "prompt_note": "Meaning: come.",
+      "status": "unverified",
+      "pair": "m07"
+    },
+    {
+      "id": "m07-b",
+      "set": "diag_minimal",
+      "label": "correct",
+      "text": "wa",
+      "pinyin": "wa",
+      "citation_pinyin": "wa",
+      "context": "isolated",
+      "intended": {
+        "id": "m07-b",
+        "tones": [
+          "M"
+        ],
+        "labels": [
+          "wa"
+        ]
+      },
+      "produced_tones": [
+        "M"
+      ],
+      "distractors": [
+        {
+          "id": "m07-a",
+          "tones": [
+            "H"
+          ],
+          "labels": [
+            "wa"
+          ]
+        },
+        {
+          "id": "m07-c",
+          "tones": [
+            "L"
+          ],
+          "labels": [
+            "wa"
+          ]
+        }
+      ],
+      "prompt_note": "Meaning: us, our.",
+      "status": "unverified",
+      "pair": "m07"
+    },
+    {
+      "id": "m07-c",
+      "set": "diag_minimal",
+      "label": "correct",
+      "text": "wà",
+      "pinyin": "wà",
+      "citation_pinyin": "wà",
+      "context": "isolated",
+      "intended": {
+        "id": "m07-c",
+        "tones": [
+          "L"
+        ],
+        "labels": [
+          "wa"
+        ]
+      },
+      "produced_tones": [
+        "L"
+      ],
+      "distractors": [
+        {
+          "id": "m07-a",
+          "tones": [
+            "H"
+          ],
+          "labels": [
+            "wa"
+          ]
+        },
+        {
+          "id": "m07-b",
+          "tones": [
+            "M"
+          ],
+          "labels": [
+            "wa"
+          ]
+        }
+      ],
+      "prompt_note": "Meaning: be, exist.",
+      "status": "unverified",
+      "pair": "m07"
+    },
+    {
+      "id": "x01",
+      "set": "diag_context",
+      "label": "correct",
+      "text": "ọkọ̀ yìí",
+      "pinyin": "ọkọ̀ yìí",
+      "citation_pinyin": "ọkọ̀ yìí",
+      "context": "phrase",
+      "intended": {
+        "id": "x01",
+        "tones": [
+          "M",
+          "L",
+          "L",
+          "H"
+        ],
+        "labels": [
+          "ọ",
+          "kọ",
+          "yi",
+          "i"
+        ]
+      },
+      "produced_tones": [
+        "M",
+        "L",
+        "L",
+        "H"
+      ],
+      "distractors": [],
+      "prompt_note": "Meaning: this vehicle.",
+      "status": "unverified"
+    },
+    {
+      "id": "x02",
+      "set": "diag_context",
+      "label": "correct",
+      "text": "ọkọ́ yìí",
+      "pinyin": "ọkọ́ yìí",
+      "citation_pinyin": "ọkọ́ yìí",
+      "context": "phrase",
+      "intended": {
+        "id": "x02",
+        "tones": [
+          "M",
+          "H",
+          "L",
+          "H"
+        ],
+        "labels": [
+          "ọ",
+          "kọ",
+          "yi",
+          "i"
+        ]
+      },
+      "produced_tones": [
+        "M",
+        "H",
+        "L",
+        "H"
+      ],
+      "distractors": [],
+      "prompt_note": "Meaning: this hoe.",
+      "status": "unverified"
+    },
+    {
+      "id": "x03",
+      "set": "diag_context",
+      "label": "correct",
+      "text": "igbá yìí",
+      "pinyin": "igbá yìí",
+      "citation_pinyin": "igbá yìí",
+      "context": "phrase",
+      "intended": {
+        "id": "x03",
+        "tones": [
+          "M",
+          "H",
+          "L",
+          "H"
+        ],
+        "labels": [
+          "i",
+          "gba",
+          "yi",
+          "i"
+        ]
+      },
+      "produced_tones": [
+        "M",
+        "H",
+        "L",
+        "H"
+      ],
+      "distractors": [],
+      "prompt_note": "Meaning: this calabash.",
+      "status": "unverified"
+    },
+    {
+      "id": "x04",
+      "set": "diag_context",
+      "label": "correct",
+      "text": "ìgbá yìí",
+      "pinyin": "ìgbá yìí",
+      "citation_pinyin": "ìgbá yìí",
+      "context": "phrase",
+      "intended": {
+        "id": "x04",
+        "tones": [
+          "L",
+          "H",
+          "L",
+          "H"
+        ],
+        "labels": [
+          "i",
+          "gba",
+          "yi",
+          "i"
+        ]
+      },
+      "produced_tones": [
+        "L",
+        "H",
+        "L",
+        "H"
+      ],
+      "distractors": [],
+      "prompt_note": "Meaning: this garden egg.",
+      "status": "unverified"
+    },
+    {
+      "id": "x05",
+      "set": "diag_context",
+      "label": "correct",
+      "text": "ìlú yìí",
+      "pinyin": "ìlú yìí",
+      "citation_pinyin": "ìlú yìí",
+      "context": "phrase",
+      "intended": {
+        "id": "x05",
+        "tones": [
+          "L",
+          "H",
+          "L",
+          "H"
+        ],
+        "labels": [
+          "i",
+          "lu",
+          "yi",
+          "i"
+        ]
+      },
+      "produced_tones": [
+        "L",
+        "H",
+        "L",
+        "H"
+      ],
+      "distractors": [],
+      "prompt_note": "Meaning: this town.",
+      "status": "unverified"
+    },
+    {
+      "id": "x06",
+      "set": "diag_context",
+      "label": "correct",
+      "text": "ìlù yìí",
+      "pinyin": "ìlù yìí",
+      "citation_pinyin": "ìlù yìí",
+      "context": "phrase",
+      "intended": {
+        "id": "x06",
+        "tones": [
+          "L",
+          "L",
+          "L",
+          "H"
+        ],
+        "labels": [
+          "i",
+          "lu",
+          "yi",
+          "i"
+        ]
+      },
+      "produced_tones": [
+        "L",
+        "L",
+        "L",
+        "H"
+      ],
+      "distractors": [],
+      "prompt_note": "Meaning: this drum.",
+      "status": "unverified"
+    },
+    {
+      "id": "x07",
+      "set": "diag_context",
+      "label": "correct",
+      "text": "owó ni",
+      "pinyin": "owó ni",
+      "citation_pinyin": "owó ni",
+      "context": "phrase",
+      "intended": {
+        "id": "x07",
+        "tones": [
+          "M",
+          "H",
+          "M"
+        ],
+        "labels": [
+          "o",
+          "wo",
+          "ni"
+        ]
+      },
+      "produced_tones": [
+        "M",
+        "H",
+        "M"
+      ],
+      "distractors": [],
+      "prompt_note": "Meaning: it's money.",
+      "status": "unverified"
+    },
+    {
+      "id": "x08",
+      "set": "diag_context",
+      "label": "correct",
+      "text": "òwò ni",
+      "pinyin": "òwò ni",
+      "citation_pinyin": "òwò ni",
+      "context": "phrase",
+      "intended": {
+        "id": "x08",
+        "tones": [
+          "L",
+          "L",
+          "M"
+        ],
+        "labels": [
+          "o",
+          "wo",
+          "ni"
+        ]
+      },
+      "produced_tones": [
+        "L",
+        "L",
+        "M"
+      ],
+      "distractors": [],
+      "prompt_note": "Meaning: it's trade.",
+      "status": "unverified"
+    },
+    {
+      "id": "x09",
+      "set": "diag_context",
+      "label": "correct",
+      "text": "ọwọ́ ni",
+      "pinyin": "ọwọ́ ni",
+      "citation_pinyin": "ọwọ́ ni",
+      "context": "phrase",
+      "intended": {
+        "id": "x09",
+        "tones": [
+          "M",
+          "H",
+          "M"
+        ],
+        "labels": [
+          "ọ",
+          "wọ",
+          "ni"
+        ]
+      },
+      "produced_tones": [
+        "M",
+        "H",
+        "M"
+      ],
+      "distractors": [],
+      "prompt_note": "Meaning: it's a hand.",
+      "status": "unverified"
+    },
+    {
+      "id": "x10",
+      "set": "diag_context",
+      "label": "correct",
+      "text": "ọ̀wọ̀ ni",
+      "pinyin": "ọ̀wọ̀ ni",
+      "citation_pinyin": "ọ̀wọ̀ ni",
+      "context": "phrase",
+      "intended": {
+        "id": "x10",
+        "tones": [
+          "L",
+          "L",
+          "M"
+        ],
+        "labels": [
+          "ọ",
+          "wọ",
+          "ni"
+        ]
+      },
+      "produced_tones": [
+        "L",
+        "L",
+        "M"
+      ],
+      "distractors": [],
+      "prompt_note": "Meaning: it's respect.",
+      "status": "unverified"
+    }
+  ]
+}

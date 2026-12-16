@@ -13,6 +13,7 @@ import { join, resolve } from "node:path";
 import { buildDocs } from "./docs";
 import { highlightHtml } from "./src/build/highlight";
 import { CONTRIBUTE_PATH, contributeCsp, contributeHeaders, kitMetaCsp } from "./src/contribute/headers";
+import { deckReady, homeWithYoruba, YOR_DECK_ID, YORUBA_PATH, yorubaPage } from "./src/contribute/yoruba";
 
 const SITE = import.meta.dir;
 const ROOT = resolve(SITE, "..");
@@ -91,7 +92,12 @@ export async function build({ out, engineDir, fake }: BuildOptions): Promise<voi
   // capture.js loads its worklet relative to its own module URL: next to demo.js.
   cpSync(join(ROOT, "kit/app/capture-worklet.js"), join(out, "capture-worklet.js"));
   for (const page of ["demo.html", "style.css"]) cpSync(join(SITE, "src/pages", page), join(out, page));
-  writeFileSync(join(out, "index.html"), highlightHtml(readFileSync(join(SITE, "src/pages/index.html"), "utf8")));
+  // R143: the Yoruba link and the home page's line for it open the kit only once the deck is approved.
+  const yorReady = deckReady(readFileSync(join(ROOT, "kit/deck", `${YOR_DECK_ID}.json`), "utf8"));
+  const home = homeWithYoruba(readFileSync(join(SITE, "src/pages/index.html"), "utf8"), yorReady);
+  writeFileSync(join(out, "index.html"), highlightHtml(home));
+  mkdirSync(join(out, YORUBA_PATH), { recursive: true });
+  writeFileSync(join(out, YORUBA_PATH, "index.html"), yorubaPage(yorReady));
   cpSync(join(SITE, "public"), out, { recursive: true, filter: (src) => !src.endsWith("README.md") });
   mkdirSync(join(out, "samples"), { recursive: true });
   cpSync(join(ROOT, "fixtures/spoken-413.wav"), join(out, "samples/spoken-413.wav"));

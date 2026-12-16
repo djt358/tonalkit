@@ -3,10 +3,13 @@ import type { KnownDeck } from "../../src/upload/bundle";
 
 export const DECK: KnownDeck = {
   id: "s05-v1",
+  lect: "cmn",
   sha256: "a".repeat(64),
   cards: ["r01", "r02", "r03", "g01-c"],
 };
-export const DECKS: Record<string, KnownDeck> = { [DECK.id]: DECK };
+/** R143: a Yoruba deck, to check its speakers' answers against Yoruba's options. */
+export const YOR_DECK: KnownDeck = { id: "yor-v1", lect: "yor", sha256: "b".repeat(64), cards: ["r01", "m01-a"] };
+export const DECKS: Record<string, KnownDeck> = { [DECK.id]: DECK, [YOR_DECK.id]: YOR_DECK };
 export const CODE = "ABC234";
 export const NAME = `tonekit-${DECK.id}-${CODE}.zip`;
 

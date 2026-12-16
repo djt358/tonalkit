@@ -106,3 +106,21 @@ test("a stored deck is read back from its own text, not refetched", () => {
   assert.equal(deck.sha256, "f".repeat(64));
   assert.deepEqual(deck.cards.map((c) => c.id), ["a1"]);
 });
+
+test("R143: a Yoruba card shows its text as written, tagged yo, whatever the script value", () => {
+  const card = { id: "m01-b", text: "ọkọ̀", pinyin: "ọkọ̀" };
+  assert.deepEqual(cardFace(card, "latin", "yor"), { text: "ọkọ̀", lang: "yo" });
+  assert.deepEqual(cardFace({ ...card, text_traditional: "x" }, "traditional", "yor"), { text: "ọkọ̀", lang: "yo" });
+  assert.deepEqual(cardFace({ text: "一" }, "simplified"), { text: "一", lang: "zh-Hans" }, "no lect: Mandarin");
+});
+
+test("R143: the shipped Yoruba deck parses and every card shows its toned spelling", () => {
+  const text = readFileSync(new URL("../../deck/yor-v1.json", import.meta.url), "utf8");
+  const { meta, cards } = parseDeck(text);
+  assert.equal(meta.lect, "yor");
+  assert.ok(cards.length >= 30);
+  for (const card of cards) assert.equal(card.text, card.pinyin, `${card.id}: the card shows the spelling it is graded on`);
+  const marks = cards.map((c) => c.text.normalize("NFD")).join(" ");
+  assert.ok(marks.includes("\u0301") && marks.includes("\u0300"), "high and low tones are both marked");
+  assert.ok(cards.every((c) => c.prompt_note), "every card carries its English gloss or instructions");
+});

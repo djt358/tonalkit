@@ -38,9 +38,11 @@ ENUMS = {
         "hong_kong_macau",
         "other",
         "prefer_not",
+        "nigeria",  # R143: Yoruba's places
+        "benin_togo",
     },
-    "reading": {"hanzi", "hanzi+pinyin"},
-    "script": {"simplified", "traditional"},
+    "reading": {"hanzi", "hanzi+pinyin", "tone_marks"},
+    "script": {"simplified", "traditional", "latin"},
 }
 # R83: always all three, each true, false or null (null: the browser didn't report it).
 CONSTRAINT_KEYS = {"echoCancellation", "noiseSuppression", "autoGainControl"}

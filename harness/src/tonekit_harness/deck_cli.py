@@ -16,6 +16,7 @@ from .deck_build.check_report import load_any, problem_report, ship_report, summ
 from .deck_build.emit import write_deck
 from .deck_build.errors import BuildError
 from .deck_build.ship_check import ship_problems
+from .deck_build.yor_deck import YorBuilt, build_yor_deck, is_yor_sources
 from .repo import repo_root
 
 
@@ -37,7 +38,9 @@ def _field_map(items: list[str]) -> dict[str, str]:
     return out
 
 
-def _built(args: argparse.Namespace, *, approvals: bool) -> Built:
+def _built(args: argparse.Namespace, *, approvals: bool) -> Built | YorBuilt:
+    if is_yor_sources(_sources(args)):  # R143: the Yoruba deck has its own sources and builder
+        return build_yor_deck(_sources(args), approvals=approvals)
     return build_deck(
         _sources(args),
         gmeasure=args.gmeasure,
@@ -56,7 +59,8 @@ def _build(args: argparse.Namespace) -> int:
     out = Path(args.out) if args.out else _deck_dir()
     paths = write_deck(built.data, out)
     audit = Path(args.audit) if args.audit else out / f"{built.data['deck']['id']}.audit.md"
-    audit.write_text(audit_markdown(built.data, built.flags, built.gate.source), encoding="utf-8")
+    gate_source = built.gate.source if isinstance(built, Built) else ""
+    audit.write_text(audit_markdown(built.data, built.flags, gate_source), encoding="utf-8")
     for path in [*paths, audit]:
         print(f"wrote {path}")
     print(f"{len(built.data['card'])} cards")
@@ -101,7 +105,10 @@ def _check(args: argparse.Namespace) -> int:
 
 
 def _build_options(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--sources", metavar="DIR", help="the CSV sources (default: kit/deck/sources)")
+    p.add_argument(
+        "--sources", metavar="DIR",
+        help="the CSV sources (default: kit/deck/sources; kit/deck/yor-sources is the Yoruba deck)",
+    )  # fmt: skip
     p.add_argument("--gmeasure", metavar="CSV", help="take the gate phrases from DJ's g_measure table")
     p.add_argument(
         "--gmeasure-map", metavar="FIELD=COLUMN", action="append", default=[],
@@ -133,7 +140,7 @@ def register(subparsers) -> None:
 
     c = actions.add_parser("check", help="validate a deck file (TOML, or the kit's JSON) against the contract")
     c.add_argument("path", metavar="PATH")
-    c.add_argument("--pack", metavar="TOML", help="the pack whose tone ids apply (default: packs/cmn/cmn.toml)")
+    c.add_argument("--pack", metavar="TOML", help="the pack whose tone ids apply (default: packs/<lect>/<lect>.toml for the deck's lect)")
     c.add_argument(
         "--ship", action="store_true",
         help="also fail unless every card is approved, every pair and minimal set is whole and the register has 8 cards",
