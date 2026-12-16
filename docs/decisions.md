@@ -760,6 +760,35 @@ If a later model needs recurrent or attention layers, we write them or move to t
 Apache-2.0). The fixed summation order gives up SIMD reassociation: about 0.5 ms per syllable on
 the Linux CI container, native and Node WASM alike; untimed on an iPhone.
 
+### R141: The neural model trains offline in numpy on features Rust computes
+
+**Decision.** W3's pipeline is three harness commands. `tkh nn export` grades a selection as
+`tkh eval` does (same analysis cache and register source; `speaker` by default, as the native
+baseline) and writes one row per syllable with a non-empty decoded span: the input of feature set
+`tone-features-v1`, built by `tonalkit_nn::features::syllable_inputs` through `tonalkit_py.nn_inputs`
+(previous, target and next span, 32 nearest frames each; pitch as Chao less 3 in the grading
+register, voicing, Δpitch, energy re the loudest frame, target mask; duration, pauses and the
+target's tone shape as scalars), the tone the speaker produced, the pack's argmax answer on the
+same syllable (R136), and the row's speaker, split, source, synthetic flag and transform. Synthetic
+clips are refused unless `--allow-synthetic`, and calib speakers' sources must clear for fitting.
+`tkh nn train` fits `tone-cnn-v1` in numpy (no PyTorch) on calib rows only, chooses the epoch on
+real dev rows, reads synthetic rows only with `--mix synthetic|mixed --allow-synthetic`, is
+deterministic for a seed, and writes the safetensors file (data mix in its metadata) with a
+manifest of the exact training and dev mix (row hash, by source, transform and label). The
+pitch-target head regresses the target's measured Chao pitch at its first, middle and last
+voiced frame, weighted 0.1 in the loss; nothing reads it yet. `tkh nn eval` runs the weights
+through `tonalkit_py.nn_forward` (the Rust forward pass), never on calib, and reports each model
+beside the templates on the same real rows, with per-tone and per-speaker numbers, a speaker
+bootstrap interval for the delta, the split's synthetic rows apart, Rust-against-numpy agreement,
+and R139's AISHELL-3 verdict (at least 5 points). The model is not wired into fusion. **Why.**
+One feature definition in Rust means training sees what inference computes; numpy keeps the
+harness's dependencies as they are (PyTorch's CPU index is a separate download per platform) and
+a 25K-parameter model trains on a laptop CPU; scoring through the Rust pass measures what would
+ship. **Cost if wrong.** numpy trains several times slower than PyTorch would: about minutes per
+epoch at AISHELL-3's full size, unmeasured. Features sit on the engine's f0 and spans, whose
+`log2` comes from each platform's libm, so they are bit-identical across targets only as far as
+the engine already is. A wrong label (sandhi, R122) or a wrong span trains the model on it.
+
 ## Data, licensing and the gate
 
 ### R11: The gate is measured on real recordings

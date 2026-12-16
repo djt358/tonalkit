@@ -1,7 +1,8 @@
 //! `tonalkit_py`: the tonalkit facade for Python, JSON in and JSON out.
 //!
 //! The functions mirror the Rust facade (`analyze`, `decode`, `lattice`, `assess`,
-//! `roll_register`, `roll_register_lite`, and `rolling_params` for a pack's own) and pass
+//! `roll_register`, `roll_register_lite`, and `rolling_params` for a pack's own), plus the
+//! neural model's `nn_inputs` and `nn_forward` (R141, not yet part of the facade) and pass
 //! everything else as JSON text in the facade's own serde format (spec §5), so a Python caller
 //! gets exactly the numbers the CLI and the Swift package give: it is the same compiled code.
 //! There are no Python-side mirror types to drift out of step.
@@ -24,10 +25,14 @@ use std::ffi::CStr;
 use pyo3::buffer::{ElementType, PyUntypedBuffer};
 use pyo3::exceptions::{PyOverflowError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
+use pyo3::types::{PyByteArray, PyBytes};
+use serde_json::{json, Value};
 use tonalkit::{
     Analysis, AnalyzeOptions, AssessRequest, Candidate, F0Choice, F0Track, GradingTarget,
-    LanguagePack, Register, RollingParams, RollingRegister, UtteranceAssessment, SAMPLE_RATE,
+    LanguagePack, Register, RollingParams, RollingRegister, TbuSpan, UtteranceAssessment,
+    SAMPLE_RATE,
 };
+use tonalkit_nn::{ToneInput, ToneNet};
 
 /// Parses `$text` as a `$ty`; on failure the error names the Python argument (`$arg`).
 ///
@@ -245,6 +250,78 @@ fn roll_register_lite_json(
 
 /// `params_json` as `RollingParams`, or without it the pack calibration's `rolling_register` (the
 /// pack is read only then).
+fn nn_inputs_json(analysis_json: &str, spans_json: &str) -> Result<String, String> {
+    let analysis = parse!(Analysis, "analysis_json", analysis_json)?;
+    let spans = parse!(Vec<TbuSpan>, "spans_json", spans_json)?;
+    let register = tonalkit::grading_register(&analysis);
+    let inputs: Vec<Value> = tonalkit_nn::features::syllable_inputs(&analysis, &register, &spans)
+        .into_iter()
+        .map(|x| match x {
+            Some(x) => json!({"features": x.features, "target": x.target, "scalars": x.scalars}),
+            None => Value::Null,
+        })
+        .collect();
+    emit!(inputs)
+}
+
+/// One `{"features", "target", "scalars"}` object, as `nn_inputs` writes it.
+fn tone_input(i: usize, v: &Value) -> Result<ToneInput, String> {
+    let bad =
+        |what: &str| format!("invalid inputs_json: input {i}: `{what}` must be a list of numbers");
+    let floats = |key: &str| -> Result<Vec<f32>, String> {
+        v.get(key)
+            .and_then(Value::as_array)
+            .ok_or_else(|| bad(key))?
+            .iter()
+            .map(|n| n.as_f64().map(|n| n as f32).ok_or_else(|| bad(key)))
+            .collect()
+    };
+    let target = v
+        .get("target")
+        .and_then(Value::as_array)
+        .ok_or_else(|| {
+            format!("invalid inputs_json: input {i}: `target` must be a list of booleans")
+        })?
+        .iter()
+        .map(|b| {
+            b.as_bool().ok_or_else(|| {
+                format!("invalid inputs_json: input {i}: `target` must be a list of booleans")
+            })
+        })
+        .collect::<Result<_, _>>()?;
+    Ok(ToneInput {
+        features: floats("features")?,
+        target,
+        scalars: floats("scalars")?,
+    })
+}
+
+fn nn_forward_json(weights: &[u8], inputs_json: &str) -> Result<String, String> {
+    let inputs = parse!(Vec<Value>, "inputs_json", inputs_json)?;
+    let net = ToneNet::from_safetensors(weights).map_err(failure)?;
+    let out = inputs
+        .iter()
+        .enumerate()
+        .map(|(i, v)| {
+            let y = net
+                .forward(&tone_input(i, v)?)
+                .map_err(|e| format!("input {i}: {e}"))?;
+            Ok(json!({"posterior": y.posterior, "pitch_targets": y.pitch_targets}))
+        })
+        .collect::<Result<Vec<Value>, String>>()?;
+    emit!(out)
+}
+
+fn extract_bytes(weights: &Bound<'_, PyAny>) -> PyResult<Vec<u8>> {
+    if let Ok(b) = weights.cast::<PyBytes>() {
+        return Ok(b.as_bytes().to_vec());
+    }
+    if let Ok(b) = weights.cast::<PyByteArray>() {
+        return Ok(b.to_vec());
+    }
+    Err(PyTypeError::new_err("weights must be bytes or a bytearray"))
+}
+
 fn params_or_the_packs(
     pack_toml: &str,
     calib_json: Option<&str>,
@@ -441,6 +518,36 @@ fn rolling_params(pack_toml: &str, calib_json: Option<&str>) -> PyResult<String>
 }
 
 /// Lexical-tone assessment: the tonalkit Rust library for Python, JSON in and JSON out.
+/// The neural tone model's input for each syllable span (feature set `tone-features-v1`, R141).
+///
+/// `analysis_json` is what `analyze` returned; `spans_json` a JSON list of `TbuSpan` objects
+/// (`{"start_frame": 10, "end_frame": 30}`), such as a decoded candidate's syllable spans. The
+/// features are read in the register the utterance is graded with (`grading_register`). Returns a
+/// JSON list with one entry per span: `null` for an empty span, else
+/// `{"features": [...], "target": [...], "scalars": [...]}` (channels × frames, channel-major).
+/// Raises `ValueError` for JSON that does not parse.
+#[pyfunction]
+#[pyo3(signature = (analysis_json, spans_json))]
+fn nn_inputs(py: Python<'_>, analysis_json: &str, spans_json: &str) -> PyResult<String> {
+    py.detach(|| nn_inputs_json(analysis_json, spans_json))
+        .map_err(value_error)
+}
+
+/// Runs a `tone-cnn-v1` weights file (safetensors bytes) on each input, in order.
+///
+/// `inputs_json` is a JSON list of the objects `nn_inputs` returns. Returns a JSON list of
+/// `{"posterior": [...], "pitch_targets": [...]}`, the posterior in the order of the weights'
+/// `tonalkit.tones`. Raises `ValueError` for weights the loader refuses, an input that does not
+/// fit the model (naming its index) or JSON that does not parse, and `TypeError` if `weights` is
+/// neither bytes nor a bytearray.
+#[pyfunction]
+#[pyo3(signature = (weights, inputs_json))]
+fn nn_forward(py: Python<'_>, weights: &Bound<'_, PyAny>, inputs_json: &str) -> PyResult<String> {
+    let weights = extract_bytes(weights)?;
+    py.detach(|| nn_forward_json(&weights, inputs_json))
+        .map_err(value_error)
+}
+
 #[pymodule]
 fn tonalkit_py(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(analyze, m)?)?;
@@ -450,5 +557,7 @@ fn tonalkit_py(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(roll_register, m)?)?;
     m.add_function(wrap_pyfunction!(roll_register_lite, m)?)?;
     m.add_function(wrap_pyfunction!(rolling_params, m)?)?;
+    m.add_function(wrap_pyfunction!(nn_inputs, m)?)?;
+    m.add_function(wrap_pyfunction!(nn_forward, m)?)?;
     Ok(())
 }
