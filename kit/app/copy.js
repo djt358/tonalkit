@@ -4,6 +4,7 @@
 // real, versioned one is only ever accepted in dev mode (app.js).
 import { renderMarkdown } from "./markdown.js";
 import { consentVersion } from "./session.js";
+import { DEFAULT_LECT, copyUrl, consentUrl, speakerQuestions } from "./lects.js";
 
 // Exactly the keys of .superpowers/sdd/2026-10-01-tonekit-s05/copy-keys.md (shared with P1).
 export const COPY_KEYS = [
@@ -28,6 +29,20 @@ export const COPY_KEYS = [
   "send.button", "send.sending", "send.done", "send.again", "send.failed", "send.refused",
   "error.mic_blocked", "error.unsupported", "error.storage", "error.generic", "error.in_app_browser",
 ];
+
+/**
+ * The keys a lect's copy file has (R143): every screen's, and the labels of that lect's own
+ * background questions. Mandarin's are exactly COPY_KEYS.
+ */
+export function copyKeys(lect) {
+  if (lect === DEFAULT_LECT) return [...COPY_KEYS];
+  const screens = COPY_KEYS.filter((k) => !k.startsWith("background.") || /^background\.(title|intro|next)$/.test(k));
+  const questions = Object.entries(speakerQuestions(lect)).flatMap(([q, values]) => [
+    `background.${q}.label`,
+    ...values.map((v) => optionKey(q, v)),
+  ]);
+  return [...screens, ...questions];
+}
 
 /** The copy key for a background answer: `hanzi+pinyin` -> `background.reading.hanzi_pinyin`. */
 export const optionKey = (question, value) => `background.${question}.${value.replace("+", "_")}`;
@@ -58,24 +73,28 @@ async function fetchOptional(fetcher, url, parse) {
 }
 
 /** Why a consent text can't be shown to volunteers, or null when it can. */
-function consentProblem(deployed, version) {
-  if (deployed === null) return "kit/CONSENT.md is not deployed.";
-  if (version === null) return "kit/CONSENT.md has no <!-- consent: vN --> marker on its first line.";
-  if (version === "standin") return "kit/CONSENT.md is the stand-in text.";
+function consentProblem(deployed, version, name) {
+  if (deployed === null) return `kit/${name} is not deployed.`;
+  if (version === null) return `kit/${name} has no <!-- consent: vN --> marker on its first line.`;
+  if (version === "standin") return `kit/${name} is the stand-in text.`;
   return null;
 }
 
 /**
+ * The copy and consent of `lect` (R143): its own files only, never another language's; the
+ * stand-ins (English, dev) fill in what is missing.
  * @param {typeof fetch} [fetcher]
+ * @param {string} [lect]
  * @returns {Promise<{t: Function, consentHtml: string, consentVersion: string,
  *   consentProblem: string|null, copyIsStandin: boolean}>}
  *   The app refuses to run outside dev mode when there is a consentProblem.
  */
-export async function loadCopy(fetcher = fetch) {
+export async function loadCopy(fetcher = fetch, lect = DEFAULT_LECT) {
+  const consentFile = consentUrl(lect);
   const [real, standin, consent, standinConsent] = await Promise.all([
-    fetchOptional(fetcher, "../copy.json", (r) => r.json()),
+    fetchOptional(fetcher, copyUrl(lect), (r) => r.json()),
     fetchOptional(fetcher, "standin/copy.json", (r) => r.json()),
-    fetchOptional(fetcher, "../CONSENT.md", (r) => r.text()),
+    fetchOptional(fetcher, consentFile, (r) => r.text()),
     fetchOptional(fetcher, "standin/CONSENT.md", (r) => r.text()),
   ]);
   const markdown = consent ?? standinConsent ?? "";
@@ -84,7 +103,7 @@ export async function loadCopy(fetcher = fetch) {
     t: makeT(real, standin),
     consentHtml: renderMarkdown(markdown),
     consentVersion: version ?? "unmarked", // dev mode only: volunteers never get this far
-    consentProblem: consentProblem(consent, consentVersion(consent ?? "")),
+    consentProblem: consentProblem(consent, consentVersion(consent ?? ""), consentFile.replace("../", "")),
     copyIsStandin: real === null,
   };
 }

@@ -171,7 +171,9 @@
             "singapore_malaysia",
             "hong_kong_macau",
             "other",
-            "prefer_not"
+            "prefer_not",
+            "nigeria",
+            "benin_togo"
           ],
           "title": "Grew Up Hearing",
           "type": "string"
@@ -179,7 +181,8 @@
         "reading": {
           "enum": [
             "hanzi",
-            "hanzi+pinyin"
+            "hanzi+pinyin",
+            "tone_marks"
           ],
           "title": "Reading",
           "type": "string"
@@ -187,7 +190,8 @@
         "script": {
           "enum": [
             "simplified",
-            "traditional"
+            "traditional",
+            "latin"
           ],
           "title": "Script",
           "type": "string"

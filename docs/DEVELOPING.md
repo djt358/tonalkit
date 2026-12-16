@@ -179,6 +179,14 @@ uv run tkh nn train $D/nn/aishell3 --out $D/nn/models/real
 uv run tkh nn eval $D/nn/aishell3 --model $D/nn/models/real --report $D/reports/nn/real.md
 ```
 
+To read the volunteer gate with the model's evidence fused ([R142](decisions.md)), at a few given
+weights (a diagnostic: none is fitted yet):
+
+```sh
+uv run python scripts/neural_gate_sweep.py --neural $D/nn/models/real --out $D/reports/nn/gate-sweep -- \
+  --data $D --select volunteers-s05-v1 --pack ../packs/cmn/cmn.toml --register-from rolling
+```
+
 `--mix mixed --allow-synthetic` (with an export made with `--allow-synthetic`) trains the
 ablation runs; pass every model to one `tkh nn eval` to read them side by side. The model reaches
 fusion only after it clears R139's bar there and on the volunteer gate.

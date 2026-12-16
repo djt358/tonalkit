@@ -88,3 +88,57 @@ test("the copy keys added for R74, R77, R84, R90 and the reviews are present", (
   ]) assert.ok(COPY_KEYS.includes(key), key);
   assert.ok(!COPY_KEYS.includes("background.script.prefer_not"));
 });
+
+// --- R143: a copy and a consent per language ---------------------------------------------------
+
+import { copyKeys } from "../../app/copy.js";
+import { speakerQuestions } from "../../app/lects.js";
+
+test("R143: copyKeys(cmn) is exactly the shared keys; Yoruba swaps the Mandarin questions for its own", () => {
+  assert.deepEqual([...copyKeys("cmn")].sort(), [...COPY_KEYS].sort());
+  const yor = copyKeys("yor");
+  for (const key of yor) assert.ok(!/\.(script|reading)\.|grew_up_hearing\.(mainland|taiwan)/.test(key), key);
+  for (const [question, values] of Object.entries(speakerQuestions("yor"))) {
+    assert.ok(yor.includes(`background.${question}.label`));
+    for (const v of values) assert.ok(yor.includes(optionKey(question, v)), optionKey(question, v));
+  }
+  const shared = COPY_KEYS.filter((k) => !k.startsWith("background.") || /^background\.(title|intro|next)$/.test(k));
+  for (const key of shared) assert.ok(yor.includes(key), `${key}: every screen's words are needed in Yoruba too`);
+});
+
+test("R143: kit/copy.yor.json has exactly the Yoruba keys", () => {
+  const real = JSON.parse(read("../../copy.yor.json"));
+  assert.deepEqual(keysOf(real).sort(), [...copyKeys("yor")].sort());
+});
+
+test("R143: kit/CONSENT.yor.md starts with the version marker", () => {
+  assert.match(read("../../CONSENT.yor.md").split("\n")[0], /^<!-- consent: v\d+(?:\.\d+)* -->$/);
+});
+
+test("R143: loadCopy(yor) reads the Yoruba files and names them when one is missing", async () => {
+  const files = {
+    "../copy.json": JSON.stringify({ "welcome.title": "Mandarin title" }),
+    "../copy.yor.json": JSON.stringify({ "welcome.title": "Yoruba title" }),
+    "../CONSENT.md": "<!-- consent: v2.0.0 -->\n# Mandarin",
+    "../CONSENT.yor.md": "<!-- consent: v2.0.0 -->\n# Yoruba",
+    "standin/copy.json": read("../../app/standin/copy.json"),
+    "standin/CONSENT.md": read("../../app/standin/CONSENT.md"),
+  };
+  const serve = (omit = []) => async (url) => {
+    const body = omit.includes(url) ? undefined : files[url];
+    return body === undefined ? { ok: false, status: 404 } : { ok: true, json: async () => JSON.parse(body), text: async () => body };
+  };
+  const yor = await loadCopy(serve(), "yor");
+  assert.equal(yor.t("welcome.title"), "Yoruba title");
+  assert.equal(yor.consentHtml, "<h2>Yoruba</h2>");
+  assert.equal(yor.consentProblem, null);
+  assert.equal(yor.copyIsStandin, false);
+  const cmn = await loadCopy(serve());
+  assert.equal(cmn.t("welcome.title"), "Mandarin title", "the default is Mandarin");
+  const noConsent = await loadCopy(serve(["../CONSENT.yor.md"]), "yor");
+  assert.match(noConsent.consentProblem, /CONSENT\.yor\.md is not deployed/);
+  assert.notEqual(noConsent.consentHtml, "<h2>Mandarin</h2>", "never another language's consent");
+  const noCopy = await loadCopy(serve(["../copy.yor.json"]), "yor");
+  assert.equal(noCopy.copyIsStandin, true);
+  assert.notEqual(noCopy.t("welcome.title"), "Mandarin title", "never another language's words");
+});

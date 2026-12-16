@@ -19,7 +19,7 @@ from pydantic import AwareDatetime, Field, ValidationError, model_validator
 
 from .base import StrictModel, format_validation_error
 from .bundle_folder import zip_folder
-from .enums import Background, GrewUpHearing, Script
+from .enums import Background, GrewUpHearing, Reading, Script
 from .ids import CARD_ID_CHARS, CARD_ID_PATTERN, CardId
 from .wav_check import WavHeader, check_wav
 
@@ -48,7 +48,7 @@ class Consent(StrictModel):
 class SpeakerInfo(StrictModel):
     background: Background
     grew_up_hearing: GrewUpHearing
-    reading: Literal["hanzi", "hanzi+pinyin"]
+    reading: Reading
     script: Script  # the kit shows `text_traditional` where a card has one (R74)
 
 

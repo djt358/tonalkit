@@ -851,6 +851,64 @@ def volunteer_mode(browser, base: str, site: Path, problems: list[str]) -> None:
     context.close()
 
 
+def yoruba_session(browser, base: str, problems: list[str]) -> None:
+    """R143: a Yoruba deck link speaks Yoruba's copy from the first screen, shows its consent, asks
+    its two questions, and shows a tone-marked card tagged yo with its English gloss."""
+    yor = json.loads((KIT / "copy.yor.json").read_text())
+    deck = json.loads((KIT / "deck" / "yor-v1.json").read_text())
+    context = new_context(browser, base, problems)
+    page = context.new_page()
+    watch(page, problems)
+    page.goto(base + "?dev=1&deck=yor-v1")  # dev: the cards may not be approved yet
+    expect(page.locator("#screen-welcome")).to_be_visible()
+    expect(page.locator("#screen-welcome")).to_contain_text(yor["welcome.body"])
+    page.click("#welcome-start")
+    expect(page.locator("#consent-text")).to_contain_text("Yorùbá background")
+    page.click("#consent-agree")
+    expect(page.locator("#screen-background")).to_be_visible()
+    groups = page.locator("#background-questions [id^='q-']")
+    expect(groups).to_have_count(2)
+    ids = [groups.nth(i).get_attribute("id") for i in range(2)]
+    if ids != ["q-background", "q-grew_up_hearing"]:
+        problems.append(f"Yoruba background questions: {ids}")
+    expect(page.locator("#q-grew_up_hearing")).to_contain_text(yor["background.grew_up_hearing.nigeria"])
+    page.click('#q-grew_up_hearing [data-value="nigeria"]')
+    page.click("#background-next")
+    check_microphone(page)
+    expect(page.locator("#screen-cards")).to_be_visible()
+    text = page.locator("#card-text")
+    shown = text.text_content()
+    card = next((c for c in deck["card"] if c["text"] == shown), None)
+    if card is None:
+        problems.append(f"Yoruba card text {shown!r} is not a card of yor-v1")
+    else:
+        expect(page.locator("#card-note")).to_have_text(card["prompt_note"])
+    if text.get_attribute("lang") != "yo" or page.locator("#card-note").get_attribute("lang") != "en":
+        problems.append("a Yoruba card is tagged yo and its gloss en")
+    expect(page.locator("#card-pinyin")).to_be_hidden()
+    session = stored_session(page)
+    speaker = (session or {}).get("speaker")
+    if speaker != {"background": "prefer_not", "grew_up_hearing": "nigeria", "script": "latin", "reading": "tone_marks"}:
+        problems.append(f"Yoruba speaker answers: {speaker}")
+    if (session or {}).get("lect") != "yor":
+        problems.append("the session keeps its lect")
+    page_clean(page, problems)
+    context.close()
+
+
+def yoruba_volunteer_mode(browser, base: str, site: Path, problems: list[str]) -> None:
+    """Without ?dev=1 the Yoruba link opens only once every card is approved."""
+    context = new_context(browser, base, problems)
+    page = context.new_page()
+    watch(page, problems)
+    page.goto(base + "?deck=yor-v1")
+    cards = json.loads((site / "deck" / "yor-v1.json").read_text())["card"]
+    ready = (site / "CONSENT.yor.md").exists() and any(c.get("status") == "approved" for c in cards)
+    expect(page.locator("#screen-welcome" if ready else "#screen-error")).to_be_visible()
+    page_clean(page, problems)
+    context.close()
+
+
 def copy_text(key: str) -> str:
     """A string as the kit shows it: kit/copy.json when merged, else the stand-in."""
     for path in (KIT / "copy.json", KIT / "app" / "standin" / "copy.json"):
@@ -899,6 +957,8 @@ def run(tmp: Path) -> tuple[list[Path], list[str], list[str]]:
             in_app_browser(browser, base, problems)
             declined(browser, base, problems)
             volunteer_mode(browser, base, site, problems)
+            yoruba_session(browser, base, problems)
+            yoruba_volunteer_mode(browser, base, site, problems)
             browser.close()
     finally:
         server.shutdown()

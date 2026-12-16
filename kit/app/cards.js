@@ -4,6 +4,7 @@ import { Player } from "./playback.js";
 import { $, setText, currentScreen } from "./ui.js";
 import { cardState, hasKeptTake, skipRemaining } from "./session.js";
 import { cardFace, cardNote } from "./deck.js";
+import { noteLang } from "./lects.js";
 import { processTake } from "./take.js";
 import { isSilentTake } from "./silence.js";
 
@@ -69,7 +70,7 @@ export function cardScreen(app) {
     notice = "";
     window.scrollTo(0, 0);
     $("card-progress").textContent = app.t("card.progress", { n: app.session.index + 1, total: app.session.order.length });
-    const face = cardFace(card, app.session.speaker.script);
+    const face = cardFace(card, app.session.speaker.script, app.lect);
     const text = $("card-text");
     text.textContent = face.text;
     text.lang = face.lang;
@@ -78,7 +79,8 @@ export function cardScreen(app) {
     const hintKey = { isolated: "card.isolated_hint", phrase: "card.phrase_hint" }[card.context];
     setText($("card-hint"), hintKey ? app.t(hintKey) : "");
     const note = cardNote(card, app.session.speaker.script);
-    $("card-note").lang = face.lang; // the note names characters: they need the reader's script's glyphs
+    // a Mandarin note names characters, so it needs the reader's script's glyphs; a Yoruba one is English
+    $("card-note").lang = noteLang(app.lect, app.session.speaker.script);
     setText($("card-note"), note ? app.t("card.note", { note }) : "");
     update();
     if (app.session.cards[id]?.kept) {
