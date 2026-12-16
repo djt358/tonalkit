@@ -30,16 +30,18 @@ while IFS='|' read -r path want; do
   [[ -z "$path" || "$path" == \#* ]] && continue
   check "jobs for $path" "$want" "$(ci_jobs_for_path "$path" | dedupe)"
 done <<'ROWS'
-crates/tonalkit-core/src/lib.rs|no-audio fmt clippy test msrv ffi python-bindings harness wasm site
-crates/tonalkit-ffi/src/lib.rs|no-audio fmt clippy test msrv ffi python-bindings harness wasm site ios
+crates/tonalkit-core/src/lib.rs|no-audio fmt clippy test msrv ffi python-bindings harness wasm site lib-size
+crates/tonalkit-ffi/src/lib.rs|no-audio fmt clippy test msrv ffi python-bindings harness wasm site ios lib-size
+crates/tonalkit-ffi/Cargo.toml|no-audio fmt clippy test msrv deny ffi python-bindings harness wasm site ios lib-size
 crates/tonalkit-ffi/uniffi.toml|no-audio test python-bindings wasm site ios ffi
 crates/tonalkit-wasm/tests/parity.test.mjs|no-audio test python-bindings wasm site
-Cargo.lock|no-audio fmt clippy test msrv deny ffi python-bindings harness wasm site
+Cargo.lock|no-audio fmt clippy test msrv deny ffi python-bindings harness wasm site lib-size
+Cargo.toml|no-audio fmt clippy test msrv deny ffi python-bindings harness wasm site lib-size
 deny.toml|no-audio deny
 fixtures/spoken-413.json|no-audio test python-bindings wasm site
 fixtures/spoken-413.explain.json|no-audio test python-bindings wasm site
-third_party/pyin/src/lib.rs|no-audio fmt clippy test msrv ffi python-bindings harness wasm site deny ios
-third_party/pyin/Cargo.toml|no-audio fmt clippy test msrv deny ffi python-bindings harness wasm site ios
+third_party/pyin/src/lib.rs|no-audio fmt clippy test msrv ffi python-bindings harness wasm site deny ios lib-size
+third_party/pyin/Cargo.toml|no-audio fmt clippy test msrv deny ffi python-bindings harness wasm site ios lib-size
 scripts/build-wasm.sh|no-audio wasm site
 scripts/wasi-run.mjs|no-audio wasm site
 scripts/ci/wasm.sh|wasm no-audio
@@ -61,6 +63,11 @@ CLAUDE.md|ci-self no-audio
 CONTRIBUTING.md|ci-self no-audio
 scripts/check-swift-bindings.sh|no-audio ffi
 scripts/release-swift.sh|ci-self no-audio
+scripts/build-xcframework.sh|no-audio ios
+scripts/check-lib-size.sh|no-audio lib-size
+scripts/lib-size-lib.sh|ci-self no-audio lib-size
+scripts/ci/lib-size.sh|lib-size no-audio
+scripts/ci/tests/lib-size-test.sh|ci-self no-audio
 scripts/release-swift-lib.sh|ci-self no-audio
 scripts/ci/tests/release-swift-test.sh|ci-self no-audio
 docs/README.md|no-audio

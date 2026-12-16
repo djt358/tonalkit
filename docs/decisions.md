@@ -1,6 +1,6 @@
 # Decisions
 
-The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R144`. Code comments
+The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R146`. Code comments
 and tests cite them as "ruling R27" or just `R27`; this is where they are written down. Each entry
 says what was decided, why, and what it costs if it turns out wrong. The spec
 ([`docs/superpowers/specs/`](superpowers/specs/2026-09-28-tone-assessment-design.md)) says what
@@ -63,15 +63,52 @@ globally. **Cost if wrong.** None that matters.
 **Decision.** pyin 1.2.0 is vendored in `third_party/pyin` (the crates.io release, its MIT
 licence kept) and replaces the registry crate through `[patch.crates-io]`. The one change gates
 its C FFI (`pyin()`, which allocates with `libc::malloc`, and its imports) behind
-`#[cfg(not(target_arch = "wasm32"))]`; nothing else differs, so native builds compile the same
+`#[cfg(not(target_arch = "wasm32"))]`. The second change (R145) makes its `crate-type` just
+`rlib`: the release's `cdylib` is never used, yet Cargo linked one on every build, which needs an
+Apple linker when cross-compiling for iOS. Nothing else differs, so native builds compile the same
 code as before. The directory is excluded from the workspace, so it is not formatted, linted or
 tested as ours. We plan to send the gate upstream (Sytronik/pyin-rs) and drop the fork when a
 release carries it. **Why.** `wasm32-unknown-unknown` has no libc allocator, so the release does
 not build for the browser, and the tonalkit.tech demo must run the real engine there. A spike
 reproduced the shared fixture in Node with zero diffs once the FFI was gated. **Cost if wrong.**
-A fork to keep in step: a pyin upgrade means re-vendoring and re-applying a six-line patch, and
+A fork to keep in step: a pyin upgrade means re-vendoring and re-applying a six-line patch (and the `crate-type`), and
 security advisories against pyin need checking by hand, since cargo-deny no longer sees it as a
 registry crate.
+
+### R145: The iOS library links as one unit, and its budget is measured as payload
+
+**Decision.** `scripts/build-xcframework.sh` builds with `[profile.ios]`: release (opt-level 3)
+plus fat LTO and one codegen unit. The spec's "stripped static library <= 2 MB" (section 10) is
+measured as the device library's *payload*: the summed sizes of the Mach-O sections an app can link
+from it, read with rustc's `llvm-size -A` (`scripts/check-lib-size.sh`), leaving out what no app
+ships: symbol tables, DWARF and Apple accelerator tables, the address-significance table, and the
+`__bitcode` the prebuilt compiler_builtins embeds (Xcode 14 and later link no bitcode). The CI job
+`lib-size` cross-builds the device library on Linux and fails over 2 MiB, and the XCFramework build
+fails too. **Why.** Measured on the device slice at e27fcfa (rustc 1.97): without LTO the archive
+carries every function of every dependency and of std whether reachable or not, payload 4.21 MiB
+(and `strip -S -x` leaves ~10 MB on a Mac, ~19 MB with llvm-strip, mostly symbol names an app link
+discards). With fat LTO, rustc drops what the exported UniFFI API can't reach before writing the
+archive: payload 1.82 MiB, the UniFFI metadata and all 183 exported functions intact, and Swift
+bindings generated from it byte-identical to the host build's. opt-level `s` would give 1.46 MiB
+but the CLI's assess on the fixture took ~25% longer (0.28 s against 0.22 s on the Linux dev box,
+same output), and latency is the scarcer budget on a phone. `panic = "abort"` is ruled out: UniFFI
+turns a Rust panic into a Swift error by catching the unwind. Release keeps its defaults, so the
+CLI, Python and test builds don't pay LTO's link time. **Cost if wrong.** The payload is an upper
+bound on what an app links from the library, not the app's growth (the app linker still drops
+unused compiler_builtins members and adds the Swift glue); if the 2 MB figure was meant as file
+bytes on disk, it is not met. 1.82 MiB leaves ~0.18 MiB of headroom: opt-level `s` is the next lever
+if a feature (SwiftF0, phone model) pushes past it.
+
+### R146: The simulator slice is universal (arm64 + x86_64)
+
+**Decision.** The XCFramework's simulator slice is one `lipo`-merged library of
+`aarch64-apple-ios-sim` and `x86_64-apple-ios`, so apps that use the Swift package build for the
+Simulator on Intel Macs and in Xcode configurations that still build x86_64 for it. The device
+slice stays arm64 only. **Why.** Bendy had to exclude x86_64 from its Simulator builds to link
+0.1.0. Both targets cross-build from Linux (lib-size proves the device one in CI), and the
+bindings are generated from the arm64 simulator library as before. **Cost if wrong.** A third
+Rust build in the XCFramework script (about a minute with LTO) and a simulator slice about twice
+the size, which only Simulator builds download.
 
 ## Signal, shape and scoring
 

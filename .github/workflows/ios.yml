@@ -26,13 +26,14 @@ env:
 
 jobs:
   ios:
-    runs-on: macos-14
+    # macos-14 was retired (GitHub changelog 2026-10-01); jobs on it are cancelled unrun.
+    runs-on: macos-15
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-apple-ios,aarch64-apple-ios-sim
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
           components: llvm-tools
       - uses: Swatinem/rust-cache@v2
       - name: Build the XCFramework
@@ -56,7 +57,11 @@ jobs:
           TEST_RUNNER_TONALKIT_QUICK_LATENCY: "1"
         run: |
           set -o pipefail
-          destination='platform=iOS Simulator,name=iPhone 15'
+          # The image's iPhone models change with its Xcode: take the first available one.
+          device=$(xcrun simctl list devices available | grep -m1 -oE 'iPhone [^(]+' | sed 's/ *$//')
+          [ -n "$device" ] || { echo "::error::no available iPhone simulator"; exit 1; }
+          destination="platform=iOS Simulator,name=$device"
+          echo "destination: $destination"
           log=../../build/xcodebuild-test.log
           # SwiftPM names the scheme after the library product; if this Xcode only offers the
           # package-wide scheme, use that.
