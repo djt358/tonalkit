@@ -41,6 +41,7 @@ fixtures/spoken-413.explain.json|no-audio test python-bindings wasm site
 third_party/pyin/src/lib.rs|no-audio fmt clippy test msrv ffi python-bindings harness wasm site deny ios
 third_party/pyin/Cargo.toml|no-audio fmt clippy test msrv deny ffi python-bindings harness wasm site ios
 scripts/build-wasm.sh|no-audio wasm site
+scripts/wasi-run.mjs|no-audio wasm site
 scripts/ci/wasm.sh|wasm no-audio
 swift/TonalkitSmoke/Package.swift|no-audio ios
 kit/index.html|no-audio kit site

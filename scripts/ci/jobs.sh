@@ -51,7 +51,7 @@ ci_jobs_for_path() {
   case "$p" in
     # Vendored crates (R127): compiled into every build, but not ours to format or lint.
     third_party/*) printf '%s\n' test msrv deny ffi python-bindings harness wasm site ios ;;
-    scripts/build-wasm.sh | scripts/install-binaryen.sh) printf '%s\n' wasm site ;;
+    scripts/build-wasm.sh | scripts/install-binaryen.sh | scripts/wasi-run.mjs) printf '%s\n' wasm site ;;
   esac
   case "$p" in
     crates/tonalkit-ffi/* | swift/* | scripts/build-xcframework.sh | scripts/check-ffi-symbols.sh) echo ios ;;

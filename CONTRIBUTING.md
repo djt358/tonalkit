@@ -58,7 +58,7 @@ covers Linux; on a Mac, `scripts/ci-local.sh ios`, or follow the Mac checklist.
   gets split along the seam.
 - **Tests first.** Add a failing test, then the fix. A behaviour worth changing is worth pinning.
 - **Core crates stay pure.** `tonalkit-core`, `-f0`, `-segment`, `-shape`, `-pack`, `-decode`,
-  `-fuse` and `tonalkit` use no threads, filesystem, clock or randomness. I/O belongs in the CLI,
+  `-fuse`, `-nn` and `tonalkit` use no threads, filesystem, clock or randomness. I/O belongs in the CLI,
   the bindings and the harness.
 - **Numbers crossing a boundary are finite.** JSON, Swift and Python never see NaN or infinity
   (R12).
