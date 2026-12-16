@@ -1,6 +1,6 @@
 # Decisions
 
-The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R143`. Code comments
+The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R146`. Code comments
 and tests cite them as "ruling R27" or just `R27`; this is where they are written down. Each entry
 says what was decided, why, and what it costs if it turns out wrong. The spec
 ([`docs/superpowers/specs/`](superpowers/specs/2026-09-28-tone-assessment-design.md)) says what
@@ -63,7 +63,7 @@ globally. **Cost if wrong.** None that matters.
 **Decision.** pyin 1.2.0 is vendored in `third_party/pyin` (the crates.io release, its MIT
 licence kept) and replaces the registry crate through `[patch.crates-io]`. The one change gates
 its C FFI (`pyin()`, which allocates with `libc::malloc`, and its imports) behind
-`#[cfg(not(target_arch = "wasm32"))]`. The second change (R142) makes its `crate-type` just
+`#[cfg(not(target_arch = "wasm32"))]`. The second change (R145) makes its `crate-type` just
 `rlib`: the release's `cdylib` is never used, yet Cargo linked one on every build, which needs an
 Apple linker when cross-compiling for iOS. Nothing else differs, so native builds compile the same
 code as before. The directory is excluded from the workspace, so it is not formatted, linted or
@@ -75,7 +75,7 @@ A fork to keep in step: a pyin upgrade means re-vendoring and re-applying a six-
 security advisories against pyin need checking by hand, since cargo-deny no longer sees it as a
 registry crate.
 
-### R142: The iOS library links as one unit, and its budget is measured as payload
+### R145: The iOS library links as one unit, and its budget is measured as payload
 
 **Decision.** `scripts/build-xcframework.sh` builds with `[profile.ios]`: release (opt-level 3)
 plus fat LTO and one codegen unit. The spec's "stripped static library <= 2 MB" (section 10) is
@@ -99,7 +99,7 @@ unused compiler_builtins members and adds the Swift glue); if the 2 MB figure wa
 bytes on disk, it is not met. 1.82 MiB leaves ~0.18 MiB of headroom: opt-level `s` is the next lever
 if a feature (SwiftF0, phone model) pushes past it.
 
-### R143: The simulator slice is universal (arm64 + x86_64)
+### R146: The simulator slice is universal (arm64 + x86_64)
 
 **Decision.** The XCFramework's simulator slice is one `lipo`-merged library of
 `aarch64-apple-ios-sim` and `x86_64-apple-ios`, so apps that use the Swift package build for the
@@ -1432,7 +1432,7 @@ should be read with the per-tone table before anything is built. Argmax tone-ID 
 pack's priors on how sure to be, so it can rise while grading gets no better.
 
 
-### R141: A public WAV with a whole data chunk is read even when its RIFF size overstates the file
+### R144: A public WAV with a whole data chunk is read even when its RIFF size overstates the file
 
 **Decision.** `tkh adapt` reads a public corpus's WAV whose RIFF header declares more bytes than
 the file holds, as long as its data chunk has every byte its own header declares (chunks walked by

@@ -111,7 +111,7 @@ jobs:
       - name: Swift bindings generate and have the expected API
         run: scripts/check-swift-bindings.sh
 
-  # The iOS device library within the spec's 2 MB budget (R142). A static library is an archive
+  # The iOS device library within the spec's 2 MB budget (R145). A static library is an archive
   # of objects, so it cross-builds here with no Apple SDK; the measurement is rustc's llvm-size.
   lib-size:
     runs-on: ubuntu-latest

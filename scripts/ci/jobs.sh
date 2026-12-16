@@ -77,7 +77,7 @@ ci_jobs_for_path() {
     scripts/check-no-audio.sh) echo no-audio ;;
   esac
   case "$p" in
-    # Anything compiled into the iOS library, and the check itself (R142).
+    # Anything compiled into the iOS library, and the check itself (R145).
     crates/*/src/* | crates/*/Cargo.toml | Cargo.toml | Cargo.lock | rust-toolchain.toml | third_party/*) echo lib-size ;;
     scripts/check-lib-size.sh | scripts/lib-size-lib.sh) echo lib-size ;;
   esac

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Builds tonalkit for iOS and packages it for the Swift package in swift/TonalkitSmoke:
 #
-#   1. Rust static libraries (ios profile: fat LTO, R142) for the device (aarch64-apple-ios) and
+#   1. Rust static libraries (ios profile: fat LTO, R145) for the device (aarch64-apple-ios) and
 #      the simulator on Apple silicon (aarch64-apple-ios-sim) and on Intel (x86_64-apple-ios); the
-#      two simulator libraries are merged with `lipo` into one universal library (R143). The
+#      two simulator libraries are merged with `lipo` into one universal library (R146). The
 #      device library must be within the spec's 2 MB budget (scripts/check-lib-size.sh).
 #   2. Swift bindings, C headers and a module map, generated from a built library (UniFFI library
 #      mode) by the pinned `uniffi-bindgen-swift`.
@@ -25,7 +25,7 @@ pkg=$root/swift/TonalkitSmoke
 ffi_module=TonalkitFFI   # keep in step with crates/tonalkit-ffi/uniffi.toml and Package.swift
 targets=(aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios)
 sim_targets=(aarch64-apple-ios-sim x86_64-apple-ios)  # lipo'd into one simulator slice
-profile=ios   # Cargo.toml [profile.ios]: release + fat LTO, one codegen unit (R142)
+profile=ios   # Cargo.toml [profile.ios]: release + fat LTO, one codegen unit (R145)
 
 step() { printf '\n==> %s\n' "$*"; }
 fail() { printf '\nbuild-xcframework: %s\n' "$*" >&2; exit 1; }
@@ -117,7 +117,7 @@ for triple in "${targets[@]}"; do
     scripts/check-ffi-symbols.sh "$(lib "$triple")" "$build/headers"
 done
 
-step "checking the device library against the 2 MB size budget (R142)"
+step "checking the device library against the 2 MB size budget (R145)"
 scripts/check-lib-size.sh "$(lib aarch64-apple-ios)" ||
     fail "the device library is over the spec's 2 MB budget; see docs/ios-verification.md (Library size)"
 

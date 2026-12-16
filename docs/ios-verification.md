@@ -19,13 +19,13 @@ Not yet run on a physical device.
 ## What only this run can show
 
 That the Rust static library links for `aarch64-apple-ios`, `aarch64-apple-ios-sim` and
-`x86_64-apple-ios` (R143), that the
+`x86_64-apple-ios` (R146), that the
 generated Swift compiles under Xcode, that the XCFramework works through SwiftPM, and that the
 same Rust code gives the same numbers when Swift calls it on iOS.
 
 ## Prerequisites
 
-- A Mac, Apple silicon or Intel: the Simulator slice is universal, arm64 and x86_64 (R143).
+- A Mac, Apple silicon or Intel: the Simulator slice is universal, arm64 and x86_64 (R146).
 - Xcode 15 or newer with an iOS 17+ Simulator runtime (Xcode > Settings > Components). Open Xcode
   once and accept the licence, or run `sudo xcodebuild -license accept && sudo xcodebuild -runFirstLaunch`.
   Check with `xcodebuild -version` and `xcode-select -p` (it should point into the Xcode app).
@@ -106,7 +106,7 @@ couple of seconds means an unoptimised Rust build slipped in (the script builds 
 
 The spec (§10) budgets the device library at 2 MB or less (without SwiftF0), measured as its
 payload: the bytes of the sections an app can link from it, without symbol tables, debug info or
-embedded bitcode (R142). Step 1 checks it and fails when the device library is over budget; the
+embedded bitcode (R145). Step 1 checks it and fails when the device library is over budget; the
 `lib-size` CI job checks the same on Linux on every Rust change. Please send back the payload line
 step 1 prints. By hand, from the repository root after step 1:
 
@@ -127,7 +127,7 @@ xcrun llvm-nm --size-sort --print-size --demangle "$lib" | tail -30   # largest 
 ```
 
 opt-level `"s"` in `[profile.ios]` is the next lever (about 0.35 MiB smaller, about 25% slower;
-R142).
+R145).
 
 `rand` and `getrandom` are in the library even though tonalkit never draws random numbers (the core
 crates have no randomness): they arrive through `pyin → statrs → nalgebra → rand 0.8 →

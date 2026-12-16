@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The iOS device library against the spec's 2 MB budget (R142): cross-builds the static library
+# The iOS device library against the spec's 2 MB budget (R145): cross-builds the static library
 # for aarch64-apple-ios with the ios profile, exactly as scripts/build-xcframework.sh does, and
 # measures its payload with scripts/check-lib-size.sh. Runs on Linux: a static library is an
 # archive of objects, so no Apple linker or SDK is involved. Needs the aarch64-apple-ios target

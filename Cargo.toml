@@ -39,7 +39,7 @@ codegen-units = 1
 
 # The iOS static library (scripts/build-xcframework.sh): release, linked as one unit. Fat LTO lets
 # rustc drop every function the exported UniFFI API can't reach before the archive is written, which
-# takes the device slice's payload from ~4.2 MiB to ~1.8 MiB, under the spec's 2 MB (R142). Speed is
+# takes the device slice's payload from ~4.2 MiB to ~1.8 MiB, under the spec's 2 MB (R145). Speed is
 # release's (opt-level 3); opt-level "s" would save another ~0.35 MiB at ~25% more time per assess.
 # `strip` stays "none" (inherited): a static library is not linked, so there is nothing to strip.
 [profile.ios]

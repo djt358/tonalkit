@@ -6,7 +6,7 @@
 # *payload*: the summed sizes of the Mach-O sections an app can link from it, read from
 # `llvm-size -A`. Left out are the parts of the archive no app ships: symbol tables and DWARF
 # (`__debug_*`, `__apple_*`), the address-significance table, and `__bitcode` (embedded by the
-# prebuilt compiler_builtins; Xcode 14 and later link no bitcode). R142 in docs/decisions.md has
+# prebuilt compiler_builtins; Xcode 14 and later link no bitcode). R145 in docs/decisions.md has
 # the reasoning and what the old `strip -S -x` file size measured instead.
 
 # shellcheck disable=SC2034  # used by the sourcing scripts
