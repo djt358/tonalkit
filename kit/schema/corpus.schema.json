@@ -85,7 +85,9 @@
                 "singapore_malaysia",
                 "hong_kong_macau",
                 "other",
-                "prefer_not"
+                "prefer_not",
+                "nigeria",
+                "benin_togo"
               ],
               "type": "string"
             },

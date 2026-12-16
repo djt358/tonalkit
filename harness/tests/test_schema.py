@@ -36,7 +36,8 @@ def test_the_session_schema_carries_the_contract(tmp_path):
     assert set(doc["required"]) >= {"schema", "deck", "session", "consent", "speaker", "device", "clips"}
     speaker = doc["$defs"]["SpeakerInfo"]["properties"]
     assert speaker["background"]["enum"] == ["native", "heritage", "learner", "prefer_not"]
-    assert speaker["script"]["enum"] == ["simplified", "traditional"]
+    assert speaker["script"]["enum"] == ["simplified", "traditional", "latin"]  # latin: Yoruba (R141)
+    assert speaker["reading"]["enum"] == ["hanzi", "hanzi+pinyin", "tone_marks"]
     assert "script" in doc["$defs"]["SpeakerInfo"]["required"]
 
 

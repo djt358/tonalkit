@@ -3,21 +3,39 @@
 from __future__ import annotations
 
 import json
+import tomllib
 from collections import Counter
 from pathlib import Path
 
 from ..contracts.deck import Deck, DeckError, deck_sha256, load_deck, parse_deck
+from ..repo import repo_root
+
+
+def _lect_pack(data: dict) -> Path | None:
+    """packs/<lect>/<lect>.toml for the deck's lect when the repository has it, else None (the
+    contract's default, cmn, then applies and reports a lect mismatch)."""
+    lect = data.get("deck", {}).get("lect") if isinstance(data, dict) else None
+    if not isinstance(lect, str) or not lect.isalpha():
+        return None
+    path = repo_root() / "packs" / lect / f"{lect}.toml"
+    return path if path.exists() else None
 
 
 def load_any(path: Path, pack: str | None = None) -> Deck:
-    """The deck at `path`: the contract TOML, or the kit's JSON of it."""
+    """The deck at `path`: the contract TOML, or the kit's JSON of it. Without `pack`, the pack of
+    the deck's lect applies."""
     if path.suffix != ".json":
+        if pack is None:
+            try:
+                pack = _lect_pack(tomllib.loads(path.read_text(encoding="utf-8")))
+            except (OSError, tomllib.TOMLDecodeError):
+                pass  # load_deck reports it
         return load_deck(path, pack=pack)
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as e:
         raise DeckError(f"{path}: cannot read as JSON: {e}") from e
-    return parse_deck(data, pack=pack, source=str(path))
+    return parse_deck(data, pack=pack if pack is not None else _lect_pack(data), source=str(path))
 
 
 def _counts(name: str, counter: Counter) -> str:
