@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import shutil
 import sys
 from dataclasses import asdict, dataclass, field
@@ -47,7 +48,8 @@ class TrainOptions:
     allow_synthetic: bool = False
     target_weight: float = 0.1  # the pitch-target head's share of the loss
     balance: bool = False  # weight classes by inverse frequency
-    shape: net.Shape | None = None  # None: net.Shape.default over the export's tones
+    width: float = 1.0  # scales the default shape's channels (R147)
+    shape: net.Shape | None = None  # None: net.Shape.default over the export's tones, at `width`
 
     def check(self) -> None:
         if self.epochs < 1:
@@ -60,6 +62,8 @@ class TrainOptions:
             raise TrainError(f"mix must be one of {', '.join(MIXES)}, got {self.mix!r}")
         if not self.target_weight >= 0:
             raise TrainError(f"target_weight must be 0 or more, got {self.target_weight}")
+        if not (math.isfinite(self.width) and self.width > 0):
+            raise TrainError(f"width must be a positive number, got {self.width}")
         if self.mix != "real" and not self.allow_synthetic:
             raise TrainError(f"--mix {self.mix} trains on synthetic rows: pass --allow-synthetic to opt in (R139)")
 
@@ -69,6 +73,9 @@ class Epoch:
     epoch: int
     train_loss: float
     dev_accuracy: float | None
+    # on a fixed sample of the training rows (`train_sample`): next to dev accuracy it says whether
+    # the model underfits (both low: capacity or features) or overfits (train well above dev), R147
+    train_accuracy: float | None = None
 
 
 @dataclass(frozen=True)
@@ -110,6 +117,16 @@ def class_weights(labels: np.ndarray, tones: int) -> np.ndarray:
     return (w * tones / present).astype(np.float32)
 
 
+TRAIN_SAMPLE = 20_000
+
+
+def train_sample(n: int, cap: int = TRAIN_SAMPLE, seed: int = 0) -> np.ndarray:
+    """At most `cap` of `n` training rows, drawn once per run (sorted), for train accuracy."""
+    if n <= cap:
+        return np.arange(n)
+    return np.sort(np.random.default_rng(seed).choice(n, cap, replace=False))
+
+
 def accuracy(shape: net.Shape, params: net.Params, s: dataset.SyllableSet) -> float:
     post = net.predict(shape, params, np.asarray(s.features, np.float32), np.asarray(s.scalars, np.float32)).posterior
     return float((post.argmax(axis=1) == s.label).mean())
@@ -117,7 +134,7 @@ def accuracy(shape: net.Shape, params: net.Params, s: dataset.SyllableSet) -> fl
 
 def train(s: dataset.SyllableSet, opts: TrainOptions) -> TrainResult:
     train_rows, dev_rows = rows_for(s, opts)
-    shape = opts.shape or net.Shape.default(s.meta.tones)
+    shape = opts.shape or net.Shape.default(s.meta.tones, width=opts.width)
     if shape.tones != s.meta.tones:
         raise TrainError(f"the model's tones {shape.tones} are not the export's {s.meta.tones}")
     rng = np.random.default_rng(opts.seed)
@@ -128,6 +145,7 @@ def train(s: dataset.SyllableSet, opts: TrainOptions) -> TrainResult:
     targets, has_targets = pitch_targets(x)
     weights = class_weights(labels, len(shape.tones)) if opts.balance else None
     adam = _Adam(params, opts.lr)
+    sample = train_rows.select(train_sample(len(train_rows), seed=opts.seed))
     history: list[Epoch] = []
     best: tuple[float, int, net.Params] | None = None
     for epoch in range(1, opts.epochs + 1):
@@ -142,7 +160,10 @@ def train(s: dataset.SyllableSet, opts: TrainOptions) -> TrainResult:
             adam.step(params, grads)
             total += loss * len(idx)
         dev = accuracy(shape, params, dev_rows) if len(dev_rows) else None
-        history.append(Epoch(epoch, round(total / len(x), 6), None if dev is None else round(dev, 6)))
+        fit = accuracy(shape, params, sample)
+        history.append(
+            Epoch(epoch, round(total / len(x), 6), None if dev is None else round(dev, 6), round(fit, 6))
+        )
         if dev is not None and (best is None or dev > best[0]):
             best = (dev, epoch, {k: v.copy() for k, v in params.items()})
     best_epoch, kept = (opts.epochs, params) if best is None else (best[1], best[2])
@@ -208,6 +229,7 @@ def _run(args: argparse.Namespace) -> int:
     opts = TrainOptions(
         epochs=args.epochs, batch=args.batch, lr=args.lr, seed=args.seed, mix=args.mix,
         allow_synthetic=args.allow_synthetic, target_weight=args.target_weight, balance=args.balance,
+        width=args.width,
     )  # fmt: skip
     try:
         opts.check()
@@ -221,7 +243,7 @@ def _run(args: argparse.Namespace) -> int:
     dev = "n/a (no dev rows)" if best.dev_accuracy is None else f"{best.dev_accuracy:.3f}"
     print(
         f"trained {net.ARCH} ({result.train_mix['rows']} {opts.mix} rows, {result.train_mix['speakers']} speakers); "
-        f"kept epoch {result.best_epoch} of {opts.epochs}, dev accuracy {dev}\n"
+        f"kept epoch {result.best_epoch} of {opts.epochs}, dev accuracy {dev}, train accuracy {best.train_accuracy:.3f}\n"
         f"  {Path(args.out) / WEIGHTS}\n  then: uv run tkh nn eval {args.export} --model {args.out}"
     )
     return 0
@@ -240,4 +262,5 @@ def register(actions) -> None:
     p.add_argument("--target-weight", type=float, default=TrainOptions.target_weight,
                    help=f"the pitch-target head's share of the loss (default {TrainOptions.target_weight})")  # fmt: skip
     p.add_argument("--balance", action="store_true", help="weight tones by inverse frequency")
+    p.add_argument("--width", type=float, default=1.0, help="scale every layer's channels (default 1; 2 is ~4x the weights)")
     p.set_defaults(func=_run)

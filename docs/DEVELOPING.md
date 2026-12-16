@@ -187,6 +187,10 @@ uv run python scripts/neural_gate_sweep.py --neural $D/nn/models/real --out $D/r
   --data $D --select volunteers-s05-v1 --pack ../packs/cmn/cmn.toml --register-from rolling
 ```
 
+Each epoch prints train accuracy (on a fixed sample) beside dev accuracy: close together means the
+model underfits, far apart that it overfits. `--width 2` doubles every channel count to test
+capacity ([R147](decisions.md)); it trains about four times slower.
+
 `--mix mixed --allow-synthetic` (with an export made with `--allow-synthetic`) trains the
 ablation runs; pass every model to one `tkh nn eval` to read them side by side. The model reaches
 fusion only after it clears R139's bar there and on the volunteer gate.
