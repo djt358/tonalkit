@@ -1,0 +1,137 @@
+"""The syllable export (`tonalkit.nn-export.v1`, R141): what `tkh nn export` writes and what
+`tkh nn train` and `tkh nn eval` read. Every row carries its speaker, split, source, synthetic
+flag and transform, so a run's data mix is exact and any gain can be traced to its data."""
+
+from __future__ import annotations
+
+import json
+
+import numpy as np
+import pytest
+
+from tonekit_harness.nn import dataset
+from tonekit_harness.nn.features import CHANNELS, FRAMES, SCALARS, TARGET, TARGET_MASK
+
+
+def rows(n: int, **over) -> dataset.SyllableSet:
+    rng = np.random.default_rng(n)
+    features = rng.normal(0, 1, (n, CHANNELS, FRAMES)).astype(np.float32)
+    features[:, TARGET, :] = TARGET_MASK
+    cols = {
+        "features": features,
+        "scalars": rng.normal(0, 1, (n, SCALARS)).astype(np.float32),
+        "label": (np.arange(n) % 5).astype(np.int16),
+        "template": ((np.arange(n) + 1) % 6 - 1).astype(np.int16),  # -1: not heard
+        "speaker": np.array([f"c/s{i % 3}" for i in range(n)]),
+        "split": np.array([("calib", "dev", "heldout")[i % 3] for i in range(n)]),
+        "clip": np.array([f"c/u{i // 2}" for i in range(n)]),
+        "syllable": (np.arange(n) % 2).astype(np.int16),
+        "source": np.array(["aishell3"] * n),
+        "synthetic": np.zeros(n, bool),
+        "transform": np.array([""] * n),
+    }
+    cols.update(over)
+    meta = dataset.ExportMeta(
+        tones=("1", "2", "3", "4", "5"), lect="cmn", pack="packs/cmn/cmn.toml", pack_sha256="a" * 64,
+        calib_sha256=None, tonalkit_py="test", register_from="speaker", selection="--select c",
+        clips=n // 2, skipped_empty=0,
+    )  # fmt: skip
+    return dataset.SyllableSet(meta=meta, **cols)
+
+
+def test_a_set_round_trips_exactly(tmp_path):
+    s = rows(12)
+    dataset.save(s, tmp_path / "export")
+    back = dataset.load(tmp_path / "export")
+    assert back.meta == s.meta
+    for name in dataset.COLUMNS:
+        got, want = getattr(back, name), getattr(s, name)
+        assert got.dtype.kind == want.dtype.kind, name
+        np.testing.assert_array_equal(got, want, err_msg=name)
+
+
+def test_the_export_says_what_it_is(tmp_path):
+    dataset.save(rows(6), tmp_path / "e")
+    meta = json.loads((tmp_path / "e" / dataset.META).read_text())
+    assert meta["schema"] == "tonalkit.nn-export.v1"
+    assert meta["features"] == "tone-features-v1"
+    assert (meta["channels"], meta["frames"], meta["scalars"]) == (5, 96, 10)
+    assert meta["rows"] == 6
+
+
+def test_load_never_unpickles(tmp_path):
+    dataset.save(rows(4), tmp_path / "e")
+    np.save(tmp_path / "e" / "speaker.npy", np.array([{"x": 1}] * 4, dtype=object), allow_pickle=True)
+    with pytest.raises(dataset.ExportError, match="speaker"):
+        dataset.load(tmp_path / "e")
+
+
+def test_saving_replaces_an_old_export_whole(tmp_path):
+    dataset.save(rows(10), tmp_path / "e")
+    (tmp_path / "e" / "stale.npy").write_bytes(b"x")
+    dataset.save(rows(4), tmp_path / "e")
+    assert dataset.load(tmp_path / "e").meta.clips == 2
+    assert not (tmp_path / "e" / "stale.npy").exists()
+
+
+@pytest.mark.parametrize(
+    ("over", "needle"),
+    [
+        ({"label": np.full(6, 5, np.int16)}, "label"),
+        ({"label": np.full(6, -1, np.int16)}, "label"),
+        ({"template": np.full(6, 9, np.int16)}, "template"),
+        ({"split": np.array(["calib", "dev", "x", "calib", "dev", "gate"])}, "split"),
+        ({"synthetic": np.array([True, False, False, False, False, False])}, "transform"),
+        ({"transform": np.array(["swap", "", "", "", "", ""])}, "transform"),
+        ({"speaker": np.array(["a"] * 5)}, "rows"),
+        ({"features": np.zeros((6, CHANNELS, FRAMES), np.float32)}, "target"),
+        ({"scalars": np.full((6, SCALARS), np.nan, np.float32)}, "finite"),
+    ],
+)
+def test_an_inconsistent_set_is_refused(over, needle):
+    with pytest.raises(dataset.ExportError, match=needle):
+        rows(6, **over)
+
+
+def test_the_gate_split_is_a_valid_split_for_evaluation_only():
+    s = rows(3, split=np.array(["gate", "gate", "calib"]))
+    assert list(s.split) == ["gate", "gate", "calib"]
+
+
+def test_a_missing_or_foreign_export_is_an_error(tmp_path):
+    with pytest.raises(dataset.ExportError, match="no export"):
+        dataset.load(tmp_path / "nothing")
+    dataset.save(rows(4), tmp_path / "e")
+    meta = json.loads((tmp_path / "e" / dataset.META).read_text())
+    meta["features"] = "tone-features-v0"
+    (tmp_path / "e" / dataset.META).write_text(json.dumps(meta))
+    with pytest.raises(dataset.ExportError, match="tone-features-v0"):
+        dataset.load(tmp_path / "e")
+
+
+def test_select_keeps_rows_and_meta():
+    s = rows(9)
+    sub = s.select(s.split == "dev")
+    assert len(sub) == 3 and set(sub.split) == {"dev"}
+    assert sub.meta == s.meta
+
+
+def test_mix_counts_rows_speakers_and_clips_by_source_and_transform():
+    synth = np.array([False, False, True, True, False, True])
+    s = rows(
+        6,
+        synthetic=synth,
+        transform=np.array(["", "", "swap-2-3", "swap-2-3", "", "glide"]),
+        source=np.array(["aishell3", "aishell3", "synthetic-world", "synthetic-world", "thchs30", "synthetic-world"]),
+    )
+    mix = dataset.mix(s)
+    assert mix["rows"] == 6
+    assert mix["real_rows"] == 3 and mix["synthetic_rows"] == 3
+    assert mix["by_source"] == {"aishell3": 2, "synthetic-world": 3, "thchs30": 1}
+    assert mix["by_transform"] == {"glide": 1, "swap-2-3": 2}
+    assert mix["speakers"] == 3 and mix["clips"] == 3
+    assert mix["by_label"] == {"1": 2, "2": 1, "3": 1, "4": 1, "5": 1}
+    assert len(mix["rows_sha256"]) == 64
+    assert dataset.mix(s)["rows_sha256"] == mix["rows_sha256"], "deterministic"
+    other = s.select(np.array([True] * 5 + [False]))
+    assert dataset.mix(other)["rows_sha256"] != mix["rows_sha256"]
