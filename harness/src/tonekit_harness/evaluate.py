@@ -249,6 +249,8 @@ class Grader:
     # Per speaker (`Clip.speaker`): the accent their clips are graded against (R82); `accent` for
     # a speaker not in it.
     accents: Mapping[str, str] | None = None
+    # `nn.neural.NeuralEvidence`: the model's p(intended tone) per syllable as Evidence::Neural (R142)
+    neural: object | None = None
 
     def accent_of(self, clip: Clip) -> str:
         return (self.accents or {}).get(clip.speaker, self.accent)
@@ -289,6 +291,13 @@ class Grader:
             "external": [],
             "compare_accents": [],
         }
+        if self.neural is not None:
+            try:
+                request["external"] = self.neural.evidence(  # type: ignore[attr-defined]
+                    analysis_json, self.pack_toml, self.calib_json, request["grading"], clip.intended
+                )
+            except ValueError as e:
+                raise EvalError(f"{clip.id}: neural evidence: {e}") from e
         try:
             assessed = tonalkit_py.assess(analysis_json, self.pack_toml, self.calib_json, json.dumps(request))
         except ValueError as e:
@@ -390,6 +399,7 @@ def run(
     f0: str | None = None,
     register_from: str = "drill",
     accents: Mapping[str, str] | None = None,
+    neural: object | None = None,
 ) -> list[Result]:
     """Grade `clips`, returning one `Result` per clip in the same order.
 
@@ -421,6 +431,7 @@ def run(
         cache_dir=Path(cache_dir or DEFAULT_CACHE_DIR) if use_cache else None,
         f0=f0,
         accents=accents,
+        neural=neural,
     )
 
     registers, by_id = clip_registers(clips, grader, register_from)
@@ -481,6 +492,30 @@ def _threshold(text: str) -> float:
     return p
 
 
+class NeuralOptionError(ValueError):
+    """--neural and --beta-neural used apart, or a model that does not fit the pack."""
+
+
+def _neural(args: argparse.Namespace, pack_toml: str, calib_json: str | None) -> tuple[object | None, str | None, str]:
+    """The neural evidence, the calibration to grade with, and the report's note (R142)."""
+    if args.neural is None and args.beta_neural is None:
+        return None, calib_json, ""
+    if args.neural is None:
+        raise NeuralOptionError("--beta-neural weighs the evidence of a model: give the model with --neural DIR")
+    if args.beta_neural is None:
+        raise NeuralOptionError("--neural needs its fusion weight: give --beta-neural B (0 grades as without it)")
+    from .nn.neural import NeuralEvidence, with_beta_neural
+
+    try:
+        neural = NeuralEvidence.load(args.neural)
+        neural.check_pack(pack_toml)
+        calib = with_beta_neural(calib_json, args.beta_neural)
+    except ValueError as e:
+        raise NeuralOptionError(str(e)) from e
+    note = f"{neural.tag} from {args.neural}, β_nn {args.beta_neural:g} (given, not fitted: a diagnostic, R142)"
+    return neural, calib, note
+
+
 def _run(args: argparse.Namespace) -> int:
     try:
         data_register = clearance.read_register(args.register)
@@ -488,15 +523,17 @@ def _run(args: argparse.Namespace) -> int:
         clips, cleared = given.clips, given.cleared
         files = calibration.load(args.pack, args.calib)
         pack_toml, threshold_note = _graded_pack(files.pack_toml, args.heard_threshold)
+        neural, calib_json, neural_note = _neural(args, files.pack_toml, files.calib_json)
         results = run(
             clips,
             pack_toml,
-            files.calib_json,
+            calib_json,
             args.accent,
             root=given.root,
             use_cache=not args.no_cache,
             register_from=args.register_from,
             accents=given.accents,
+            neural=neural,
         )
         # No gate clips (a public corpus's sentences, R121): no pairs, so no verdict and no θ.
         gate = metrics.loo_gate(results) if metrics.has_gate_clips(results) else None
@@ -519,6 +556,7 @@ def _run(args: argparse.Namespace) -> int:
                 "data register": str(args.register or clearance.default_register()),
                 **files.context(),
                 "heard threshold": threshold_note,
+                **({"neural evidence": neural_note} if neural_note else {}),
                 "register": register_context(args.register_from, files.pack_toml, files.calib_json),
                 "clips": ", ".join(f"{name} {n}" for name, n in given.sets.items()),
                 "tonalkit-py": tonalkit_py_fingerprint(),
@@ -539,6 +577,7 @@ def _run(args: argparse.Namespace) -> int:
         metrics.MetricsError,
         provenance.ProvenanceError,
         SessionOrderError,
+        NeuralOptionError,
         OSError,
     ) as e:
         print(f"error: {e}", file=sys.stderr)
@@ -601,6 +640,17 @@ def register(subparsers) -> None:
         "it lists clips by id, so keep it under the data root like the report",
     )
     p.add_argument("--no-cache", action="store_true", help="neither read nor write the analysis cache")
+    p.add_argument(
+        "--neural",
+        metavar="DIR",
+        help="also fuse a trained tone model's evidence (a directory tkh nn train wrote); needs --beta-neural (R142)",
+    )
+    p.add_argument(
+        "--beta-neural",
+        type=float,
+        metavar="B",
+        help="the neural evidence's fusion weight β_nn, replacing the calibration's (0 grades as without it)",
+    )
     p.add_argument(
         "--heard-threshold",
         type=_threshold,

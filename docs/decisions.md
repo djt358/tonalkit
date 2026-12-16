@@ -1,6 +1,6 @@
 # Decisions
 
-The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R141`. Code comments
+The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R142`. Code comments
 and tests cite them as "ruling R27" or just `R27`; this is where they are written down. Each entry
 says what was decided, why, and what it costs if it turns out wrong. The spec
 ([`docs/superpowers/specs/`](superpowers/specs/2026-09-28-tone-assessment-design.md)) says what
@@ -788,6 +788,21 @@ ship. **Cost if wrong.** numpy trains several times slower than PyTorch would: a
 epoch at AISHELL-3's full size, unmeasured. Features sit on the engine's f0 and spans, whose
 `log2` comes from each platform's libm, so they are bit-identical across targets only as far as
 the engine already is. A wrong label (sandhi, R122) or a wrong span trains the model on it.
+
+### R142: The gate check feeds neural evidence through `external`, at given weights
+
+**Decision.** `tkh eval --neural DIR --beta-neural B` grades with a trained `tone-cnn-v1`'s
+probability of each intended tone added to fusion as `Evidence::Neural`, through the assessment's
+`external` list (spec §7.4), with the calibration's `beta_neural` replaced by `B`; 0 grades exactly
+as without it. A syllable with an empty span gets no entry. The two options come together, the
+model's lect and tones must be the pack's, and the report names the weights' sha256 prefix and B.
+`scripts/neural_gate_sweep.py` runs it once per weight (0 always) and tabulates CA, WA, unscored
+clips and pair rank. DJ chose (16 Dec) to sweep now and fit later: the volunteer calib split, where
+R139 fits β_nn, is empty while new speakers fill the gate (R134), so no weight is fitted and no row
+of the sweep is a gate verdict. The library still neither loads nor runs the model. **Why.** The
+engine already fuses external neural evidence, so the gate can be read with the model before any
+engine or binding change; the sweep says whether the evidence helps at all. **Cost if wrong.**
+Choosing β from the sweep would tune on the gate; that waits for a fit on calib speakers.
 
 ## Data, licensing and the gate
 
