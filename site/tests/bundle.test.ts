@@ -2,7 +2,7 @@
 // controls, what the kit makes: so an upload is a volunteer's good-faith session, not a file.
 import { describe, expect, test } from "bun:test";
 import { checkBundle, readWav, readZip } from "../src/upload/bundle";
-import { bundle, CODE, DECK, DECKS, NAME, session, wav, zip } from "./support/bundle";
+import { bundle, CODE, DECK, DECKS, NAME, session, wav, YOR_DECK, zip } from "./support/bundle";
 
 const ok = (b: Uint8Array, name = NAME) => checkBundle(b, name, DECKS);
 const refused = (b: Uint8Array, why: RegExp, status: 400 | 403 = 400, name = NAME) => {
@@ -181,6 +181,48 @@ describe("session.json", () => {
       /device/,
     );
     refused(bundle(session({ device: null })), /device/);
+  });
+});
+
+describe("R141: the answers must be the options of the deck's language", () => {
+  const yorName = `tonekit-${YOR_DECK.id}-${CODE}.zip`;
+  const yorSession = (speaker: Record<string, unknown>) =>
+    session({ deck: { id: YOR_DECK.id, sha256: YOR_DECK.sha256 }, speaker, skipped: ["m01-a"] });
+  const yorSpeaker = { background: "native", grew_up_hearing: "nigeria", reading: "tone_marks", script: "latin" };
+
+  test("a Yoruba session with Yoruba answers is accepted", () => {
+    for (const grew of ["nigeria", "benin_togo", "other", "prefer_not"]) {
+      const r = checkBundle(bundle(yorSession({ ...yorSpeaker, grew_up_hearing: grew })), yorName, DECKS);
+      expect(r).toEqual({ ok: true, key: `quarantine/${YOR_DECK.id}/${CODE}.zip`, consent: "v2.0.0" });
+    }
+  });
+
+  test("Mandarin answers on a Yoruba deck, and Yoruba answers on a Mandarin deck, are refused", () => {
+    const check = (s: unknown, name: string) => checkBundle(bundle(s), name, DECKS);
+    expect(check(yorSession({ ...yorSpeaker, grew_up_hearing: "taiwan" }), yorName)).toMatchObject({
+      ok: false,
+      reason: "speaker: bad grew_up_hearing",
+    });
+    expect(check(yorSession({ ...yorSpeaker, script: "simplified" }), yorName)).toMatchObject({
+      ok: false,
+      reason: "speaker: bad script",
+    });
+    expect(check(yorSession({ ...yorSpeaker, reading: "hanzi" }), yorName)).toMatchObject({
+      ok: false,
+      reason: "speaker: bad reading",
+    });
+    const sp = { background: "native", grew_up_hearing: "nigeria", reading: "hanzi", script: "simplified" };
+    expect(check(session({ speaker: sp }), NAME)).toMatchObject({ ok: false, reason: "speaker: bad grew_up_hearing" });
+    expect(check(session({ speaker: { ...sp, grew_up_hearing: "mainland", script: "latin" } }), NAME)).toMatchObject({
+      ok: false,
+      reason: "speaker: bad script",
+    });
+  });
+
+  test("a deck of a language the server has no options for is refused", () => {
+    const odd = { ...YOR_DECK, id: "zzz-v1", lect: "zzz" };
+    const s = session({ deck: { id: odd.id, sha256: odd.sha256 }, speaker: yorSpeaker, skipped: ["m01-a"] });
+    expect(checkBundle(bundle(s), `tonekit-${odd.id}-${CODE}.zip`, { [odd.id]: odd })).toMatchObject({ ok: false });
   });
 });
 

@@ -37,17 +37,30 @@ const TOP_FIELDS = new Set([
 ]);
 const CLIP_FIELDS = new Set(["card", "file", "takes", "duration_s", "peak"]);
 const DEVICE_FIELDS = new Set(["user_agent", "input_sample_rate", "constraints"]);
-/** The session enums (kit/schema/session.schema.json SpeakerInfo): taps on fixed options only. */
-const SPEAKER: Record<string, readonly string[]> = {
-  background: ["native", "heritage", "learner", "prefer_not"],
-  grew_up_hearing: ["mainland", "taiwan", "singapore_malaysia", "hong_kong_macau", "other", "prefer_not"],
-  reading: ["hanzi", "hanzi+pinyin"],
-  script: ["simplified", "traditional"],
+/** The session enums (kit/schema/session.schema.json SpeakerInfo): taps on fixed options only.
+ * R141: per language, as the kit offers them (kit/app/lects.js); a Yoruba deck's cards are always
+ * tone-marked Latin script, so those two answers are fixed. */
+const SPEAKER_FIELDS = new Set(["background", "grew_up_hearing", "reading", "script"]);
+const SPEAKER: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
+  cmn: {
+    background: ["native", "heritage", "learner", "prefer_not"],
+    grew_up_hearing: ["mainland", "taiwan", "singapore_malaysia", "hong_kong_macau", "other", "prefer_not"],
+    reading: ["hanzi", "hanzi+pinyin"],
+    script: ["simplified", "traditional"],
+  },
+  yor: {
+    background: ["native", "heritage", "learner", "prefer_not"],
+    grew_up_hearing: ["nigeria", "benin_togo", "other", "prefer_not"],
+    reading: ["tone_marks"],
+    script: ["latin"],
+  },
 };
 
-/** A deck volunteers may record: its id, the sha256 of its published JSON, its approved cards. */
+/** A deck volunteers may record: its id, its language, the sha256 of its published JSON, its
+ * approved cards. */
 export interface KnownDeck {
   id: string;
+  lect: string;
   sha256: string;
   cards: readonly string[];
 }
@@ -143,13 +156,14 @@ export function checkBundle(bytes: Uint8Array, name: string, decks: Readonly<Rec
   if (typeof consent !== "string" || !consentAllowsUpload(consent))
     return { ok: false, status: 403, reason: "this session's consent doesn't cover sending to us this way" };
   const speaker = isObject(s.speaker) ? s.speaker : null;
-  if (!speaker || extra(speaker, new Set(Object.keys(SPEAKER)))) return bad("speaker: unexpected field");
-  for (const [k, allowed] of Object.entries(SPEAKER))
-    if (!allowed.includes(speaker[k] as string)) return bad(`speaker: bad ${k}`);
+  if (!speaker || extra(speaker, SPEAKER_FIELDS)) return bad("speaker: unexpected field");
   if (!isObject(s.device) || extra(s.device, DEVICE_FIELDS)) return bad("device: unexpected field");
   const deck = Object.hasOwn(decks, parsed.deck) ? decks[parsed.deck] : undefined;
   if (!deck) return bad("not a deck volunteers record");
   if (deckRef.sha256 !== deck.sha256) return bad("not the deck we published");
+  const options = Object.hasOwn(SPEAKER, deck.lect) ? SPEAKER[deck.lect] : undefined;
+  if (!options) return bad("not a language volunteers record");
+  for (const k of SPEAKER_FIELDS) if (!options[k]?.includes(speaker[k] as string)) return bad(`speaker: bad ${k}`);
   const cards = new Set(deck.cards);
 
   if (!Array.isArray(s.clips) || s.clips.length === 0) return bad("no clips");

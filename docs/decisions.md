@@ -1,6 +1,6 @@
 # Decisions
 
-The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R140`. Code comments
+The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R141`. Code comments
 and tests cite them as "ruling R27" or just `R27`; this is where they are written down. Each entry
 says what was decided, why, and what it costs if it turns out wrong. The spec
 ([`docs/superpowers/specs/`](superpowers/specs/2026-09-28-tone-assessment-design.md)) says what
@@ -1433,6 +1433,34 @@ added: it runs Cloudflare's challenge script in the page and scores the browser 
 collects, which the consent would have to name, and it breaks the CSP's no-third-party rule. Cloudflare sees each request in transit under its own terms, which the
 consent states only as "Cloudflare, which hosts this site". A purge must now also delete the
 bucket's object (PROMISES, team routine).
+
+### R141: Yoruba volunteers record a tone-marked deck through the same kit
+
+**Decision.** The kit records any lect its decks name (`kit/app/lects.js`); Mandarin stays the
+default and unchanged. A deck's `lect` picks the copy (`kit/copy.<lect>.json`), the consent
+(`kit/CONSENT.<lect>.md`) and the background questions, and a link's `?deck=` id hints it
+(`yor-v1` is yor) so the first screens already speak it. Yoruba asks two questions, both
+declinable: speaker background and a country-sized place (Nigeria, Benin or Togo, elsewhere);
+`script` is `latin` and `reading` `tone_marks`, fixed, since cards always show every tone mark. The
+session enums gain those values; the server checks a bundle's answers against its deck's lect. The
+Yoruba consent is v2.0.0 like Mandarin's because its promise sections are the Mandarin ones byte for
+byte (a test holds that); only what is recorded and why differ, and the session's deck says which
+text was shown. The deck `yor-v1` (39 cards: register bá ba bà ×8, seven minimal tone sets read on
+their own, ten of the same words in two-word phrases) is built by `tkh deck build --sources
+kit/deck/yor-sources`; every card's tones are read off its text's tone marks (`contracts.yoruba`:
+acute H, grave L, macron or none M; every vowel a syllable; a nasal a syllable when marked or
+word-initial before a consonant), and `contracts.lects` gains yor with no sandhi (the pack's
+contextual realisations are acoustic). It has no gate or error cards: a natural phrase whose one
+wrong tone makes it wrong needs a native author. Nothing is approved until a native speaker reads
+the audit sheet (R91), and tonalkit.tech/yoruba/ and the home page's line open the kit only once
+every card is. **Why.** A native Yoruba volunteer will recruit speakers (DJ, 16 Dec), and the yor
+seed pack (R129) needs real voices; recruiting runs on WhatsApp and Android phones, so the copy
+names Chrome as well as Safari and a link previews as an invitation. Phrases put each noun first
+because Yoruba often drops one of two vowels that meet across a word boundary, which would break the
+syllable count. **Cost if wrong.** The words, tones and glosses are written from the literature,
+not by a speaker: a wrong mark grades a native reading as wrong, which is why approval gates the
+link. The kit's flow was built and tested on iPhone Safari; Android Chrome is not yet tried on a
+device. Yoruba intake (`tkh pull`, the R134 split) has not been run on a Yoruba bundle.
 
 ## Process
 
