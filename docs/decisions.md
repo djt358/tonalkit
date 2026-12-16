@@ -1408,7 +1408,7 @@ should be read with the per-tone table before anything is built. Argmax tone-ID 
 pack's priors on how sure to be, so it can rise while grading gets no better.
 
 
-### R141: A public WAV with a whole data chunk is read even when its RIFF size overstates the file
+### R144: A public WAV with a whole data chunk is read even when its RIFF size overstates the file
 
 **Decision.** `tkh adapt` reads a public corpus's WAV whose RIFF header declares more bytes than
 the file holds, as long as its data chunk has every byte its own header declares (chunks walked by
