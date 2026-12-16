@@ -789,6 +789,21 @@ epoch at AISHELL-3's full size, unmeasured. Features sit on the engine's f0 and 
 `log2` comes from each platform's libm, so they are bit-identical across targets only as far as
 the engine already is. A wrong label (sandhi, R122) or a wrong span trains the model on it.
 
+### R142: The gate check feeds neural evidence through `external`, at given weights
+
+**Decision.** `tkh eval --neural DIR --beta-neural B` grades with a trained `tone-cnn-v1`'s
+probability of each intended tone added to fusion as `Evidence::Neural`, through the assessment's
+`external` list (spec §7.4), with the calibration's `beta_neural` replaced by `B`; 0 grades exactly
+as without it. A syllable with an empty span gets no entry. The two options come together, the
+model's lect and tones must be the pack's, and the report names the weights' sha256 prefix and B.
+`scripts/neural_gate_sweep.py` runs it once per weight (0 always) and tabulates CA, WA, unscored
+clips and pair rank. DJ chose (16 Dec) to sweep now and fit later: the volunteer calib split, where
+R139 fits β_nn, is empty while new speakers fill the gate (R134), so no weight is fitted and no row
+of the sweep is a gate verdict. The library still neither loads nor runs the model. **Why.** The
+engine already fuses external neural evidence, so the gate can be read with the model before any
+engine or binding change; the sweep says whether the evidence helps at all. **Cost if wrong.**
+Choosing β from the sweep would tune on the gate; that waits for a fit on calib speakers.
+
 ## Data, licensing and the gate
 
 ### R11: The gate is measured on real recordings
@@ -1379,6 +1394,19 @@ for `yue`, and 80% is where its diagnosis trusts a supervised head); a fitted pa
 should be read with the per-tone table before anything is built. Argmax tone-ID ignores the
 pack's priors on how sure to be, so it can rise while grading gets no better.
 
+
+### R141: A public WAV with a whole data chunk is read even when its RIFF size overstates the file
+
+**Decision.** `tkh adapt` reads a public corpus's WAV whose RIFF header declares more bytes than
+the file holds, as long as its data chunk has every byte its own header declares (chunks walked by
+the file's length). A data chunk cut short is dropped whatever the RIFF size says, including the
+case scipy reads silently (an honest RIFF size around a short data chunk). Each "audio not
+readable" drop now records why, and the tally prints the most common reasons. **Why.** scipy warns
+"Reached EOF prematurely" both for a harmless overstated RIFF size and for a short data chunk, and
+`strict_wav_warnings` refused both. On DJ's Mac (16 Dec) that dropped 59,450 of AISHELL-3's 88,035
+utterances and left 18 of 218 speakers, without saying why. **Cost if wrong.** If the cause is
+something else, the tally now names it, and the fix moves there. A file whose data chunk header is
+itself a placeholder (0 or 0xFFFFFFFF) is still dropped.
 ### R126: The library is tonalkit
 
 **Decision.** The library, its crates (`tonalkit`, `tonalkit-*`), the CLI binary, the Python module
