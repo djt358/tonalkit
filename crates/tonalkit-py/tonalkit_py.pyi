@@ -82,3 +82,11 @@ def roll_register_lite(
 
 def rolling_params(pack_toml: str, calib_json: str | None) -> str:
     """The pack calibration's rolling_register parameters (or tonalkit's default) as JSON."""
+
+def nn_inputs(analysis_json: str, spans_json: str) -> str:
+    """The neural tone model's input per syllable span (tone-features-v1, R141), as a JSON list:
+    null for an empty span, else {"features", "target", "scalars"}."""
+
+def nn_forward(weights: bytes | bytearray, inputs_json: str) -> str:
+    """A tone-cnn-v1 safetensors file run on each input: a JSON list of
+    {"posterior", "pitch_targets"}."""

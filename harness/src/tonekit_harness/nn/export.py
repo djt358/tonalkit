@@ -1,0 +1,213 @@
+"""`tkh nn export --select SPEC --pack PACK --out DIR`: the neural model's training and evaluation
+data, one row per measured syllable (R141).
+
+Per clip, as `tkh eval` grades it (same analysis cache, same register source): the analysis, the
+intended reading decoded for its syllable spans, `tonalkit_py.nn_inputs` on those spans (the
+features inference computes), the tone the speaker produced as the label, and what the pack heard
+on each syllable as an argmax (`--heard-threshold 0`, R136): the fitted templates' answer the
+model must beat, on exactly the same syllables. A syllable whose span is empty has no input and
+is counted, not exported.
+
+Synthetic clips are refused unless `--allow-synthetic` is given; with it they are exported with
+their source and transform (the synthetic family), so training can leave them out or count them
+apart (R139). The calib speakers' sources must be cleared for fitting, as for `tkh fit`.
+Analysis releases the GIL, so `--jobs N` analyses clips on N threads; rows keep selection order,
+so the export does not depend on N."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import tomllib
+from collections.abc import Callable, Iterable, Sequence
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import numpy as np
+import tonalkit_py
+
+from .. import calibration, clearance
+from ..contracts.registry import RegistryError
+from ..data_option import add_data_option, root_from
+from ..evaluate import (
+    DEFAULT_CACHE_DIR,
+    REGISTER_FROM,
+    EvalError,
+    Grader,
+    _graded_pack,
+    base_accent,
+    clip_registers,
+    grading_target,
+    pack_inventory,
+    tonalkit_py_fingerprint,
+)
+from ..manifest import Clip, ManifestError, to_candidate_json
+from ..registry import RefusalError, SelectionError
+from ..registry.selection import Selection
+from ..registry.runs import selection_from
+from ..registry.selectors import add_select_option
+from . import dataset
+from .features import CHANNELS, FRAMES, SCALARS
+
+
+class ExportRunError(ValueError):
+    """An export that may not run."""
+
+
+def refuse_synthetic(synthetic_clips: Sequence[str], *, allow: bool) -> None:
+    if synthetic_clips and not allow:
+        shown = ", ".join(synthetic_clips[:3]) + (" ..." if len(synthetic_clips) > 3 else "")
+        raise ExportRunError(
+            f"{len(synthetic_clips)} synthetic clip(s) in the selection ({shown}): pass --allow-synthetic to export "
+            "them, flagged, for an opt-in training run (R139)"
+        )
+
+
+def _map(fn: Callable, items: Iterable, jobs: int) -> list:
+    items = list(items)
+    if jobs <= 1:
+        return [fn(i) for i in items]
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        return list(pool.map(fn, items))
+
+
+def _clip_rows(clip: Clip, grader: Grader, register_json: str | None, tones: list[str]) -> tuple[list[dict], int]:
+    """The rows of one clip, and how many of its syllables had an empty span."""
+    analysis = grader.analysis(clip, register_json)
+    result, _ = grader.assess(clip, analysis)
+    try:
+        decoded = json.loads(
+            tonalkit_py.decode(
+                analysis, grader.pack_toml, grader.calib_json,
+                json.dumps(grading_target(grader.accent_of(clip))), f"[{to_candidate_json(clip.intended)}]",
+            )  # fmt: skip
+        )
+        spans = [s["span"] for s in decoded["candidates"][0]["syllables"]]
+        inputs = json.loads(tonalkit_py.nn_inputs(analysis, json.dumps(spans)))
+    except ValueError as e:
+        raise EvalError(f"{clip.id}: {e}") from e
+    spoken = clip.produced_tones or clip.intended.tones
+    if not len(spoken) == len(spans) == len(result.syllables):
+        raise EvalError(f"{clip.id}: {len(spoken)} spoken tones, {len(spans)} spans, {len(result.syllables)} graded")
+    rows, empty = [], 0
+    for i, (x, tone, graded) in enumerate(zip(inputs, spoken, result.syllables, strict=True)):
+        if x is None:
+            empty += 1
+            continue
+        if tone not in tones:
+            raise EvalError(f"{clip.id}: syllable {i} has tone {tone!r}, not one of the pack's {', '.join(tones)}")
+        rows.append({
+            "features": np.asarray(x["features"], np.float32).reshape(CHANNELS, FRAMES),
+            "scalars": np.asarray(x["scalars"], np.float32).reshape(SCALARS),
+            "label": tones.index(tone),
+            "template": dataset.NOT_HEARD if graded.heard is None else tones.index(graded.heard),
+            "syllable": i,
+        })  # fmt: skip
+    return rows, empty
+
+
+def export(
+    selection: Selection,
+    pack: Path,
+    calib: Path | None,
+    *,
+    register_from: str = "speaker",
+    allow_synthetic: bool = False,
+    jobs: int = 1,
+    cache_dir: Path | None = DEFAULT_CACHE_DIR,
+    selection_text: str = "",
+    register: dict | None = None,
+) -> dataset.SyllableSet:
+    clips = selection.grading_clips()
+    refuse_synthetic([c.id for c in clips if c.synthetic is not None], allow=allow_synthetic)
+    calib_items = tuple(i for i in selection.items if i.speaker.split == "calib")
+    if calib_items:  # what may train must be cleared for fitting, as for tkh fit
+        Selection(selection.audio_root, calib_items).for_fitting(register)
+    files = calibration.load(pack, calib)
+    argmax_pack, _ = _graded_pack(files.pack_toml, 0.0)
+    tones = pack_inventory(files.pack_toml)
+    grader = Grader(
+        pack_toml=argmax_pack, calib_json=files.calib_json, accent=base_accent(files.pack_toml),
+        root=selection.audio_root, cache_dir=cache_dir, accents=selection.accents(None),
+    )  # fmt: skip
+    if register_from == "speaker" and jobs > 1:  # warm the cache the leave-one-out registers read
+        _map(lambda c: grader.analysis(c, None), clips, jobs)
+    registers, _ = clip_registers(clips, grader, register_from)
+    per_clip = _map(lambda c: _clip_rows(c, grader, registers[c.id], tones), clips, jobs)
+    split_of = {q: s.split for q, s in selection.speakers.items()}
+    cols: dict[str, list] = {c: [] for c in dataset.COLUMNS}
+    skipped = 0
+    for clip, (rows, empty) in zip(clips, per_clip, strict=True):
+        skipped += empty
+        for r in rows:
+            for k in ("features", "scalars", "label", "template", "syllable"):
+                cols[k].append(r[k])
+            cols["speaker"].append(clip.speaker)
+            cols["split"].append(split_of[clip.speaker])
+            cols["clip"].append(clip.id)
+            cols["source"].append(clip.source)
+            cols["synthetic"].append(clip.synthetic is not None)
+            cols["transform"].append("" if clip.synthetic is None else str(clip.synthetic.get("family", "synthetic")))
+    n = len(cols["label"])
+    meta = dataset.ExportMeta(
+        tones=tuple(tones), lect=str(tomllib.loads(files.pack_toml)["pack"]["lect"]), pack=str(pack),
+        pack_sha256=files.pack_sha256, calib_sha256=files.calib_sha256, tonalkit_py=tonalkit_py_fingerprint(),
+        register_from=register_from, selection=selection_text, clips=len(clips), skipped_empty=skipped,
+    )  # fmt: skip
+    return dataset.SyllableSet(
+        meta=meta,
+        features=np.stack(cols["features"]) if n else np.zeros((0, CHANNELS, FRAMES), np.float32),
+        scalars=np.stack(cols["scalars"]) if n else np.zeros((0, SCALARS), np.float32),
+        label=np.asarray(cols["label"], np.int16),
+        template=np.asarray(cols["template"], np.int16),
+        speaker=np.asarray(cols["speaker"], str),
+        split=np.asarray(cols["split"], str),
+        clip=np.asarray(cols["clip"], str),
+        syllable=np.asarray(cols["syllable"], np.int16),
+        source=np.asarray(cols["source"], str),
+        synthetic=np.asarray(cols["synthetic"], bool),
+        transform=np.asarray(cols["transform"], str),
+    )
+
+
+def _run(args: argparse.Namespace) -> int:
+    try:
+        register = clearance.read_register(args.register)
+        selection = selection_from(args.select, root_from(args), args.pack, default_splits=None)
+        text = " ".join(f"--select {s.text}" for s in args.select)
+        s = export(
+            selection, Path(args.pack), None if args.calib is None else Path(args.calib),
+            register_from=args.register_from, allow_synthetic=args.allow_synthetic, jobs=args.jobs,
+            cache_dir=None if args.no_cache else DEFAULT_CACHE_DIR, selection_text=text, register=register,
+        )  # fmt: skip
+        dataset.save(s, Path(args.out))
+    except (ExportRunError, EvalError, SelectionError, RegistryError, RefusalError, ManifestError,
+            dataset.ExportError, OSError) as e:  # fmt: skip
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    m = dataset.mix(s)
+    splits = ", ".join(f"{k} {int((s.split == k).sum())}" for k in dataset.SPLITS if (s.split == k).any())
+    print(
+        f"exported {m['rows']} syllables of {s.meta.clips} clips, {m['speakers']} speakers ({splits or 'none'}); "
+        f"{s.meta.skipped_empty} with no span left out\n  {args.out}\n"
+        f"  then: uv run tkh nn train {args.out} --out <model dir>"
+    )
+    return 0
+
+
+def register(actions) -> None:
+    p = actions.add_parser("export", help="per-syllable features, labels and the templates' answer, for tkh nn train (R141)")
+    add_select_option(p, "every split")
+    add_data_option(p)
+    p.add_argument("--pack", required=True, help="the pack whose argmax answer the model must beat (the fitted pack)")
+    p.add_argument("--calib", help="calibration JSON (default: <pack stem>.calib.json beside the pack if it exists)")
+    p.add_argument("--out", required=True, help="export directory (replaced); keep it under the data root: it names clips")
+    p.add_argument("--register-from", choices=REGISTER_FROM, default="speaker",
+                   help="where a clip's register comes from, as for tkh eval (default speaker, as the native baseline)")  # fmt: skip
+    p.add_argument("--allow-synthetic", action="store_true", help="export synthetic clips too, flagged (R139)")
+    p.add_argument("--jobs", type=int, default=1, help="threads analysing clips (default 1)")
+    p.add_argument("--no-cache", action="store_true", help="neither read nor write the analysis cache")
+    p.add_argument("--register", help="data register (default: data-register.csv at the repository root)")
+    p.set_defaults(func=_run)
+

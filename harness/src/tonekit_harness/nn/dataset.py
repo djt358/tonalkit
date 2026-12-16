@@ -1,0 +1,182 @@
+"""The syllable export (`tonalkit.nn-export.v1`, R141): one row per measured syllable, with its
+features, its label, what the fitted templates heard, and where it came from.
+
+On disk it is a directory: `export.json` (the schema, the feature set, the tones, which pack
+and build made it) and one `.npy` file per column, read without pickle (strings are fixed-width
+unicode) and memory-mapped, so a training run need not hold every feature in memory twice. The
+directory names clips and speakers, so it lives under the data root like the reports."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import shutil
+from collections import Counter
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+import numpy as np
+
+from .features import CHANNELS, FEATURES, FRAMES, SCALARS, TARGET, TARGET_MASK
+
+SCHEMA = "tonalkit.nn-export.v1"
+META = "export.json"
+SPLITS = ("calib", "dev", "heldout", "gate")
+NOT_HEARD = -1
+COLUMNS = (
+    "features",  # n × CHANNELS × FRAMES float32 (tonalkit_py.nn_inputs)
+    "scalars",  # n × SCALARS float32
+    "label",  # int16: index into meta.tones of the tone the speaker produced
+    "template",  # int16: what the templates heard (argmax), or NOT_HEARD
+    "speaker",  # qualified speaker id (corpus/speaker)
+    "split",  # the speaker's corpus split
+    "clip",  # qualified clip id
+    "syllable",  # int16: the syllable's index in its clip
+    "source",  # the clip's data-register source id
+    "synthetic",  # bool
+    "transform",  # the synthetic family that made it; "" for a real recording
+)
+_STRINGS = ("speaker", "split", "clip", "source", "transform")
+
+
+class ExportError(ValueError):
+    """An export that is missing, foreign or inconsistent."""
+
+
+@dataclass(frozen=True)
+class ExportMeta:
+    tones: tuple[str, ...]
+    lect: str
+    pack: str
+    pack_sha256: str
+    calib_sha256: str | None
+    tonalkit_py: str
+    register_from: str
+    selection: str
+    clips: int
+    skipped_empty: int  # syllables whose span was empty: no input, so in neither model's count
+
+    def document(self, rows: int) -> dict:
+        d = asdict(self)
+        d["tones"] = list(self.tones)
+        return {"schema": SCHEMA, "features": FEATURES, "channels": CHANNELS, "frames": FRAMES, "scalars": SCALARS,
+                "rows": rows, **d}  # fmt: skip
+
+
+@dataclass(frozen=True)
+class SyllableSet:
+    meta: ExportMeta
+    features: np.ndarray
+    scalars: np.ndarray
+    label: np.ndarray
+    template: np.ndarray
+    speaker: np.ndarray
+    split: np.ndarray
+    clip: np.ndarray
+    syllable: np.ndarray
+    source: np.ndarray
+    synthetic: np.ndarray
+    transform: np.ndarray
+
+    def __post_init__(self) -> None:
+        _check(self)
+
+    def __len__(self) -> int:
+        return len(self.label)
+
+    def select(self, keep: np.ndarray) -> SyllableSet:
+        """The rows where `keep` is true (a boolean mask) or the rows `keep` indexes, in its order."""
+        return SyllableSet(self.meta, **{c: getattr(self, c)[keep] for c in COLUMNS})
+
+
+def _check(s: SyllableSet) -> None:
+    n = len(s.label)
+    for c in COLUMNS:
+        if len(getattr(s, c)) != n:
+            raise ExportError(f"column {c!r} has {len(getattr(s, c))} rows, label has {n}")
+    if s.features.shape[1:] != (CHANNELS, FRAMES) or s.scalars.shape[1:] != (SCALARS,):
+        raise ExportError(f"features are {s.features.shape[1:]}, scalars {s.scalars.shape[1:]}: not {FEATURES}")
+    if n == 0:
+        return
+    tones = len(s.meta.tones)
+    if s.label.min() < 0 or s.label.max() >= tones:
+        raise ExportError(f"a label is outside the {tones} tones")
+    if s.template.min() < NOT_HEARD or s.template.max() >= tones:
+        raise ExportError(f"a template tone is outside the {tones} tones")
+    bad = sorted(set(np.unique(s.split)) - set(SPLITS))
+    if bad:
+        raise ExportError(f"unknown split(s) {', '.join(bad)} (known: {', '.join(SPLITS)})")
+    if ((s.transform != "") != s.synthetic.astype(bool)).any():
+        raise ExportError("every synthetic row needs its transform, and a real row has none")
+    if not np.array_equal(s.features[:, TARGET, :], np.broadcast_to(TARGET_MASK, (n, FRAMES))):
+        raise ExportError(f"a row's target channel is not {FEATURES}'s fixed mask")
+    if not (np.isfinite(s.features).all() and np.isfinite(s.scalars).all()):
+        raise ExportError("a feature or scalar is not a finite number")
+
+
+def save(s: SyllableSet, where: Path) -> None:
+    """Write `s` to the directory `where`, replacing anything there, all at once (a sibling
+    temporary directory renamed into place)."""
+    where = Path(where)
+    tmp = where.with_name(where.name + ".tmp")
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True)
+    for c in COLUMNS:
+        value = getattr(s, c)
+        if c in _STRINGS:
+            value = value.astype(str)
+        np.save(tmp / f"{c}.npy", value, allow_pickle=False)
+    (tmp / META).write_text(json.dumps(s.meta.document(len(s)), indent=1) + "\n", encoding="utf-8")
+    old = where.with_name(where.name + ".old")
+    shutil.rmtree(old, ignore_errors=True)
+    if where.exists():
+        where.rename(old)
+    tmp.rename(where)
+    shutil.rmtree(old, ignore_errors=True)
+
+
+def load(where: Path, *, mmap: bool = False) -> SyllableSet:
+    """Read an export. Raises `ExportError` if there is none, it is another schema or feature set,
+    a column would need pickle, or the columns disagree."""
+    where = Path(where)
+    try:
+        doc = json.loads((where / META).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise ExportError(f"{where}: no export here (no {META})") from None
+    except (OSError, json.JSONDecodeError) as e:
+        raise ExportError(f"{where}: cannot read {META}: {e}") from e
+    if doc.get("schema") != SCHEMA:
+        raise ExportError(f"{where}: schema {doc.get('schema')!r} is not {SCHEMA}")
+    if doc.get("features") != FEATURES:
+        raise ExportError(f"{where}: feature set {doc.get('features')!r} is not {FEATURES}; export again")
+    fields = {k: doc[k] for k in ExportMeta.__dataclass_fields__}
+    fields["tones"] = tuple(fields["tones"])
+    cols = {}
+    for c in COLUMNS:
+        try:
+            cols[c] = np.load(where / f"{c}.npy", allow_pickle=False, mmap_mode="r" if mmap else None)
+        except (OSError, ValueError) as e:
+            raise ExportError(f"{where}: cannot read column {c!r}: {e}") from e
+    return SyllableSet(ExportMeta(**fields), **cols)
+
+
+def mix(s: SyllableSet) -> dict:
+    """What a set is made of: rows real and synthetic, by source, transform and label, its
+    speakers and clips, and a hash naming exactly which rows (clip, syllable, label, source,
+    transform) are in it, so two runs can be shown to have read the same data."""
+    h = hashlib.sha256()
+    for row in zip(s.clip, s.syllable, s.label, s.source, s.transform, strict=True):
+        h.update(("\t".join(str(v) for v in row) + "\n").encode("utf-8"))
+    synthetic = int(np.count_nonzero(s.synthetic))
+    labels = Counter(s.meta.tones[i] for i in s.label.tolist())
+    return {
+        "rows": len(s),
+        "real_rows": len(s) - synthetic,
+        "synthetic_rows": synthetic,
+        "by_source": dict(sorted(Counter(s.source.tolist()).items())),
+        "by_transform": dict(sorted(Counter(t for t in s.transform.tolist() if t).items())),
+        "by_label": {t: labels[t] for t in s.meta.tones if labels[t]},
+        "speakers": len(set(s.speaker.tolist())),
+        "clips": len(set(s.clip.tolist())),
+        "rows_sha256": h.hexdigest(),
+    }
