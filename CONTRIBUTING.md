@@ -18,6 +18,9 @@ layout, each binding and the harness.
   [`site/README.md`](site/README.md).
 - For iOS: a Mac with Xcode 15+ and an iOS 17+ Simulator. The steps are in
   [`docs/ios-verification.md`](docs/ios-verification.md).
+- For the iOS size check (`scripts/ci-local.sh lib-size`, any OS): `rustup target add
+  aarch64-apple-ios` and `rustup component add llvm-tools`. It cross-builds the device library and
+  fails over the 2 MB budget ([R142](docs/decisions.md)).
 
 ## Before you open a pull request
 

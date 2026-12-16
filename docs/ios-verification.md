@@ -18,19 +18,19 @@ Not yet run on a physical device.
 
 ## What only this run can show
 
-That the Rust static library links for `aarch64-apple-ios` and `aarch64-apple-ios-sim`, that the
+That the Rust static library links for `aarch64-apple-ios`, `aarch64-apple-ios-sim` and
+`x86_64-apple-ios` (R143), that the
 generated Swift compiles under Xcode, that the XCFramework works through SwiftPM, and that the
 same Rust code gives the same numbers when Swift calls it on iOS.
 
 ## Prerequisites
 
-- An Apple-silicon Mac (the script builds the arm64 Simulator slice; an Intel Mac would also need
-  `x86_64-apple-ios`, which the script does not build).
+- A Mac, Apple silicon or Intel: the Simulator slice is universal, arm64 and x86_64 (R143).
 - Xcode 15 or newer with an iOS 17+ Simulator runtime (Xcode > Settings > Components). Open Xcode
   once and accept the licence, or run `sudo xcodebuild -license accept && sudo xcodebuild -runFirstLaunch`.
   Check with `xcodebuild -version` and `xcode-select -p` (it should point into the Xcode app).
-- Rust via rustup (`rustup --version`). The script adds the two iOS targets itself; by hand:
-  `rustup target add aarch64-apple-ios aarch64-apple-ios-sim`.
+- Rust via rustup (`rustup --version`). The script adds the three iOS targets itself; by hand:
+  `rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios`.
 - The repository at the branch to test. About 3 GB of disk for the builds.
 
 ## The commands, in order
@@ -94,39 +94,40 @@ Test Case '-[TonalkitSmokeTests.SmokeTests testAssessLatency]' measured [Time, s
 TONALKIT_LATENCY audio_ms=4390 analyze_plus_assess_median_ms=xxx.x p95_ms=xxx.x runs=20
 ```
 
-Please send back the `TONALKIT_LATENCY` line, the stripped library size (next section), the Mac
+Please send back the `TONALKIT_LATENCY` line, the library payload line (next section), the Mac
 model and chip, the macOS and Xcode versions.
 This is informational in P0: the Simulator runs the Rust code natively on the Mac's CPU, so it
 is not the device number. The P1 gate is p95 on a physical iPhone 12. For scale, the whole CLI run
 on the 1.33 s fixture on this Linux dev box (process start, WAV, pack, analyse, assess) is about
 250 ms. A result above a
-couple of seconds means an unoptimised Rust build slipped in (the script builds `--release`).
+couple of seconds means an unoptimised Rust build slipped in (the script builds with `--profile ios`, an optimised release build).
 
 ## Library size
 
-The spec (§10) budgets the stripped static library at 2 MB or less (without SwiftF0). Please send
-back that number for the **device** slice (`aarch64-apple-ios`). Step 1 already prints the
-stripped size of both slices at its end. To get it by hand, from the repository root after step 1:
+The spec (§10) budgets the device library at 2 MB or less (without SwiftF0), measured as its
+payload: the bytes of the sections an app can link from it, without symbol tables, debug info or
+embedded bitcode (R142). Step 1 checks it and fails when the device library is over budget; the
+`lib-size` CI job checks the same on Linux on every Rust change. Please send back the payload line
+step 1 prints. By hand, from the repository root after step 1:
 
 ```sh
 target=$(cargo metadata --no-deps --format-version 1 | sed -n 's/.*"target_directory":"\([^"]*\)".*/\1/p')
-cp "$target/aarch64-apple-ios/release/libtonalkit_ffi.a" build/stripped-device.a
-strip -S -x build/stripped-device.a      # debug and local symbols out, as a release app would have
-ls -l build/stripped-device.a            # the number to report: bytes
+scripts/check-lib-size.sh "$target/aarch64-apple-ios/ios/libtonalkit_ffi.a"
 ```
 
-The linked size of a minimal app is a different number (the linker drops what is unused, and adds
-the Swift runtime glue); measuring it is out of scope for P0. If the stripped size is over
-budget, these show where it goes:
+The libraries are built with `[profile.ios]` (release, fat LTO, one codegen unit), so they live
+under `target/<triple>/ios/`, not `release/`. The older measure, the file size after
+`strip -S -x`, mostly counts symbol names an app link throws away (~10 MB at 0.1.0, before LTO).
+If the payload is over budget, these show where it goes:
 
 ```sh
-xcrun size -m build/stripped-device.a                 # segment sizes per archive member
-xcrun llvm-nm --size-sort --print-size --demangle build/stripped-device.a | tail -30   # largest symbols
+lib="$target/aarch64-apple-ios/ios/libtonalkit_ffi.a"
+xcrun size -m "$lib"                                         # segment sizes per archive member
+xcrun llvm-nm --size-sort --print-size --demangle "$lib" | tail -30   # largest symbols
 ```
 
-The workspace sets no `[profile.release]`, so the library is built with cargo's release defaults
-(no LTO, 16 codegen units). `lto = true` and `codegen-units = 1` are the first settings to try if
-the size or the latency needs help; they are not applied in P0.
+opt-level `"s"` in `[profile.ios]` is the next lever (about 0.35 MiB smaller, about 25% slower;
+R142).
 
 `rand` and `getrandom` are in the library even though tonalkit never draws random numbers (the core
 crates have no randomness): they arrive through `pyin → statrs → nalgebra → rand 0.8 →
@@ -138,7 +139,7 @@ iOS, so it is probably not what needs `Security`. To see which entropy API the l
 calls:
 
 ```sh
-nm -u build/stripped-device.a | grep -E 'SecRandom|CCRandom|getentropy'
+nm -u "$lib" | grep -E 'SecRandom|CCRandom|getentropy'
 ```
 
 ## If something fails: the three most likely problems
@@ -207,7 +208,6 @@ It links `iconv`, `Security` and `Foundation`. Step 1 prints the list rustc repo
 - **`error: linker command failed ... built for newer iOS version`**: the script sets
   `IPHONEOS_DEPLOYMENT_TARGET=17.0` for the Rust objects; if it is overridden in your shell, unset
   it or set it to 17.0 or lower.
-- **Intel Mac**: the Simulator needs an `x86_64-apple-ios` slice; the script does not build one.
 
 ## What the pieces are
 

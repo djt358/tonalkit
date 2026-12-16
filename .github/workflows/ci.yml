@@ -111,6 +111,19 @@ jobs:
       - name: Swift bindings generate and have the expected API
         run: scripts/check-swift-bindings.sh
 
+  # The iOS device library within the spec's 2 MB budget (R142). A static library is an archive
+  # of objects, so it cross-builds here with no Apple SDK; the measurement is rustc's llvm-size.
+  lib-size:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+          components: llvm-tools
+      - uses: Swatinem/rust-cache@v2
+      - run: scripts/ci/lib-size.sh
+
   # Task 12: the iOS build, proven on the Simulator (spec 4.3). Builds the XCFramework, then runs
   # the Swift tests in swift/TonalkitSmoke against it.
   harness:

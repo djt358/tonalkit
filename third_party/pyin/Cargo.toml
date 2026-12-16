@@ -34,10 +34,7 @@ repository = "https://github.com/Sytronik/pyin-rs"
 
 [lib]
 name = "pyin"
-crate-type = [
-    "cdylib",
-    "rlib",
-]
+crate-type = ["rlib"]
 path = "src/lib.rs"
 
 [[bin]]

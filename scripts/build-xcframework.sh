@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Builds tonalkit for iOS and packages it for the Swift package in swift/TonalkitSmoke:
 #
-#   1. Rust static libraries for the device (aarch64-apple-ios) and the Apple-silicon simulator
-#      (aarch64-apple-ios-sim).
+#   1. Rust static libraries (ios profile: fat LTO, R142) for the device (aarch64-apple-ios) and
+#      the simulator on Apple silicon (aarch64-apple-ios-sim) and on Intel (x86_64-apple-ios); the
+#      two simulator libraries are merged with `lipo` into one universal library (R143). The
+#      device library must be within the spec's 2 MB budget (scripts/check-lib-size.sh).
 #   2. Swift bindings, C headers and a module map, generated from a built library (UniFFI library
 #      mode) by the pinned `uniffi-bindgen-swift`.
 #   3. build/Tonalkit.xcframework (`xcodebuild -create-xcframework`).
@@ -21,34 +23,14 @@ root=$PWD
 build=$root/build
 pkg=$root/swift/TonalkitSmoke
 ffi_module=TonalkitFFI   # keep in step with crates/tonalkit-ffi/uniffi.toml and Package.swift
-targets=(aarch64-apple-ios aarch64-apple-ios-sim)
+targets=(aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios)
+sim_targets=(aarch64-apple-ios-sim x86_64-apple-ios)  # lipo'd into one simulator slice
+profile=ios   # Cargo.toml [profile.ios]: release + fat LTO, one codegen unit (R142)
 
 step() { printf '\n==> %s\n' "$*"; }
 fail() { printf '\nbuild-xcframework: %s\n' "$*" >&2; exit 1; }
 
-# Prints the size of each slice's static library after `strip -S -x` (debug and local symbols
-# out), measured on a copy in build/. Informational: the spec (section 10) budgets 2 MB stripped
-# for the device slice, and nothing here fails the build, not even a missing `strip`.
-report_sizes() {
-    command -v strip >/dev/null || { echo "    (no strip on the PATH: sizes not reported)"; return 0; }
-    local triple lib copy bytes
-    for triple in "${targets[@]}"; do
-        lib=$target_dir/$triple/release/libtonalkit_ffi.a
-        copy=$build/stripped-$triple.a
-        if cp "$lib" "$copy" && strip -S -x "$copy" 2>/dev/null; then
-            bytes=$(wc -c <"$copy" | tr -d ' ')
-            printf '    %-22s %9s bytes stripped (%s KiB)' "$triple" "$bytes" "$((bytes / 1024))"
-            if [ "$triple" = aarch64-apple-ios ] && [ "$bytes" -gt 2097152 ]; then
-                printf '  <- over the 2 MB budget'
-            fi
-            printf '\n'
-        else
-            echo "    $triple: could not strip a copy of $lib; size not reported"
-        fi
-        rm -f "$copy"
-    done
-    return 0
-}
+lib() { printf '%s/%s/%s/libtonalkit_ffi.a' "$target_dir" "$1" "$profile"; }
 
 # ---- prerequisites -------------------------------------------------------------------------
 
@@ -86,14 +68,14 @@ rustup component add llvm-tools
 
 mkdir -p "$build"
 for triple in "${targets[@]}"; do
-    step "building libtonalkit_ffi.a for $triple (release)"
+    step "building libtonalkit_ffi.a for $triple ($profile profile)"
     # `cargo rustc --crate-type staticlib` builds just the static library. `cargo build` would
     # also link the cdylib, which iOS does not need. The log keeps rustc's note on which system
     # libraries the static library needs at link time.
-    cargo rustc --locked -p tonalkit-ffi --lib --release --target "$triple" --crate-type staticlib \
+    cargo rustc --locked -p tonalkit-ffi --lib --profile "$profile" --target "$triple" --crate-type staticlib \
         -- --print native-static-libs 2>&1 | tee "$build/rustc-$triple.log"
-    [ -f "$target_dir/$triple/release/libtonalkit_ffi.a" ] ||
-        fail "expected $target_dir/$triple/release/libtonalkit_ffi.a after the build"
+    [ -f "$(lib "$triple")" ] ||
+        fail "expected $(lib "$triple") after the build"
 done
 echo
 echo "    system libraries the static library needs (Package.swift links iconv, Security and Foundation;"
@@ -115,10 +97,10 @@ rm -rf "$build/swift" "$build/headers"
     --swift-sources --headers --modulemap \
     --module-name "$ffi_module" --modulemap-filename module.modulemap \
     --metadata-no-deps --config crates/tonalkit-ffi/uniffi.toml \
-    "$target_dir/aarch64-apple-ios-sim/release/libtonalkit_ffi.a" "$build/swift"
+    "$(lib aarch64-apple-ios-sim)" "$build/swift"
 ls "$build/swift" | sed 's/^/    /'
 compgen -G "$build/swift/*.swift" >/dev/null ||
-    fail "uniffi-bindgen-swift generated no Swift from $target_dir/aarch64-apple-ios-sim/release/libtonalkit_ffi.a"
+    fail "uniffi-bindgen-swift generated no Swift from $(lib aarch64-apple-ios-sim)"
 for swift in "$build"/swift/*.swift; do
     grep -q "^import $ffi_module\$" "$swift" ||
         fail "$(basename "$swift") does not import $ffi_module: is crates/tonalkit-ffi/uniffi.toml being read?"
@@ -132,14 +114,31 @@ cp "$build"/swift/*.h "$build/swift/module.modulemap" "$build/headers/"
 
 step "checking that both libraries define every function the headers declare"
 for triple in "${targets[@]}"; do
-    scripts/check-ffi-symbols.sh "$target_dir/$triple/release/libtonalkit_ffi.a" "$build/headers"
+    scripts/check-ffi-symbols.sh "$(lib "$triple")" "$build/headers"
+done
+
+step "checking the device library against the 2 MB size budget (R142)"
+scripts/check-lib-size.sh "$(lib aarch64-apple-ios)" ||
+    fail "the device library is over the spec's 2 MB budget; see docs/ios-verification.md (Library size)"
+
+step "merging the simulator libraries (${sim_targets[*]}) with lipo"
+sim_lib=$build/sim/libtonalkit_ffi.a
+rm -rf "$build/sim"
+mkdir -p "$build/sim"
+sim_inputs=()
+for triple in "${sim_targets[@]}"; do sim_inputs+=("$(lib "$triple")"); done
+xcrun lipo -create "${sim_inputs[@]}" -output "$sim_lib"
+sim_archs=$(xcrun lipo -archs "$sim_lib")
+echo "    $sim_lib: $sim_archs"
+for arch in arm64 x86_64; do
+    grep -qw "$arch" <<<"$sim_archs" || fail "the simulator library has no $arch slice (lipo -archs: $sim_archs)"
 done
 
 step "creating build/Tonalkit.xcframework"
 rm -rf "$build/Tonalkit.xcframework"
 xcodebuild -create-xcframework \
-    -library "$target_dir/aarch64-apple-ios/release/libtonalkit_ffi.a" -headers "$build/headers" \
-    -library "$target_dir/aarch64-apple-ios-sim/release/libtonalkit_ffi.a" -headers "$build/headers" \
+    -library "$(lib aarch64-apple-ios)" -headers "$build/headers" \
+    -library "$sim_lib" -headers "$build/headers" \
     -output "$build/Tonalkit.xcframework"
 
 # ---- 4. The Swift package ------------------------------------------------------------------
@@ -160,9 +159,6 @@ resources=$pkg/Tests/TonalkitSmokeTests/Fixtures
 mkdir -p "$resources"
 cp fixtures/spoken-413.wav fixtures/spoken-413.assessment.json "$resources/"
 cp packs/cmn/cmn.toml packs/cmn/cmn.calib.json "$resources/"
-
-step "stripped size of each slice's static library (budget for the device slice: 2 MB)"
-report_sizes
 
 step "done"
 echo "    XCFramework:  build/Tonalkit.xcframework"

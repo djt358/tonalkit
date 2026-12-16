@@ -19,6 +19,7 @@ harness          any    harness pytest and the provenance register (uv)
 python-bindings  any    tonalkit-py gives the CLI's numbers (uv, pytest)
 wasm             any    tonalkit-wasm gives the CLI's numbers in Node (wasm-bindgen, node --test)
 site             any    tonalkit.tech on the real engine: bun test, biome, build, headless-Chromium e2e
+lib-size         any    iOS device library (cross-built, ios profile) within the 2 MB budget
 ios              macos  XCFramework build, then Swift tests on the iOS Simulator
 ROWS
 }
@@ -37,6 +38,8 @@ ci_jobs_for_path() {
     scripts/ci/*.sh) basename "$p" .sh ;;
     # The release script's pure half is tested by scripts/ci/tests/release-swift-test.sh.
     scripts/release-swift.sh | scripts/release-swift-lib.sh) echo ci-self ;;
+    # The size check's pure half is tested by scripts/ci/tests/lib-size-test.sh.
+    scripts/lib-size-lib.sh) echo ci-self ;;
   esac
   # Any new file could be a recording.
   echo no-audio
@@ -72,6 +75,11 @@ ci_jobs_for_path() {
   esac
   case "$p" in
     scripts/check-no-audio.sh) echo no-audio ;;
+  esac
+  case "$p" in
+    # Anything compiled into the iOS library, and the check itself (R142).
+    crates/*/src/* | crates/*/Cargo.toml | Cargo.toml | Cargo.lock | rust-toolchain.toml | third_party/*) echo lib-size ;;
+    scripts/check-lib-size.sh | scripts/lib-size-lib.sh) echo lib-size ;;
   esac
   return 0
 }
