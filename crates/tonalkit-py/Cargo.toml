@@ -20,6 +20,8 @@ doctest = false
 # this module). `abi3-py311` builds one wheel for every CPython from 3.11 on, and is what makes
 # the buffer protocol (numpy arrays as pcm) available through the stable ABI.
 tonalkit = { path = "../tonalkit" }
+# The neural model's features and forward pass, for training and evaluation in the harness (R141).
+tonalkit-nn = { path = "../tonalkit-nn" }
 serde_json = { workspace = true }
 pyo3 = { version = "0.29", features = ["extension-module", "abi3-py311"] }
 

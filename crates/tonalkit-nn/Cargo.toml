@@ -8,6 +8,10 @@ license.workspace = true
 publish = false
 
 [dependencies]
+# The input features are built from an analysis and its spans here, the one definition training
+# and inference share (R141). Both crates are pure.
+tonalkit-core = { path = "../tonalkit-core" }
+tonalkit-shape = { path = "../tonalkit-shape" }
 # Pure-Rust maths, so `exp` is the same code on every target (R139).
 libm = "0.2"
 serde_json = { workspace = true }

@@ -1507,6 +1507,8 @@ dependencies = [
  "proptest",
  "serde_json",
  "thiserror 2.0.21",
+ "tonalkit-core",
+ "tonalkit-shape",
 ]
 
 [[package]]
@@ -1530,6 +1532,7 @@ dependencies = [
  "pyo3-build-config",
  "serde_json",
  "tonalkit",
+ "tonalkit-nn",
 ]
 
 [[package]]

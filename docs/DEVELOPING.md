@@ -48,7 +48,7 @@ The privacy limits and the misuse boundary are in the [README](../README.md#-mis
 | `crates/tonalkit-pack` | Language packs: TOML schema, loading, validation, context-dependent expected shapes |
 | `crates/tonalkit-decode` | Closed-set candidate decoding and the open per-syllable tone lattice |
 | `crates/tonalkit-fuse` | Evidence fusion into calibrated probabilities, and the utterance assessment |
-| `crates/tonalkit-nn` | Neural tone evidence: the `tone-cnn-v1` forward pass from safetensors weights, bit-identical on native and WASM (R139); not yet wired into fusion |
+| `crates/tonalkit-nn` | Neural tone evidence: the `tone-cnn-v1` forward pass from safetensors weights, bit-identical on native and WASM (R139), and its input features from an analysis (R141); not yet wired into fusion |
 | `crates/tonalkit` | The facade: `analyze` once, then `decode`, `lattice`, `assess` or `explain` |
 | `crates/tonalkit-cli` | The `tonalkit` command line, for quick local checks on WAV files |
 | `crates/tonalkit-ffi` | UniFFI bindings: the Swift API, built for iOS |
@@ -164,7 +164,24 @@ From `harness/` (`uv sync --locked`, then `uv run tkh <command>`):
 | `tkh bakeoff` | pYIN against SwiftF0 as the runtime f0: accuracy under noise, and the gate |
 | `tkh pull` | Fetch volunteer bundles from the private R2 bucket into the data root's `inbox/`; `--intake` takes them in ([R135](decisions.md)) |
 | `tkh rate make`, `tkh rate import` | A blind batch for a second native rater (a page and its clips to send privately), and the answers read back as agreement with the corpus's labels ([R133](decisions.md)); disagreements come first in `tkh review` as flags to listen again ([R138](decisions.md)) |
+| `tkh nn export`, `tkh nn train`, `tkh nn eval` | The neural tone model's offline pipeline ([R141](decisions.md)): per-syllable features from tonalkit's own analysis with the fitted templates' answer on each syllable, a deterministic numpy `tone-cnn-v1` on calib speakers (synthetic rows only with `--allow-synthetic`), and the weights, run by the Rust forward pass, against the templates on held-out speakers. See below |
 | `tkh provenance` | Check every pack's `PROVENANCE.toml` against `data-register.csv`: each data file in a pack must be listed and each source cleared |
+
+### Training the neural tone model
+
+After the native baseline (`scripts/native_baseline.py`) has adapted AISHELL-3 and fitted a pack,
+from `harness/`, everything under the data root:
+
+```sh
+D=~/tonekit-data; B=$D/reports/native-baseline
+uv run tkh nn export --data $D --select aishell3 --pack $B/fitted.toml --out $D/nn/aishell3 --jobs 8
+uv run tkh nn train $D/nn/aishell3 --out $D/nn/models/real
+uv run tkh nn eval $D/nn/aishell3 --model $D/nn/models/real --report $D/reports/nn/real.md
+```
+
+`--mix mixed --allow-synthetic` (with an export made with `--allow-synthetic`) trains the
+ablation runs; pass every model to one `tkh nn eval` to read them side by side. The model reaches
+fusion only after it clears R139's bar there and on the volunteer gate.
 
 The recording protocol and the manifest format are in `harness/corpus/PROTOCOL.md`. Run the
 harness tests with `uv run pytest`.
