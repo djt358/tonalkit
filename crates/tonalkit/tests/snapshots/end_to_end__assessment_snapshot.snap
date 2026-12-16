@@ -6,8 +6,8 @@ expression: "round3(serde_json::to_value(&r).unwrap())"
   "accent_fit": [],
   "intended": "spell",
   "intended_rank": 1,
-  "margin_llr": 1.977,
-  "overall": 0.768,
+  "margin_llr": 1.971,
+  "overall": 0.765,
   "register_update": {
     "ceil_st": 22.35,
     "floor_st": 10.37,
@@ -20,14 +20,14 @@ expression: "round3(serde_json::to_value(&r).unwrap())"
       "basis": [
         "Acoustic"
       ],
-      "component": "cmn-standard/citation",
+      "component": "cmn-standard/t4-half#1",
       "deltas": [],
       "distance": 0.354,
       "expected": "4",
       "heard": "4",
       "heard_as": null,
       "measured": "Full",
-      "p_correct": 0.768
+      "p_correct": 0.765
     },
     {
       "basis": [
@@ -40,7 +40,7 @@ expression: "round3(serde_json::to_value(&r).unwrap())"
       "heard": "1",
       "heard_as": null,
       "measured": "Full",
-      "p_correct": 0.812
+      "p_correct": 0.805
     },
     {
       "basis": [

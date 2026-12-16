@@ -679,7 +679,7 @@
       "label": "yi",
       "expected": "4",
       "heard": "4",
-      "p_correct": 0.7302967,
+      "p_correct": 0.7062135,
       "start_ms": 200.0,
       "end_ms": 450.0,
       "measured": [
@@ -696,20 +696,20 @@
       ],
       "target": [
         5.0,
-        4.5555553,
-        4.111111,
-        3.6666667,
-        3.2222223,
-        2.7777777,
-        2.3333333,
-        1.8888888,
-        1.4444444,
-        1.0
+        4.7222223,
+        4.444444,
+        4.166667,
+        3.8888888,
+        3.6111112,
+        3.3333335,
+        3.0555556,
+        2.777778,
+        2.5
       ],
       "deltas": [
         {
-          "kind": "WiderRange",
-          "amount": 1.2314727
+          "kind": "EndHigher",
+          "amount": 1.4476001
         }
       ],
       "status": "partial"
@@ -717,8 +717,8 @@
     {
       "label": "bei",
       "expected": "1",
-      "heard": "1",
-      "p_correct": 0.73383504,
+      "heard": null,
+      "p_correct": 0.66939145,
       "start_ms": 510.0,
       "end_ms": 760.0,
       "measured": [
@@ -783,7 +783,7 @@
       "status": "partial"
     }
   ],
-  "overall": 0.7302967,
+  "overall": 0.66939145,
   "intended_rank": 1,
   "register_update": {
     "floor_st": 9.034957,

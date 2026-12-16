@@ -60,7 +60,7 @@ describe("build", () => {
       for (const f of ["demo.js", "worker.js"]) {
         expect(read(out, f)).not.toContain("Dev build");
         expect(read(out, f)).not.toContain('tonalkit.explain.v1","frame_ms"');
-        expect(read(out, f)).not.toContain("0.7302967");
+        expect(read(out, f)).not.toContain("0.66939145");
       }
     });
 

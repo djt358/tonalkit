@@ -1,6 +1,6 @@
 [pack]
 lect = "cmn"
-version = "0.3.0"
+version = "0.4.0"
 tbu = "syllable"
 capabilities = ["register"]
 base_accent = "cmn-standard"
@@ -58,6 +58,14 @@ name = "普通话 (standard)"
 label = "t3-half"
 when = { tone = "3", phrase_final = false }
 mixture = [ { chao = [2, 1], weight = 0.75 }, { chao = [2, 1, 4], weight = 0.25 } ]
+
+# Non-final T4 is usually a half fall, top to mid (Chao 5-3): before another syllable the fall
+# does not reach the floor (Chao's "half fourth"; R140). The citation 5-1 stays expected at lower
+# weight, as for the half-third, so a learner's full fall keeps its credit. Not fitted.
+[[accent.realize]]
+label = "t4-half"
+when = { tone = "4", phrase_final = false }
+mixture = [ { chao = [5, 3], weight = 0.75 }, { chao = [5, 1], weight = 0.25 } ]
 
 [[accent.realize]]
 label = "t5-after-1"

@@ -16,7 +16,7 @@ describe("the fixture (the engine's own, fixtures/spoken-413.explain.json)", () 
     expect(e.syllables.map((s) => s.expected)).toEqual(["4", "1", "3"]);
     expect(e.syllables.map((s) => s.label)).toEqual(["yi", "bei", "shui"]);
     expect(e.duration_ms).toBe(e.pitch.length * e.frame_ms);
-    expect(e.syllables[0]!.deltas.map((d) => d.kind)).toEqual(["WiderRange"]);
+    expect(e.syllables[0]!.deltas.map((d) => d.kind)).toEqual(["EndHigher"]);
     for (const s of e.syllables) {
       for (const v of [...s.target, ...(s.measured ?? [])]) {
         expect(v).toBeGreaterThanOrEqual(1);
