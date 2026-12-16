@@ -2,7 +2,7 @@
 section 3), resampled from whatever rate and channels the download has (`ingest`).
 
 A file whose RIFF header says it is longer than it is, but whose data chunk is all there, is read
-(ruling R141): scipy warns "Reached EOF prematurely" for it just as for a data chunk cut short, and
+(ruling R144): scipy warns "Reached EOF prematurely" for it just as for a data chunk cut short, and
 the strict reading the kit's own recordings get would drop both. A data chunk cut short is dropped
 however the RIFF size reads."""
 
@@ -24,7 +24,7 @@ _UNREADABLE = (OSError, ValueError, struct.error, wavfile.WavFileWarning)
 
 def data_chunk_whole(path: Path) -> bool:
     """The file's data chunk has every byte its header declares. Chunks are walked by the file's
-    own length, not the RIFF size (the field that is wrong in the files R141 reads)."""
+    own length, not the RIFF size (the field that is wrong in the files R144 reads)."""
     blob = path.read_bytes()
     pos = 12
     while pos + 8 <= len(blob):
