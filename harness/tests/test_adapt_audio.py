@@ -1,4 +1,4 @@
-"""Ruling R141: a public corpus's WAV whose RIFF header overstates the file's size, but whose data
+"""Ruling R142: a public corpus's WAV whose RIFF header overstates the file's size, but whose data
 chunk is all there, is read; one whose data chunk is cut short is still dropped. scipy warns
 "Reached EOF prematurely" for both, and `strict_wav_warnings` (right for the kit's own recordings)
 refused both, which dropped most of AISHELL-3 on DJ's Mac (59,450 of 88,035, 16 Dec)."""
