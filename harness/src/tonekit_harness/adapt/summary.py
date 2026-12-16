@@ -4,6 +4,8 @@ root)."""
 
 from __future__ import annotations
 
+from collections import Counter
+
 import shlex
 from pathlib import Path
 
@@ -11,6 +13,9 @@ from ..intake import layout as data_layout
 from .run import AdaptResult
 
 SPLIT_ORDER = ("calib", "dev", "heldout", "gate")
+
+
+DETAILS = 3  # the most common details shown under a reason
 
 
 def _quoted(args: list[object]) -> str:
@@ -31,6 +36,8 @@ def result_lines(r: AdaptResult) -> list[str]:
     ]
     for reason, n in p.dropped.counts.most_common():
         lines.append(f"    {n:>7}  {reason} (e.g. {', '.join(p.dropped.examples[reason])})")
+        for detail, k in p.dropped.details.get(reason, Counter()).most_common(DETAILS):
+            lines.append(f"             {k} × {detail}")
     if r.stale is not None:
         lines.append(f"  marked stale: {r.stale} (anything fitted on the old corpus must be refitted)")
     return lines

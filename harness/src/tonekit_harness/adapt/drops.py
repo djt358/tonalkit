@@ -38,9 +38,12 @@ class Drops:
 
     counts: Counter[str] = field(default_factory=Counter)
     examples: dict[str, list[str]] = field(default_factory=dict)
+    details: dict[str, Counter[str]] = field(default_factory=dict)  # reason -> why, in more words
 
-    def add(self, reason: str, utterance: str) -> None:
+    def add(self, reason: str, utterance: str, detail: str | None = None) -> None:
         self.counts[reason] += 1
+        if detail is not None:
+            self.details.setdefault(reason, Counter())[detail] += 1
         kept = self.examples.setdefault(reason, [])
         if len(kept) < EXAMPLES:
             kept.append(utterance)

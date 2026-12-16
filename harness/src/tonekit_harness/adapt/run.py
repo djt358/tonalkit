@@ -27,7 +27,7 @@ from ..intake.packs import pack_path
 from ..manifest import Clip
 from ..registry.stale import mark_stale
 from . import drops, layout
-from .audio import converted
+from .audio import converted, unreadable_reason
 from .corpus_files import AdaptError
 from .plan import Plan, plan
 from .replace import put_in_place
@@ -115,7 +115,8 @@ def _stage(staged: Path, p: Plan, per_speaker: int | None = None) -> list[Clip]:
             continue
         wav = converted(planned.utterance.audio)  # type: ignore[arg-type]
         if wav is None:
-            p.dropped.add(drops.BAD_AUDIO, planned.utterance.id)
+            why = unreadable_reason(planned.utterance.audio)  # type: ignore[arg-type]
+            p.dropped.add(drops.BAD_AUDIO, planned.utterance.id, detail=why or "no samples")
             continue
         target = staged / planned.row.path
         target.parent.mkdir(parents=True, exist_ok=True)
