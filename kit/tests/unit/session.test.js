@@ -154,7 +154,7 @@ test("R131: only a session agreed under consent v2 or later may be sent to the s
   assert.equal(canUpload({ consent: { version: 2 } }), false);
 });
 
-test("R141: a session starts with the speaker answers its lect gives it, and keeps the lect", async () => {
+test("R143: a session starts with the speaker answers its lect gives it, and keeps the lect", async () => {
   const { defaultSpeaker } = await import("../../app/lects.js");
   const deck = { id: "yor-v1", sha256: "0".repeat(64), text: "{}" };
   const cards = [{ id: "r01" }, { id: "m01-a" }];
@@ -162,7 +162,7 @@ test("R141: a session starts with the speaker answers its lect gives it, and kee
   assert.equal(yor.lect, "yor");
   assert.deepEqual(yor.speaker, defaultSpeaker("yor"));
   const old = createSession({ deck, cards, dev: false });
-  assert.equal(old.lect, "cmn", "without a lect: Mandarin, as before R141");
+  assert.equal(old.lect, "cmn", "without a lect: Mandarin, as before R143");
   assert.deepEqual(old.speaker, DEFAULT_SPEAKER);
   assert.notEqual(old.speaker, DEFAULT_SPEAKER, "a copy, never the frozen default itself");
 });

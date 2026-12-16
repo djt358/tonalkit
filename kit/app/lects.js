@@ -1,6 +1,6 @@
-// R141: the languages the kit records. A deck's `lect` picks the copy and consent files, the
+// R143: the languages the kit records. A deck's `lect` picks the copy and consent files, the
 // background questions and how a card's text is tagged. Mandarin is the default, so a deck or a
-// stored session from before R141 reads as it always did.
+// stored session from before R143 reads as it always did.
 import { SPEAKER_OPTIONS, DEFAULT_SPEAKER } from "./session.js";
 
 export const DEFAULT_LECT = "cmn";

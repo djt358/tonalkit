@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Assembles the kit's static site into DIR, the same layout as kit/ itself:
 #   index.html + redirect.js (-> app/), app/ (the kit, stand-ins included for ?dev=1), copy.json, CONSENT.md,
-#   their Yoruba versions copy.yor.json and CONSENT.yor.md (R141),
+#   their Yoruba versions copy.yor.json and CONSENT.yor.md (R143),
 #   deck/<id>.json.
 # Used by .github/workflows/pages.yml and by the e2e test. Missing content is allowed: the app
 # falls back to app/standin/ for copy, and refuses to run outside ?dev=1 without the real

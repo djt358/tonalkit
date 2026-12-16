@@ -184,7 +184,7 @@ describe("session.json", () => {
   });
 });
 
-describe("R141: the answers must be the options of the deck's language", () => {
+describe("R143: the answers must be the options of the deck's language", () => {
   const yorName = `tonekit-${YOR_DECK.id}-${CODE}.zip`;
   const yorSession = (speaker: Record<string, unknown>) =>
     session({ deck: { id: YOR_DECK.id, sha256: YOR_DECK.sha256 }, speaker, skipped: ["m01-a"] });

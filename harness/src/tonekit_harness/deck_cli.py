@@ -39,7 +39,7 @@ def _field_map(items: list[str]) -> dict[str, str]:
 
 
 def _built(args: argparse.Namespace, *, approvals: bool) -> Built | YorBuilt:
-    if is_yor_sources(_sources(args)):  # R141: the Yoruba deck has its own sources and builder
+    if is_yor_sources(_sources(args)):  # R143: the Yoruba deck has its own sources and builder
         return build_yor_deck(_sources(args), approvals=approvals)
     return build_deck(
         _sources(args),

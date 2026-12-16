@@ -1,4 +1,4 @@
-// R141: the kit records more than one language. A deck's lect picks the copy, the consent, the
+// R143: the kit records more than one language. A deck's lect picks the copy, the consent, the
 // background questions and how a card's text is tagged; Mandarin stays exactly as it was.
 import { test } from "node:test";
 import assert from "node:assert/strict";

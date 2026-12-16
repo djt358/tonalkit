@@ -1,4 +1,4 @@
-"""The Yoruba prompt deck (R141) from its CSV sources (kit/deck/yor-sources):
+"""The Yoruba prompt deck (R143) from its CSV sources (kit/deck/yor-sources):
 
 - `register.csv` (`text, repeat, note, flag`): the warm-up card, read `repeat` times;
 - `minimal.csv` (`group, text, gloss, flag`): words that differ only in tone, read on their own;

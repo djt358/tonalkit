@@ -38,7 +38,7 @@ const TOP_FIELDS = new Set([
 const CLIP_FIELDS = new Set(["card", "file", "takes", "duration_s", "peak"]);
 const DEVICE_FIELDS = new Set(["user_agent", "input_sample_rate", "constraints"]);
 /** The session enums (kit/schema/session.schema.json SpeakerInfo): taps on fixed options only.
- * R141: per language, as the kit offers them (kit/app/lects.js); a Yoruba deck's cards are always
+ * R143: per language, as the kit offers them (kit/app/lects.js); a Yoruba deck's cards are always
  * tone-marked Latin script, so those two answers are fixed. */
 const SPEAKER_FIELDS = new Set(["background", "grew_up_hearing", "reading", "script"]);
 const SPEAKER: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {

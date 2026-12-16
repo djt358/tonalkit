@@ -1,4 +1,4 @@
-"""Standard Yoruba orthography (yor, R141): tone-marked text into syllables with yor pack tone ids
+"""Standard Yoruba orthography (yor, R143): tone-marked text into syllables with yor pack tone ids
 ("H", "M", "L"; packs/yor/yor.toml). An acute is high, a grave low, a macron or no mark mid.
 
 Syllables are (C)V or a syllabic nasal: every vowel is a syllable (`àárín` is three), `gb` is one

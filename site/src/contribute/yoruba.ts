@@ -1,4 +1,4 @@
-// R141: tonalkit.tech/yoruba/, the link a Yoruba volunteer shares (kit/GUIDE.yor.md), and the home
+// R143: tonalkit.tech/yoruba/, the link a Yoruba volunteer shares (kit/GUIDE.yor.md), and the home
 // page's line for it. Both open the kit's Yoruba deck only once every card is approved (a native
 // speaker's audit, R91): until then the link says the cards are being checked and the home page
 // leaves the line out. A static page, no script: the site's CSP allows none inline.

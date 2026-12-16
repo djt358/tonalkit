@@ -1,6 +1,6 @@
 # Decisions
 
-The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R141`. Code comments
+The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R143`. Code comments
 and tests cite them as "ruling R27" or just `R27`; this is where they are written down. Each entry
 says what was decided, why, and what it costs if it turns out wrong. The spec
 ([`docs/superpowers/specs/`](superpowers/specs/2026-09-28-tone-assessment-design.md)) says what
@@ -1463,7 +1463,7 @@ collects, which the consent would have to name, and it breaks the CSP's no-third
 consent states only as "Cloudflare, which hosts this site". A purge must now also delete the
 bucket's object (PROMISES, team routine).
 
-### R141: Yoruba volunteers record a tone-marked deck through the same kit
+### R143: Yoruba volunteers record a tone-marked deck through the same kit
 
 **Decision.** The kit records any lect its decks name (`kit/app/lects.js`); Mandarin stays the
 default and unchanged. A deck's `lect` picks the copy (`kit/copy.<lect>.json`), the consent

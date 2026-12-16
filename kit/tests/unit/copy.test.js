@@ -89,12 +89,12 @@ test("the copy keys added for R74, R77, R84, R90 and the reviews are present", (
   assert.ok(!COPY_KEYS.includes("background.script.prefer_not"));
 });
 
-// --- R141: a copy and a consent per language ---------------------------------------------------
+// --- R143: a copy and a consent per language ---------------------------------------------------
 
 import { copyKeys } from "../../app/copy.js";
 import { speakerQuestions } from "../../app/lects.js";
 
-test("R141: copyKeys(cmn) is exactly the shared keys; Yoruba swaps the Mandarin questions for its own", () => {
+test("R143: copyKeys(cmn) is exactly the shared keys; Yoruba swaps the Mandarin questions for its own", () => {
   assert.deepEqual([...copyKeys("cmn")].sort(), [...COPY_KEYS].sort());
   const yor = copyKeys("yor");
   for (const key of yor) assert.ok(!/\.(script|reading)\.|grew_up_hearing\.(mainland|taiwan)/.test(key), key);
@@ -106,16 +106,16 @@ test("R141: copyKeys(cmn) is exactly the shared keys; Yoruba swaps the Mandarin 
   for (const key of shared) assert.ok(yor.includes(key), `${key}: every screen's words are needed in Yoruba too`);
 });
 
-test("R141: kit/copy.yor.json has exactly the Yoruba keys", () => {
+test("R143: kit/copy.yor.json has exactly the Yoruba keys", () => {
   const real = JSON.parse(read("../../copy.yor.json"));
   assert.deepEqual(keysOf(real).sort(), [...copyKeys("yor")].sort());
 });
 
-test("R141: kit/CONSENT.yor.md starts with the version marker", () => {
+test("R143: kit/CONSENT.yor.md starts with the version marker", () => {
   assert.match(read("../../CONSENT.yor.md").split("\n")[0], /^<!-- consent: v\d+(?:\.\d+)* -->$/);
 });
 
-test("R141: loadCopy(yor) reads the Yoruba files and names them when one is missing", async () => {
+test("R143: loadCopy(yor) reads the Yoruba files and names them when one is missing", async () => {
   const files = {
     "../copy.json": JSON.stringify({ "welcome.title": "Mandarin title" }),
     "../copy.yor.json": JSON.stringify({ "welcome.title": "Yoruba title" }),

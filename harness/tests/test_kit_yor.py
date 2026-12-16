@@ -1,4 +1,4 @@
-"""R141: the Yoruba volunteer text (kit/copy.yor.json, kit/CONSENT.yor.md, kit/GUIDE.yor.md). The same
+"""R143: the Yoruba volunteer text (kit/copy.yor.json, kit/CONSENT.yor.md, kit/GUIDE.yor.md). The same
 rules as the Mandarin text, and the same promises word for word: only what is recorded and why
 differ, so PROMISES.md covers both and the consent version (v2.0.0) means the same promises."""
 
@@ -78,7 +78,7 @@ def test_the_place_question_is_coarse():
 
 
 def test_the_welcome_does_not_promise_cards_that_look_wrong():
-    # The Mandarin deck has deliberate error cards; Yoruba v1 has none (R141).
+    # The Mandarin deck has deliberate error cards; Yoruba v1 has none (R143).
     assert "off on purpose" not in yor_copy()["welcome.body"]
     assert "about 40" in yor_copy()["welcome.body"] and "about 10 minutes" in yor_copy()["welcome.body"]
 

@@ -23,7 +23,7 @@ const app = {
   copy: null,
   store: null,
   deck: null,
-  lect: "cmn", // R141: the deck's language; picks the copy, consent and questions
+  lect: "cmn", // R143: the deck's language; picks the copy, consent and questions
   session: null,
   capture: new Capture(),
   cards: null,
@@ -375,7 +375,7 @@ async function boot() {
     banner(app.t("error.generic"));
   });
 
-  // R141: the link's ?deck= hints the language, so even the first screens speak it.
+  // R143: the link's ?deck= hints the language, so even the first screens speak it.
   await useCopy(lectHint(params.get("deck")));
   // R84: WeChat and friends stop here, before consent and before anything is stored.
   if (isInAppBrowser(navigator.userAgent)) return fatal("error.in_app_browser");

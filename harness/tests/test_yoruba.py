@@ -1,5 +1,5 @@
 """contracts.yoruba: tone-marked Standard Yoruba orthography into syllables with yor pack tone ids
-(R141). Every vowel is a syllable; a nasal is a syllable when it is marked or begins a word before
+(R143). Every vowel is a syllable; a nasal is a syllable when it is marked or begins a word before
 a consonant, and otherwise nasalises the vowel before it."""
 
 import unicodedata

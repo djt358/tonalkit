@@ -31,7 +31,7 @@ def test_yor_rules_read_the_tone_marks_and_have_no_sandhi():
     syllables = rules.parse_pinyin("ọkọ̀ yìí")
     assert [s.tone for s in syllables] == ["M", "L", "L", "H"]
     # The pack's contextual realisations (H after L rises, ...) are acoustic: the tone ids a
-    # card asks for are the written ones, in a phrase as in isolation (R141).
+    # card asks for are the written ones, in a phrase as in isolation (R143).
     for context in ("phrase", "isolated"):
         assert rules.surface_options(["M", "L"], ["ọ", "kọ"], context, "ọkọ̀") == {("M", "L")}
 

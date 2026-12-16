@@ -16,7 +16,7 @@ describe("known decks (R131)", () => {
     expect(deck?.lect).toBe("cmn");
   });
 
-  test("R141: lists the Yoruba deck with its lect, and only the cards a native speaker approved", () => {
+  test("R143: lists the Yoruba deck with its lect, and only the cards a native speaker approved", () => {
     const deck = KNOWN_DECKS["yor-v1"];
     expect(deck?.lect).toBe("yor");
     const json = JSON.parse(readFileSync(new URL("../../kit/deck/yor-v1.json", import.meta.url), "utf8"));

@@ -1,4 +1,4 @@
-"""deck_build.yor_deck: the Yoruba prompt deck (R141) from its CSV sources in kit/deck/yor-sources.
+"""deck_build.yor_deck: the Yoruba prompt deck (R143) from its CSV sources in kit/deck/yor-sources.
 Every tone a card asks for is read off the tone marks of its text, so a card's text and its
 grading can't disagree; DJ's approvals (R91) work as for the Mandarin deck, and nothing is
 approved until a native speaker has read the audit sheet."""

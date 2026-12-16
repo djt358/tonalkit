@@ -107,14 +107,14 @@ test("a stored deck is read back from its own text, not refetched", () => {
   assert.deepEqual(deck.cards.map((c) => c.id), ["a1"]);
 });
 
-test("R141: a Yoruba card shows its text as written, tagged yo, whatever the script value", () => {
+test("R143: a Yoruba card shows its text as written, tagged yo, whatever the script value", () => {
   const card = { id: "m01-b", text: "ọkọ̀", pinyin: "ọkọ̀" };
   assert.deepEqual(cardFace(card, "latin", "yor"), { text: "ọkọ̀", lang: "yo" });
   assert.deepEqual(cardFace({ ...card, text_traditional: "x" }, "traditional", "yor"), { text: "ọkọ̀", lang: "yo" });
   assert.deepEqual(cardFace({ text: "一" }, "simplified"), { text: "一", lang: "zh-Hans" }, "no lect: Mandarin");
 });
 
-test("R141: the shipped Yoruba deck parses and every card shows its toned spelling", () => {
+test("R143: the shipped Yoruba deck parses and every card shows its toned spelling", () => {
   const text = readFileSync(new URL("../../deck/yor-v1.json", import.meta.url), "utf8");
   const { meta, cards } = parseDeck(text);
   assert.equal(meta.lect, "yor");

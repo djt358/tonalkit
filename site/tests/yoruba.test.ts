@@ -1,4 +1,4 @@
-// R141: tonalkit.tech/yoruba, the link a Yoruba volunteer shares, and the home page's line for it.
+// R143: tonalkit.tech/yoruba, the link a Yoruba volunteer shares, and the home page's line for it.
 // Both open the kit's Yoruba deck only once a native speaker has approved its cards; until then
 // the link says the cards are being checked, and the home page doesn't mention it.
 import { describe, expect, test } from "bun:test";
@@ -13,7 +13,7 @@ const deck = (statuses: string[]) =>
   });
 const HOME = readFileSync(new URL("../src/pages/index.html", import.meta.url), "utf8");
 
-describe("R141: the Yoruba link", () => {
+describe("R143: the Yoruba link", () => {
   test("lives at /yoruba/ and points at the kit's Yoruba deck", () => {
     expect(YORUBA_PATH).toBe("yoruba");
     expect(YOR_DECK_ID).toBe("yor-v1");

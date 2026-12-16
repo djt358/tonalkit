@@ -852,7 +852,7 @@ def volunteer_mode(browser, base: str, site: Path, problems: list[str]) -> None:
 
 
 def yoruba_session(browser, base: str, problems: list[str]) -> None:
-    """R141: a Yoruba deck link speaks Yoruba's copy from the first screen, shows its consent, asks
+    """R143: a Yoruba deck link speaks Yoruba's copy from the first screen, shows its consent, asks
     its two questions, and shows a tone-marked card tagged yo with its English gloss."""
     yor = json.loads((KIT / "copy.yor.json").read_text())
     deck = json.loads((KIT / "deck" / "yor-v1.json").read_text())

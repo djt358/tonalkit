@@ -65,14 +65,14 @@ export function sessionDevice(stored, current) {
 /**
  * @param {{deck: {id: string, sha256: string, text: string}, cards: object[], dev: boolean,
  *          now?: Date, code?: string, lect?: string, speaker?: object}} args  `cards`: the shown
- *          cards, in deck order; `speaker`: the lect's default answers (lects.js, R141)
+ *          cards, in deck order; `speaker`: the lect's default answers (lects.js, R143)
  */
 export function createSession({ deck, cards, dev, now = new Date(), code = newCode(), lect = "cmn", speaker = DEFAULT_SPEAKER }) {
   return {
     v: 1,
     code,
     deck,
-    lect, // R141: picks the copy, consent and questions on resume, before the deck is parsed
+    lect, // R143: picks the copy, consent and questions on resume, before the deck is parsed
     dev,
     started_at: isoUtc(now),
     finished_at: null,

@@ -31,7 +31,7 @@ export const COPY_KEYS = [
 ];
 
 /**
- * The keys a lect's copy file has (R141): every screen's, and the labels of that lect's own
+ * The keys a lect's copy file has (R143): every screen's, and the labels of that lect's own
  * background questions. Mandarin's are exactly COPY_KEYS.
  */
 export function copyKeys(lect) {
@@ -81,7 +81,7 @@ function consentProblem(deployed, version, name) {
 }
 
 /**
- * The copy and consent of `lect` (R141): its own files only, never another language's; the
+ * The copy and consent of `lect` (R143): its own files only, never another language's; the
  * stand-ins (English, dev) fill in what is missing.
  * @param {typeof fetch} [fetcher]
  * @param {string} [lect]

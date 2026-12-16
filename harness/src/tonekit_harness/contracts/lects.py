@@ -31,12 +31,12 @@ def _cmn_default_accent(grew_up_hearing: str | None) -> str:
 
 def _yor_surface_options(tones, _bases, _context, _text) -> set[tuple[str, ...]]:
     """Yoruba has no tone sandhi that rewrites a tone id: H after L rising, L after H falling and
-    a final L lowering are how the ids sound in context, which the pack's accent models (R141)."""
+    a final L lowering are how the ids sound in context, which the pack's accent models (R143)."""
     return {tuple(tones)}
 
 
 def _yor_default_accent(_grew_up_hearing: str | None) -> str:
-    return "yor-standard"  # the seed pack's only accent; a place never picks one yet (R141)
+    return "yor-standard"  # the seed pack's only accent; a place never picks one yet (R143)
 
 
 _LECTS = {

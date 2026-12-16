@@ -42,7 +42,7 @@ export function parseDeck(text) {
 
 /**
  * What a card shows a reader of `script` (R74): its traditional text where it has one, tagged
- * so the phone picks Traditional or Simplified Chinese glyphs. A Yoruba card (R141) shows its
+ * so the phone picks Traditional or Simplified Chinese glyphs. A Yoruba card (R143) shows its
  * text as written, tagged `yo`.
  * @returns {{text: string, lang: string}}
  */

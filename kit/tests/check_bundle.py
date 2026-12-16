@@ -38,7 +38,7 @@ ENUMS = {
         "hong_kong_macau",
         "other",
         "prefer_not",
-        "nigeria",  # R141: Yoruba's places
+        "nigeria",  # R143: Yoruba's places
         "benin_togo",
     },
     "reading": {"hanzi", "hanzi+pinyin", "tone_marks"},
