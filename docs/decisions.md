@@ -1,6 +1,6 @@
 # Decisions
 
-The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R140`. Code comments
+The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R141`. Code comments
 and tests cite them as "ruling R27" or just `R27`; this is where they are written down. Each entry
 says what was decided, why, and what it costs if it turns out wrong. The spec
 ([`docs/superpowers/specs/`](superpowers/specs/2026-09-28-tone-assessment-design.md)) says what
@@ -1350,6 +1350,19 @@ for `yue`, and 80% is where its diagnosis trusts a supervised head); a fitted pa
 should be read with the per-tone table before anything is built. Argmax tone-ID ignores the
 pack's priors on how sure to be, so it can rise while grading gets no better.
 
+
+### R141: A public WAV with a whole data chunk is read even when its RIFF size overstates the file
+
+**Decision.** `tkh adapt` reads a public corpus's WAV whose RIFF header declares more bytes than
+the file holds, as long as its data chunk has every byte its own header declares (chunks walked by
+the file's length). A data chunk cut short is dropped whatever the RIFF size says, including the
+case scipy reads silently (an honest RIFF size around a short data chunk). Each "audio not
+readable" drop now records why, and the tally prints the most common reasons. **Why.** scipy warns
+"Reached EOF prematurely" both for a harmless overstated RIFF size and for a short data chunk, and
+`strict_wav_warnings` refused both. On DJ's Mac (16 Dec) that dropped 59,450 of AISHELL-3's 88,035
+utterances and left 18 of 218 speakers, without saying why. **Cost if wrong.** If the cause is
+something else, the tally now names it, and the fix moves there. A file whose data chunk header is
+itself a placeholder (0 or 0xFFFFFFFF) is still dropped.
 ### R126: The library is tonalkit
 
 **Decision.** The library, its crates (`tonalkit`, `tonalkit-*`), the CLI binary, the Python module
