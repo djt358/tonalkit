@@ -1,3 +1,5 @@
+import { faceLang } from "./lects.js";
+
 // The prompt deck: the deck file exported as JSON (same shape as the Deck model in
 // docs/s05/contracts.md §1: `{deck: {...}, card: [...]}`), served at ../deck/<id>.json.
 // The sha256 is over the exact bytes fetched; the text is kept with the session so a resumed
@@ -40,14 +42,15 @@ export function parseDeck(text) {
 
 /**
  * What a card shows a reader of `script` (R74): its traditional text where it has one, tagged
- * so the phone picks Traditional or Simplified Chinese glyphs.
- * @returns {{text: string, lang: "zh-Hant"|"zh-Hans"}}
+ * so the phone picks Traditional or Simplified Chinese glyphs. A Yoruba card (R141) shows its
+ * text as written, tagged `yo`.
+ * @returns {{text: string, lang: string}}
  */
-export function cardFace(card, script) {
-  const traditional = script === "traditional";
+export function cardFace(card, script, lect = "cmn") {
+  const traditional = lect === "cmn" && script === "traditional";
   return {
     text: (traditional && card.text_traditional) || card.text,
-    lang: traditional ? "zh-Hant" : "zh-Hans",
+    lang: faceLang(lect, script),
   };
 }
 

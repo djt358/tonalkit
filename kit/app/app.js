@@ -4,7 +4,8 @@
 import { $, show, applyCopy, setMeter, setText, choiceGroup, selectChoice, currentScreen, onTap } from "./ui.js";
 import { loadCopy, optionKey } from "./copy.js";
 import { loadDeck, deckFromStored, DEFAULT_DECK_ID } from "./deck.js";
-import { createSession, isoUtc, SPEAKER_OPTIONS, defaultScript, sessionDevice, deleteConfirmKey, canUpload } from "./session.js";
+import { createSession, isoUtc, defaultScript, sessionDevice, deleteConfirmKey, canUpload } from "./session.js";
+import { lectOf, lectHint, speakerQuestions, defaultSpeaker } from "./lects.js";
 import { Capture, captureSupported } from "./capture.js";
 import { isInAppBrowser } from "./browser.js";
 import { watchMic } from "./micwatch.js";
@@ -22,6 +23,7 @@ const app = {
   copy: null,
   store: null,
   deck: null,
+  lect: "cmn", // R141: the deck's language; picks the copy, consent and questions
   session: null,
   capture: new Capture(),
   cards: null,
@@ -71,12 +73,13 @@ function showConsent() {
   show("consent");
 }
 
-// Until the person taps a script, it follows where they grew up hearing Mandarin (R74).
+// Until the person taps a script, it follows where they grew up hearing Mandarin (R74). Only the
+// lects that ask about the script (Mandarin) do this.
 function pickAnswer(name, value) {
   const { session } = app;
   session.speaker[name] = value;
   if (name === "script") session.script_chosen = true;
-  if (name === "grew_up_hearing" && !session.script_chosen) {
+  if (name === "grew_up_hearing" && !session.script_chosen && "script" in speakerQuestions(app.lect)) {
     session.speaker.script = defaultScript(value);
     selectChoice("script", session.speaker.script);
   }
@@ -85,7 +88,7 @@ function pickAnswer(name, value) {
 function showBackground() {
   const box = $("background-questions");
   box.replaceChildren(
-    ...Object.entries(SPEAKER_OPTIONS).map(([name, values]) =>
+    ...Object.entries(speakerQuestions(app.lect)).map(([name, values]) =>
       choiceGroup({
         name,
         label: app.t(`background.${name}.label`),
@@ -223,7 +226,8 @@ async function finish() {
 function wire() {
   onTap("welcome-start", async () => {
     const { id, sha256, text, cards } = app.deck;
-    app.session = createSession({ deck: { id, sha256, text }, cards, dev });
+    const { lect } = app;
+    app.session = createSession({ deck: { id, sha256, text }, cards, dev, lect, speaker: defaultSpeaker(lect) });
     await save();
     showConsent();
   });
@@ -356,6 +360,14 @@ function wire() {
 
 // --- start -----------------------------------------------------------------------------------
 
+async function useCopy(lect) {
+  app.lect = lect;
+  app.copy = await loadCopy(fetch, lect);
+  app.t = app.copy.t;
+  applyCopy(app.t);
+  document.title = app.t("welcome.title");
+}
+
 async function boot() {
   window.addEventListener("error", () => banner(app.t("error.generic")));
   window.addEventListener("unhandledrejection", (e) => {
@@ -363,14 +375,11 @@ async function boot() {
     banner(app.t("error.generic"));
   });
 
-  app.copy = await loadCopy();
-  app.t = app.copy.t;
-  applyCopy(app.t);
-  document.title = app.t("welcome.title");
+  // R141: the link's ?deck= hints the language, so even the first screens speak it.
+  await useCopy(lectHint(params.get("deck")));
   // R84: WeChat and friends stop here, before consent and before anything is stored.
   if (isInAppBrowser(navigator.userAgent)) return fatal("error.in_app_browser");
   if (!captureSupported()) return fatal("error.unsupported");
-  if (!dev && app.copy.consentProblem) return fatal("error.generic", app.copy.consentProblem);
 
   app.store = await openStore();
   if (!app.store.persistent) banner(app.t("error.storage"));
@@ -388,6 +397,10 @@ async function boot() {
   } catch (e) {
     return fatal("error.generic", e.message);
   }
+  // The deck decides (a resumed session's deck may not be the link's): reload the words if needed.
+  const lect = lectOf(app.deck.meta);
+  if (lect !== app.lect) await useCopy(lect);
+  if (!dev && app.copy.consentProblem) return fatal("error.generic", app.copy.consentProblem);
   $("dev-banner").hidden = !(dev || app.session?.dev);
   wire();
   route();
