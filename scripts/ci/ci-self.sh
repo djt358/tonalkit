@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ci-self: the tests for scripts/ci-local.sh and this repo's jobs (scripts/ci/tests/*-test.sh),
 # the absurd-tools drift check, then shellcheck on the runner's own files when it's installed.
-# Vendored from djt358/absurd-tools: change it there, not here.
+# Vendored from absurdscale/absurd-tools: change it there, not here.
 set -euo pipefail
 cd "$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
 

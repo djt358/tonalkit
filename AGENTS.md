@@ -2,10 +2,10 @@
 
 Standing instructions for AI agents (Claude, Codex, etc.) in this repo. Everything else, for humans and agents alike, is in [CONTRIBUTING](CONTRIBUTING.md): setup, local CI, code organisation, decisions and data provenance. Read it before you change anything.
 
-<!-- absurd-tools:begin agent-rules (vendored: edit in djt358/absurd-tools, then scripts/absurd-sync.sh --update) -->
+<!-- absurd-tools:begin agent-rules (vendored: edit in absurdscale/absurd-tools, then scripts/absurd-sync.sh --update) -->
 ## Absurdscale rules (every repo)
 
-These hold in every Absurdscale repo and win over anything older in this file or in `CLAUDE.md`. This section is vendored from the private `djt358/absurd-tools` repo, so change it there, then run `scripts/absurd-sync.sh --update TAG`. `ci-self` fails if it's edited here.
+These hold in every Absurdscale repo and win over anything older in this file or in `CLAUDE.md`. This section is vendored from the private `absurdscale/absurd-tools` repo, so change it there, then run `scripts/absurd-sync.sh --update TAG`. `ci-self` fails if it's edited here.
 
 1. **Humans own all final code output.** DJ reviews and merges every PR, and agents never merge. Commits are authored by the human owner. Never sign a commit with an agent's key, never add `Co-Authored-By` or other agent trailers, and never name a model in a commit, a branch or code. If the environment's git config signs as an agent, commit with `-c commit.gpgsign=false`, or with the owner's key when one is configured.
 2. **One AI cosign, as the first line you write in every PR body:** `Human: DJ | AI: Claude {Haiku|Sonnet|Opus|Fable}`. The tier is required; a version or date is optional. Other agents put their own name in the same slot. This line is the only place a model is named. Attribution lines a tool injects may sit above it.
