@@ -28,9 +28,14 @@ class Shape:
     targets: int = 3  # onset, mid and offset on the Chao scale
 
     @staticmethod
-    def default(tones: tuple[str, ...]) -> Shape:
-        """The research doc's recommended model: convs 32/48/64, hidden 64."""
-        return Shape(convs=((32, 5, 1), (48, 5, 2), (64, 3, 2)), hidden=64, tones=tuple(tones))
+    def default(tones: tuple[str, ...], width: float = 1.0) -> Shape:
+        """The research doc's recommended model (convs 32/48/64, hidden 64), with every layer's
+        channels scaled by `width` (rounded, at least 1); kernels and strides stay (R147)."""
+
+        def w(n: int) -> int:
+            return max(1, round(n * width))
+
+        return Shape(convs=((w(32), 5, 1), (w(48), 5, 2), (w(64), 3, 2)), hidden=w(64), tones=tuple(tones))
 
     @property
     def stride(self) -> int:

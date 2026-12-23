@@ -173,3 +173,59 @@ def test_the_cli_refuses_synthetic_without_the_opt_in(tmp_path, data, capsys):
     assert code == 1
     assert "--allow-synthetic" in capsys.readouterr().err
     assert not (tmp_path / "m").exists()
+
+
+# ---- width and train accuracy (R147) ------------------------------------------------------------
+
+
+def test_width_scales_every_layer_of_the_default_shape():
+    base = net.Shape.default(("1", "2", "3", "4", "5"))
+    wide = net.Shape.default(("1", "2", "3", "4", "5"), width=2.0)
+    assert [c[0] for c in wide.convs] == [2 * c[0] for c in base.convs]
+    assert [c[1:] for c in wide.convs] == [c[1:] for c in base.convs], "kernels and strides stay"
+    assert wide.hidden == 2 * base.hidden
+    half = net.Shape.default(("1", "2"), width=0.5)
+    assert [c[0] for c in half.convs] == [16, 24, 32] and half.hidden == 32
+    assert net.Shape.default(("1", "2"), width=0.01).hidden >= 1
+
+
+@pytest.mark.parametrize("width", [0.0, -1.0, float("nan")])
+def test_a_width_that_is_not_positive_is_refused(width):
+    with pytest.raises(train.TrainError, match="width"):
+        train.TrainOptions(width=width).check()
+
+
+def test_the_width_option_trains_a_wider_model(data):
+    r = train.train(data, train.TrainOptions(epochs=1, width=0.5))
+    assert r.shape.hidden == 32
+    assert r.shape == net.Shape.default(data.meta.tones, width=0.5)
+
+
+def test_each_epoch_records_its_training_accuracy(trained):
+    assert all(h.train_accuracy is not None and 0.0 <= h.train_accuracy <= 1.0 for h in trained.history)
+    assert trained.history[-1].train_accuracy > 0.9
+
+
+def test_training_accuracy_reads_a_fixed_sample_of_at_most_the_cap(data):
+    idx = train.train_sample(10, cap=4, seed=0)
+    assert len(idx) == 4 and list(idx) == sorted(idx)
+    assert list(train.train_sample(10, cap=4, seed=0)) == list(idx)
+    assert list(train.train_sample(3, cap=4, seed=0)) == [0, 1, 2]
+
+
+def test_the_manifest_records_width_and_train_accuracy(tmp_path, data):
+    opts = train.TrainOptions(epochs=1, width=0.5)
+    r = train.train(data, opts)
+    train.write(tmp_path / "m", r, data.meta, opts)
+    m = json.loads((tmp_path / "m" / train.MANIFEST).read_text())
+    assert m["options"]["width"] == 0.5
+    assert m["shape"]["hidden"] == 32
+    assert "train_accuracy" in m["history"][0]
+
+
+def test_the_cli_takes_width(tmp_path, data):
+    dataset.save(data, tmp_path / "export")
+    assert cli.main(["nn", "train", str(tmp_path / "export"), "--out", str(tmp_path / "m"), "--epochs", "1",
+                     "--width", "0.5"]) == 0  # fmt: skip
+    m = json.loads((tmp_path / "m" / train.MANIFEST).read_text())
+    assert m["shape"]["hidden"] == 32

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>tonalkit: lexical tone, measured on-device</title>
-<meta name="description" content="tonalkit grades lexical tone (Mandarin first) against a stated target, on-device. Rust, Swift, Python and WebAssembly. MIT OR Apache-2.0.">
+<meta name="description" content="tonalkit grades lexical tone against a stated target, on-device. Rust, Swift, Python and WebAssembly. MIT OR Apache-2.0.">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
@@ -47,7 +47,7 @@
       <path d="M360 120c40-14 80 14 120 0s80 14 120 0"/>
     </svg>
     <div class="hero-text">
-      <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Open source · Mandarin first</p>
+      <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Open source · MIT or Apache-2.0</p>
       <h1>Lexical tone, <span class="grad-text">measured on-device.</span></h1>
       <p class="lede">Give tonalkit a short recording and the tones the speaker meant. It says how close each syllable came, which tone it heard, and what to change: start higher, end lower, turn earlier.</p>
       <p class="cta">
@@ -227,7 +227,7 @@ const result = JSON.parse(explain(analysis, packToml, calibJson, requestJson));<
       <li class="t1"><strong>Grades against a stated target.</strong> You say which tones were meant; it returns a distance, a likelihood and advice for each syllable.</li>
       <li class="t2"><strong>Analyses once, asks many questions.</strong> Score several candidate readings of the same audio, or get a lattice to rescore with your own recogniser.</li>
       <li class="t3"><strong>Handles tone in context.</strong> You give the spoken tones, after sandhi. The pack knows how each sounds in its position, like the half third tone mid-phrase.</li>
-      <li class="t4"><strong>Languages and accents are data.</strong> A pack is a TOML file plus a calibration file. Mandarin first.</li>
+      <li class="t4"><strong>Languages and accents are data.</strong> A pack is a TOML file plus a calibration file. Add one without touching the engine.</li>
     </ul>
   </section>
 

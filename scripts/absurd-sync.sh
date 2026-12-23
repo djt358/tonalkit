@@ -1,25 +1,25 @@
 #!/usr/bin/env bash
-# absurd-sync: vendor shared files and doc blocks from djt358/absurd-tools, and check that
+# absurd-sync: vendor shared files and doc blocks from absurdscale/absurd-tools, and check that
 # nobody edited them in place. Vendored from absurd-tools itself: change it there, not here.
 #
 #   scripts/absurd-sync.sh --check        every vendored file and block matches .absurd-tools.lock
 #   scripts/absurd-sync.sh --update REF   install absurd-tools at REF (a tag, e.g. v0.1.0)
 #
 # --check is offline and needs no access to absurd-tools, so ci-self runs it everywhere.
-# --update clones $ABSURD_TOOLS_URL (default https://github.com/djt358/absurd-tools.git), which
+# --update clones $ABSURD_TOOLS_URL (default https://github.com/absurdscale/absurd-tools.git), which
 # can also be a local path. Exit codes: 0 ok, 1 drift or failure, 2 usage error.
 # Written for bash 3.2 (macOS /bin/bash): no associative arrays, no mapfile.
 set -euo pipefail
 
 LOCK_NAME=.absurd-tools.lock
-DEFAULT_URL=https://github.com/djt358/absurd-tools.git
-EDIT_HINT='vendored: edit in djt358/absurd-tools, then scripts/absurd-sync.sh --update'
+DEFAULT_URL=https://github.com/absurdscale/absurd-tools.git
+EDIT_HINT='vendored: edit in absurdscale/absurd-tools, then scripts/absurd-sync.sh --update'
 
 usage() {
   cat <<'EOF'
 usage: scripts/absurd-sync.sh --check | --update REF | --help
   --check       fail if a vendored file or block differs from .absurd-tools.lock
-  --update REF  install djt358/absurd-tools at REF (tag) and rewrite the lock
+  --update REF  install absurdscale/absurd-tools at REF (tag) and rewrite the lock
 env: ABSURD_TOOLS_URL  clone source for --update (URL or local path)
 EOF
 }
@@ -143,7 +143,7 @@ cmd_check() {
     esac
   done <"$lock"
   if ((bad)); then
-    printf 'absurd-sync: these are vendored from absurd-tools %s. Change them in djt358/absurd-tools,\n' "$version" >&2
+    printf 'absurd-sync: these are vendored from absurd-tools %s. Change them in absurdscale/absurd-tools,\n' "$version" >&2
     printf '  release a tag, then run scripts/absurd-sync.sh --update TAG here.\n' >&2
     exit 1
   fi
@@ -152,7 +152,7 @@ cmd_check() {
 
 cmd_update() {
   local ref="$1" root lock url work src manifest commit kind a b rest
-  local targets t state f old newlock
+  local targets t state f old newlock tmpf
   root="$(repo_root)"
   lock="$root/$LOCK_NAME"
   url="${ABSURD_TOOLS_URL:-$DEFAULT_URL}"
@@ -213,15 +213,19 @@ cmd_update() {
 
   newlock="$work/lock"
   {
-    printf '# Written by scripts/absurd-sync.sh --update. Do not edit; see djt358/absurd-tools.\n'
+    printf '# Written by scripts/absurd-sync.sh --update. Do not edit; see absurdscale/absurd-tools.\n'
     printf 'version %s\n' "$ref"
     printf 'commit %s\n' "$commit"
   } >"$newlock"
 
   while read -r a b; do
     mkdir -p "$(dirname "$root/$b")"
-    cp "$src/$a" "$root/$b"
-    if [[ -x "$src/$a" ]]; then chmod 755 "$root/$b"; else chmod 644 "$root/$b"; fi
+    # Copy beside the target, then rename over it: this script may be one of the files, and
+    # bash keeps reading a running script from its open inode, so it must not change in place.
+    tmpf="$root/$b.absurd-sync.$$"
+    cp "$src/$a" "$tmpf"
+    if [[ -x "$src/$a" ]]; then chmod 755 "$tmpf"; else chmod 644 "$tmpf"; fi
+    mv -f "$tmpf" "$root/$b"
     printf 'file %s %s\n' "$b" "$(sha256 "$root/$b")" >>"$newlock"
   done <"$work/files"
 

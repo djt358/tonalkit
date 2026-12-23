@@ -38,7 +38,7 @@ scripts/ci-local.sh rust python   # groups: fmt clippy test msrv deny ffi / harn
 
 The local runner runs the same jobs as `.github/workflows/ci.yml` and `ios.yml`, one script each in `scripts/ci/`. It takes the same flags in every Absurdscale repo; only the jobs differ (`scripts/ci-local.sh list`).
 
-<!-- absurd-tools:begin local-ci (vendored: edit in djt358/absurd-tools, then scripts/absurd-sync.sh --update) -->
+<!-- absurd-tools:begin local-ci (vendored: edit in absurdscale/absurd-tools, then scripts/absurd-sync.sh --update) -->
 | Command | Runs |
 |---|---|
 | `scripts/ci-local.sh` | every job (same as `all`) |
@@ -49,7 +49,7 @@ The local runner runs the same jobs as `.github/workflows/ci.yml` and `ios.yml`,
 
 Also `--fail-fast` and `-v` (stream job output). Exit codes: 0 when every job passed or skipped, 1 on a failure, 2 on a usage error. Each job logs to `.build/ci-local/<job>.log`; paste `.build/ci-local/summary.md` into the PR. Jobs marked `macos` report `SKIP (needs macOS)` on Linux, so say in the PR when a change needs the Mac run. A repo's jobs live in `scripts/ci/jobs.sh` and `scripts/ci/<job>.sh`.
 
-The runner, its tests (`scripts/ci-local.sh`, `scripts/ci/tests/ci-local-test.sh`, `scripts/ci/ci-self.sh`) and `scripts/absurd-sync.sh` are vendored from `djt358/absurd-tools` at the version in `.absurd-tools.lock`, so they're identical in every repo. Change them there, tag a release, then run `scripts/absurd-sync.sh --update TAG` in each repo. `ci-self` runs `scripts/absurd-sync.sh --check`, which fails on a local edit.
+The runner, its tests (`scripts/ci-local.sh`, `scripts/ci/tests/ci-local-test.sh`, `scripts/ci/ci-self.sh`) and `scripts/absurd-sync.sh` are vendored from `absurdscale/absurd-tools` at the version in `.absurd-tools.lock`, so they're identical in every repo. Change them there, tag a release, then run `scripts/absurd-sync.sh --update TAG` in each repo. `ci-self` runs `scripts/absurd-sync.sh --check`, which fails on a local edit.
 <!-- absurd-tools:end local-ci -->
 
 If you change the Swift bindings or the FFI surface, the `ffi` job (`scripts/check-swift-bindings.sh`)
