@@ -7,8 +7,8 @@
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 [[ "$(uname -s)" == Darwin ]] || skip "needs macOS (Xcode)"
 require "Xcode not installed" xcodebuild -version
-require "Rust iOS targets missing: rustup target add aarch64-apple-ios aarch64-apple-ios-sim" \
-  bash -c 'rustup target list --installed | grep -qx aarch64-apple-ios-sim'
+require "Rust iOS targets missing: rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios" \
+  bash -c 'installed=$(rustup target list --installed); for t in aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios; do grep -qx "$t" <<<"$installed" || exit 1; done'
 
 mkdir -p build
 scripts/build-xcframework.sh 2>&1 | tee build/build-xcframework.log
