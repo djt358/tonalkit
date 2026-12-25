@@ -6,8 +6,8 @@ import { readFileSync } from "node:fs";
 import { LECTS } from "../../app/lects.js";
 import { languageList, landing, languageHref, languageLabel } from "../../app/languages.js";
 
-const deck = (lect, statuses) =>
-  JSON.stringify({ deck: { id: `${lect}-x`, lect }, card: statuses.map((status, i) => ({ id: `c${i}`, text: "a", status })) });
+const deck = (lect, statuses, meta = {}) =>
+  JSON.stringify({ deck: { id: `${lect}-x`, lect, ...meta }, card: statuses.map((status, i) => ({ id: `c${i}`, text: "a", status })) });
 
 /** A fetcher over {lect: deck JSON | undefined (404) | Error (offline)}. */
 const serving = (decks) => async (url) => {
@@ -35,6 +35,13 @@ test("a language is open only when every card is approved, else its cards are be
   assert.equal((await states({ yor: deck("yor", ["approved", "unverified"]) })).yor, "checking");
   assert.equal((await states({ yor: deck("yor", ["approved"]) })).yor, "open");
   assert.equal((await states({ yor: deck("yor", []) })).yor, "checking");
+});
+
+test("R149: a draft deck is open before anyone has approved its cards", async () => {
+  assert.equal((await states({ yor: deck("yor", ["unverified"], { draft: true }) })).yor, "open");
+  assert.equal((await states({ yor: deck("yor", ["unverified"], { draft: false }) })).yor, "checking");
+  assert.equal((await states({ yor: deck("yor", ["unverified"], { draft: "yes" }) })).yor, "checking", "only true counts");
+  assert.equal((await states({ yor: deck("yor", [], { draft: true }) })).yor, "checking", "no cards, nothing to open");
 });
 
 test("dev mode opens a language whose cards aren't approved, as it shows them all", async () => {

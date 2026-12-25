@@ -1,6 +1,6 @@
 # Decisions
 
-The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R148`. Code comments
+The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R149`. Code comments
 and tests cite them as "ruling R27" or just `R27`; this is where they are written down. Each entry
 says what was decided, why, and what it costs if it turns out wrong. The spec
 ([`docs/superpowers/specs/`](superpowers/specs/2026-09-28-tone-assessment-design.md)) says what
@@ -1590,6 +1590,26 @@ Mandarin. One shared slot would have forced a choice between losing takes and re
 recordings" and does not name the language. Once Yoruba opens, a plain /contribute/ link costs a
 new Mandarin volunteer one more tap. Every visit fetches every language's deck, 30 to 50 KB each
 before compression, which will want an index file if there are ever many.
+
+### R149: A draft deck is open for recording before a native speaker has approved it
+
+**Decision.** A deck's `[deck]` table may say `draft = true` (`DeckMeta.draft`). The kit then shows
+volunteers every card, tonalkit.tech opens the language, and the upload server lists every card as
+known. No card is marked approved: approval stays a native speaker's (R91), and
+`tkh deck check --ship` refuses a draft. `yor-v1` is one. Its welcome text says the cards are a first
+draft and asks for a wrong-looking card to be skipped; skips are already in the bundle, by card.
+Intake takes a draft's unapproved cards, flags each clip `needs_listen`, and says so. A listener's
+decision in `tkh review` clears the flag, and `tkh fit` leaves out any clip still carrying it. Intake
+also now checks a deck against its own lect's pack; it used Mandarin's, so it refused every Yoruba
+bundle. A published deck never changes, because a phone may send days later and the server and
+intake match its exact bytes. A correction or an approval makes the next deck: change `id` and
+`version` in the sources' `meta.toml`, run `tkh deck build`, point `lects.js` at it, run
+`gen-decks.ts`, and keep the old file. This amends R143, which kept the link closed.
+**Why.** DJ, 25 Dec: a stand-in that people can use now, refined by their input, beats a page that
+says to come back. **Cost if wrong.** A volunteer may read a word whose marks or gloss are wrong, and
+that take is only useful once someone relabels it. A skip is a hint, not a verdict: "Finish and send
+what I have" counts every card left as skipped too. Each clip names its deck and card, and the
+session's hash names the exact version, so those takes can be found.
 
 ## Process
 

@@ -83,6 +83,13 @@ def test_the_welcome_does_not_promise_cards_that_look_wrong():
     assert "about 40" in yor_copy()["welcome.body"] and "about 10 minutes" in yor_copy()["welcome.body"]
 
 
+def test_the_draft_says_so_and_asks_for_wrong_cards_to_be_skipped():
+    # R149: a skip is recorded by card, so it tells us which cards to fix.
+    welcome = yor_copy()["welcome.body"]
+    assert "first draft" in welcome and "looks wrong" in welcome and yor_copy()["card.skip"] in welcome
+    assert "first draft" in text(GUIDE_YOR) and "skip it" in text(GUIDE_YOR)
+
+
 def test_the_lines_that_do_not_depend_on_the_language_are_the_mandarin_ones():
     kept = ["card.progress", "card.note", "card.phrase_hint", "done.delete_confirm", "done.delete_confirm_unsent",
             "send.failed", "send.refused", "consent.agree"]  # fmt: skip

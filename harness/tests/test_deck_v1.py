@@ -251,7 +251,9 @@ def test_the_committed_files_are_what_the_sources_build():
 
 def test_the_json_is_the_same_deck_in_the_shape_the_kit_loads(deck):
     data = json.loads(JSON.read_text(encoding="utf-8"))
-    assert data == deck.model_dump(mode="json", exclude_none=True)
+    expected = deck.model_dump(mode="json", exclude_none=True)
+    assert expected["deck"].pop("draft") is False  # left out: the published file's bytes never change (R149)
+    assert data == expected
     assert parse_deck(data).card == deck.card
     assert set(data) == {"deck", "card"} and all(
         "pair" not in c for c in data["card"] if c["set"] in {"register", "diag_context", "diag_count"}

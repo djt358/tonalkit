@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { knownDecks, OUT, render } from "../src/upload/gen-decks";
 import { KNOWN_DECKS } from "../src/upload/known-decks";
 
@@ -16,13 +18,34 @@ describe("known decks (R131)", () => {
     expect(deck?.lect).toBe("cmn");
   });
 
-  test("R143: lists the Yoruba deck with its lect, and only the cards a native speaker approved", () => {
+  test("R143, R149: lists the Yoruba deck with its lect and, as it is a draft, every card", () => {
     const deck = KNOWN_DECKS["yor-v1"];
     expect(deck?.lect).toBe("yor");
     const json = JSON.parse(readFileSync(new URL("../../kit/deck/yor-v1.json", import.meta.url), "utf8"));
-    const approved = json.card
-      .filter((c: { status: string }) => c.status === "approved")
-      .map((c: { id: string }) => c.id);
-    expect(deck?.cards).toEqual(approved);
+    expect(json.deck.draft).toBe(true);
+    expect(deck?.cards).toEqual(json.card.map((c: { id: string }) => c.id));
+  });
+
+  test("a deck that is not a draft lists only its approved cards", () => {
+    const dir = mkdtempSync(join(tmpdir(), "decks-"));
+    const card = [
+      { id: "a", status: "approved" },
+      { id: "b", status: "unverified" },
+    ];
+    writeFileSync(join(dir, "p.json"), JSON.stringify({ deck: { id: "p", lect: "yor" }, card }));
+    writeFileSync(join(dir, "q.json"), JSON.stringify({ deck: { id: "q", lect: "yor", draft: true }, card }));
+    expect(knownDecks(dir).map((d) => d.cards)).toEqual([["a"], ["a", "b"]]);
+    rmSync(dir, { recursive: true });
+  });
+
+  // R149. A phone records with the deck it loaded and may send days later; the server takes only a
+  // deck it knows byte for byte. So a published deck never changes: a correction or an approval
+  // makes the next one (yor-v2) and this file stays. Add a line here when a deck is published.
+  test("a published deck never changes: publish a new version instead", () => {
+    const published = {
+      "s05-v1": "f1e447f5269b69edc828845d01878e44992b557e5d38ab16e780b366c640a8fc",
+      "yor-v1": "f1767c7a72ac91ca19445efc418b3363c7df2ed7f3a0810db55bad4015324c29",
+    };
+    expect(Object.fromEntries(Object.values(KNOWN_DECKS).map((d) => [d.id, d.sha256]))).toEqual(published);
   });
 });

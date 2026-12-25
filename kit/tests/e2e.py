@@ -836,7 +836,7 @@ def volunteer_mode(browser, base: str, site: Path, problems: list[str]) -> None:
     context = new_context(browser, base, problems)
     page = context.new_page()
     watch(page, problems)
-    page.goto(base)
+    page.goto(base + "?deck=s05-v1")
     deck = site / "deck" / "s05-v1.json"
     ready = (
         (site / "CONSENT.md").exists()
@@ -861,7 +861,8 @@ def yoruba_session(browser, base: str, problems: list[str]) -> None:
     context = new_context(browser, base, problems)
     page = context.new_page()
     watch(page, problems)
-    page.goto(base + "?dev=1&deck=yor-v1")  # dev: the cards may not be approved yet
+    page.goto(base + "?deck=yor-v1")  # as a volunteer: the deck is a draft, open to everyone (R149)
+    expect(page.locator("#dev-banner")).to_be_hidden()
     expect(page.locator("#screen-welcome")).to_be_visible()
     expect(page.locator("#screen-welcome")).to_contain_text(yor["welcome.body"])
     page.click("#welcome-start")
@@ -898,44 +899,42 @@ def yoruba_session(browser, base: str, problems: list[str]) -> None:
     context.close()
 
 
-def yoruba_volunteer_mode(browser, base: str, site: Path, problems: list[str]) -> None:
-    """Without ?dev=1 the Yoruba link opens only once every card is approved; until then it says the
-    cards are being checked, and the switch still offers the other languages (R148)."""
+def language_not_open(browser, base: str, problems: list[str]) -> None:
+    """R148: a language whose cards are neither approved nor a draft says they are being checked, on
+    its tab and its page, and the switch still offers the others."""
+
+    def closed(route) -> None:
+        deck = json.loads((KIT / "deck" / "yor-v1.json").read_text())
+        deck["deck"]["draft"] = False
+        for card in deck["card"]:
+            card["status"] = "unverified"
+        route.fulfill(status=200, content_type="application/json", body=json.dumps(deck))
+
     context = new_context(browser, base, problems)
     page = context.new_page()
     watch(page, problems)
+    page.route("**/deck/yor-v1.json", closed)
     page.goto(base + "?deck=yor-v1")
-    cards = json.loads((site / "deck" / "yor-v1.json").read_text())["card"]
-    if all(c.get("status") == "approved" for c in cards):
-        expect(page.locator("#screen-welcome")).to_be_visible()
-    else:
-        expect(page.locator("#screen-checking")).to_be_visible()
-        expect(page.locator("#screen-checking")).to_contain_text(copy_text("language.checking_body"))
-        expect(page.locator("#languages [aria-current]")).to_contain_text(copy_text("language.checking"))
+    expect(page.locator("#screen-checking")).to_be_visible()
+    expect(page.locator("#screen-checking")).to_contain_text(copy_text("language.checking_body"))
+    expect(page.locator("#languages [aria-current]")).to_contain_text(copy_text("language.checking"))
     page.click("#languages a >> text=Mandarin")
     expect(page).to_have_url(base + "?deck=s05-v1")
     expect(page.locator("#screen-welcome")).to_be_visible()
+    page.goto(base)  # one open language: no need to ask
+    expect(page.locator("#screen-welcome")).to_contain_text(copy_text("welcome.body"))
     page_clean(page, problems)
     context.close()
 
 
-def approve_all(route) -> None:
-    """Serves a deck as if every card in it were approved."""
-    deck = json.loads((KIT / "deck" / Path(urlsplit(route.request.url).path).name).read_text())
-    for card in deck["card"]:
-        card["status"] = "approved"
-    route.fulfill(status=200, content_type="application/json", body=json.dumps(deck))
-
-
 def language_switch(browser, base: str, problems: list[str]) -> None:
-    """R148, for volunteers (no ?dev=1) with every language's cards approved: a link with no deck
+    """R148, for volunteers (no ?dev=1), on the decks as published: a link with no deck
     asks which language; the tabs switch the words, consent and cards; each language keeps its own
     session and takes, so switching away and back loses nothing and deleting one leaves the other."""
     yor = json.loads((KIT / "copy.yor.json").read_text())
     context = new_context(browser, base, problems, viewport={"width": 360, "height": 740})
     page = context.new_page()
     watch(page, problems)
-    page.route("**/deck/*.json", approve_all)
     tabs = page.locator("#languages a")
     current = page.locator("#languages [aria-current=page]")
 
@@ -1070,7 +1069,7 @@ def run(tmp: Path) -> tuple[list[Path], list[str], list[str]]:
             volunteer_mode(browser, base, site, problems)
             yoruba_session(browser, base, problems)
             language_switch(browser, base, problems)
-            yoruba_volunteer_mode(browser, base, site, problems)
+            language_not_open(browser, base, problems)
             browser.close()
     finally:
         server.shutdown()

@@ -124,3 +124,14 @@ test("R143: the shipped Yoruba deck parses and every card shows its toned spelli
   assert.ok(marks.includes("\u0301") && marks.includes("\u0300"), "high and low tones are both marked");
   assert.ok(cards.every((c) => c.prompt_note), "every card carries its English gloss or instructions");
 });
+
+test("R149: a draft deck shows every card to volunteers, now and when its session resumes", async () => {
+  const text = (draft) => JSON.stringify({ deck: { id: "d-v1", lect: "yor", ...(draft && { draft }) }, card: [
+    { id: "a", text: "a", status: "approved" }, { id: "b", text: "b", status: "unverified" },
+  ] });
+  const fetcher = (body) => async () => ({ ok: true, arrayBuffer: async () => new TextEncoder().encode(body).buffer });
+  const ids = (deck) => deck.cards.map((c) => c.id);
+  assert.deepEqual(ids(await loadDeck({ id: "d-v1", fetcher: fetcher(text(true)) })), ["a", "b"]);
+  assert.deepEqual(ids(await loadDeck({ id: "d-v1", fetcher: fetcher(text(false)) })), ["a"]);
+  assert.deepEqual(ids(deckFromStored({ id: "d-v1", sha256: "x", text: text(true) }, false)), ["a", "b"]);
+});

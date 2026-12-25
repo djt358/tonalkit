@@ -171,6 +171,11 @@
     "DeckMeta": {
       "additionalProperties": false,
       "properties": {
+        "draft": {
+          "default": false,
+          "title": "Draft",
+          "type": "boolean"
+        },
         "id": {
           "pattern": "^[a-z0-9-]+$",
           "title": "Id",

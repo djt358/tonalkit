@@ -149,6 +149,16 @@ def test_the_build_is_deterministic(tmp_path):
     assert json_text(one.data) == json_text(two.data) and toml_text(one.data) == toml_text(two.data)
 
 
+def test_a_draft_deck_says_so_in_both_files_and_never_passes_the_ship_check(tmp_path):
+    # R149: open for recording before a native speaker has checked it.
+    src = write_sources(tmp_path, meta=META + "draft = true\n")
+    built = build_yor_deck(src)
+    assert built.deck.deck.draft is True
+    assert json.loads(json_text(built.data))["deck"]["draft"] is True and "\ndraft = true\n" in toml_text(built.data)
+    assert any("draft" in p for p in ship_problems(built.deck))
+    assert build_yor_deck(write_sources(tmp_path / "b")).deck.deck.draft is False
+
+
 # --- the deck in the repository --------------------------------------------------------------
 
 
@@ -178,7 +188,7 @@ def test_the_kit_deck_is_short_enough_for_about_ten_minutes():
 def test_the_kit_deck_is_whole_but_for_approvals():
     """Ship-ready apart from the native speaker's approvals: once approved it ships as it is."""
     deck = load_deck(DECK_DIR / "yor-v1.toml", pack=YOR_PACK)
-    problems = [p for p in ship_problems(deck) if "not approved" not in p]
+    problems = [p for p in ship_problems(deck) if "not approved" not in p and "is a draft" not in p]
     assert problems == []
 
 

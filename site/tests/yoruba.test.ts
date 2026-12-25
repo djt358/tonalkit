@@ -28,6 +28,16 @@ describe("R143: the Yoruba link", () => {
     expect(deckReady("not json")).toBe(false);
   });
 
+  test("R149: a draft deck is ready as it is, and ours is open today", () => {
+    const draft = (d: unknown, card = [{ id: "a", status: "unverified" }]) =>
+      JSON.stringify({ deck: { id: YOR_DECK_ID, lect: "yor", draft: d }, card });
+    expect(deckReady(draft(true))).toBe(true);
+    expect(deckReady(draft(false))).toBe(false);
+    expect(deckReady(draft("yes"))).toBe(false);
+    expect(deckReady(draft(true, []))).toBe(false);
+    expect(deckReady(readFileSync(new URL(`../../kit/deck/${YOR_DECK_ID}.json`, import.meta.url), "utf8"))).toBe(true);
+  });
+
   test("ready: it forwards to the kit with the deck, with no script (the site's CSP allows none inline)", () => {
     const page = yorubaPage(true);
     expect(page).toContain('<meta http-equiv="refresh" content="0; url=/contribute/?deck=yor-v1">');

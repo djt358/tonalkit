@@ -54,6 +54,7 @@ class IntakeResult:
     skipped: list[str]
     silent: list[str]  # recorded cards with no sound: no row, no audio
     kept_out: dict[str, str]
+    unreviewed: int  # clips of a draft deck's unapproved cards (R149)
 
 
 def _read(path: Path) -> Bundle:
@@ -191,6 +192,7 @@ def _result(path: Path, plan: _Plan) -> IntakeResult:
         skipped=list(session.skipped),
         silent=plan.joined.silent,
         kept_out=plan.joined.kept_out,
+        unreviewed=sum(r.needs_listen for r in plan.joined.rows),
     )
 
 

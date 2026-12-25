@@ -1,13 +1,13 @@
 // R148: the language switch. One tab per language in lects.js, in alphabetical order (no language is
-// ranked first); a language whose cards a native speaker is still checking says so. A tab is a
+// ranked first); a language whose cards aren't open yet says they are being checked. A tab is a
 // plain link to that language's deck, so Back works and each language keeps its own session.
 import { DEFAULT_LECT, LECTS, lectHint } from "./lects.js";
-import { deckUrl } from "./deck.js";
+import { deckUrl, isDraft } from "./deck.js";
 
-/** "open" (every card approved, or dev mode, which shows them all) or "checking". */
+/** "open" (every card approved, or a draft deck or dev mode, which show them all) or "checking". */
 function deckState(text, dev) {
-  const cards = JSON.parse(text).card;
-  return cards.length > 0 && (dev || cards.every((c) => c.status === "approved")) ? "open" : "checking";
+  const { deck, card: cards } = JSON.parse(text);
+  return cards.length > 0 && (dev || isDraft(deck) || cards.every((c) => c.status === "approved")) ? "open" : "checking";
 }
 
 /**

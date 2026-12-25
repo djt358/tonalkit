@@ -61,8 +61,12 @@ export function cardFace(card, script, lect = "cmn") {
 export const cardNote = (card, script) =>
   (script === "traditional" && card.prompt_note_traditional) || card.prompt_note || "";
 
-/** Cards a volunteer sees: approved ones only, unless in dev mode. */
-export const shownCards = (cards, dev) => (dev ? cards : cards.filter((c) => c.status === "approved"));
+/** R149: a draft deck is open before a native speaker has approved its cards; their takes are
+ * flagged for a listener at intake. */
+export const isDraft = (meta) => meta?.draft === true;
+
+/** Cards a volunteer sees: approved ones only, unless the deck is a draft or in dev mode. */
+export const shownCards = (cards, all) => (all ? cards : cards.filter((c) => c.status === "approved"));
 
 /**
  * The deck a stored session was started with.
@@ -70,7 +74,7 @@ export const shownCards = (cards, dev) => (dev ? cards : cards.filter((c) => c.s
  */
 export function deckFromStored(stored, dev) {
   const { meta, cards } = parseDeck(stored.text);
-  return { ...stored, meta, cards: shownCards(cards, dev) };
+  return { ...stored, meta, cards: shownCards(cards, dev || isDraft(meta)) };
 }
 
 async function fetchBytes(fetcher, url) {
@@ -98,7 +102,7 @@ export async function loadDeck({ id = DEFAULT_DECK_ID, dev = false, fetcher = fe
   }
   const text = new TextDecoder().decode(bytes);
   const { meta, cards } = parseDeck(text);
-  const shown = shownCards(cards, dev);
+  const shown = shownCards(cards, dev || isDraft(meta));
   if (!shown.length) throw new DeckError(`deck ${meta.id} has no approved cards`);
   return { id: meta.id, sha256: await sha256Hex(bytes), text, meta, cards: shown, standin };
 }

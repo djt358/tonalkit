@@ -45,6 +45,9 @@ def bundle_lines(r: IntakeResult, register: Mapping[str, str]) -> list[str]:
         f"  clips kept: {kept} ({sets})",
         f"  skipped by the speaker: {len(r.skipped)}" + (f" ({', '.join(r.skipped)})" if r.skipped else ""),
     ]
+    if r.unreviewed:
+        clips = _plural(r.unreviewed, "clip")
+        lines.append(f"  draft deck: {clips} flagged for a native listener (tkh review); no fit reads them until then")
     lines += [f"  silent take: {card} (no row, no audio)" for card in r.silent]
     if r.kept_out:
         lines.append(f"  kept out: {_plural(len(r.kept_out), 'recorded card')}, no row and no audio")

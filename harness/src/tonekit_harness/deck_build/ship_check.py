@@ -52,6 +52,8 @@ def ship_problems(deck: Deck) -> list[str]:
     """What stops the deck from shipping, one line each; empty when it can."""
     cards = deck.card
     problems = []
+    if deck.deck.draft:
+        problems.append("it is a draft (R149): remove `draft` from the sources' meta.toml once a native speaker has approved it")
     if unapproved := [c.id for c in cards if c.status != "approved"]:
         problems.append(f"{len(unapproved)} of {len(cards)} cards are not approved: {_ids(unapproved)}")
     problems += _pair_problems(cards) + _minimal_problems(cards)
