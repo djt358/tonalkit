@@ -5,9 +5,15 @@ export const $ = (id) => document.getElementById(id);
 let current = "loading";
 export const currentScreen = () => current;
 
+// R148: the language switch shows where leaving costs nothing: not on the microphone check or the
+// cards, where a stray tap would end a take, nor on the stop screens, which come before it.
+const SWITCH_SCREENS = new Set(["language", "checking", "welcome", "consent", "declined", "background", "pause", "done"]);
+
 /** Shows `screen-<name>` and hides the others. */
 export function show(name) {
   for (const section of document.querySelectorAll("section.screen")) section.hidden = section.id !== `screen-${name}`;
+  const languages = $("languages");
+  languages.hidden = !SWITCH_SCREENS.has(name) || languages.childElementCount < 2;
   current = name;
   window.scrollTo(0, 0);
 }
@@ -15,6 +21,37 @@ export function show(name) {
 /** Fills every [data-copy] element from the copy. */
 export function applyCopy(t) {
   for (const el of document.querySelectorAll("[data-copy]")) el.textContent = t(el.dataset.copy);
+}
+
+/**
+ * Fills the language switch (R148).
+ * @param {{href: string, current: boolean, parts: {text: string, lang: string}[], note: string}[]} tabs
+ */
+export function fillLanguages(label, tabs) {
+  const nav = $("languages");
+  nav.setAttribute("aria-label", label);
+  nav.replaceChildren(
+    ...tabs.map(({ href, current: here, parts, note }) => {
+      const a = document.createElement("a");
+      a.className = "language";
+      a.href = href;
+      if (here) a.setAttribute("aria-current", "page");
+      const name = document.createElement("span");
+      name.append(...parts.flatMap(({ text, lang }, i) => {
+        const span = document.createElement("span");
+        span.lang = lang;
+        span.textContent = text;
+        return i ? [" ", span] : [span];
+      }));
+      a.append(name);
+      if (note) {
+        const small = document.createElement("small");
+        small.textContent = note;
+        a.append(" ", small);
+      }
+      return a;
+    }),
+  );
 }
 
 /** A tap handler that ignores taps while its previous run is still going (no double submits). */

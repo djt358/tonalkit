@@ -8,6 +8,7 @@ import pytest
 from kit_support import copy, volunteer_text
 
 SCREENS = {
+    "language": ["label", "title", "checking", "checking_body"],  # R148
     "welcome": ["title", "body", "start"],
     "consent": ["title", "agree", "decline", "declined"],
     "background": ["title", "intro", "next"],

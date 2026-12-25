@@ -1,6 +1,6 @@
 # Decisions
 
-The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R147`. Code comments
+The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R149`. Code comments
 and tests cite them as "ruling R27" or just `R27`; this is where they are written down. Each entry
 says what was decided, why, and what it costs if it turns out wrong. The spec
 ([`docs/superpowers/specs/`](superpowers/specs/2026-09-28-tone-assessment-design.md)) says what
@@ -1568,6 +1568,48 @@ syllable count. **Cost if wrong.** The words, tones and glosses are written from
 not by a speaker: a wrong mark grades a native reading as wrong, which is why approval gates the
 link. The kit's flow was built and tested on iPhone Safari; Android Chrome is not yet tried on a
 device. Yoruba intake (`tkh pull`, the R134 split) has not been run on a Yoruba bundle.
+
+### R148: The contribute page has a language switch, and each language keeps its own session
+
+**Decision.** The kit shows one tab per language in `kit/app/lects.js`, sorted by English name and
+labelled in the language itself too. A tab is a link to that language's deck. A language is open once
+every card of its deck is approved (the rule R143 set for tonalkit.tech/yoruba/); until then its tab
+says "Being checked" and opens a page that says so, instead of the "Something went wrong" a direct
+`?deck=yor-v1` link gave. A deck that can't be read has no tab. A link with a deck opens its
+language. One without resumes the only language with recordings on the phone, else opens the only
+open language, else asks which: no language is the default once two are open (DJ, 16 Dec: public
+copy never ranks languages). The switch hides on the microphone check and the cards, where a stray
+tap would end a take. The phone's storage gets one session and set of takes per language; Mandarin
+keeps the old keys, so a session begun before this resumes. "Delete from this phone" and `?new=1`
+clear only the language on screen. Adding a language is an entry in `lects.js`, its copy, consent
+and deck; `kit/assemble-site.sh` picks the files up by name.
+**Why.** There was no switch: the site's Contribute buttons opened the Mandarin cards without
+naming the language, and with a Mandarin session on the phone the Yoruba link silently resumed
+Mandarin. One shared slot would have forced a choice between losing takes and refusing to switch.
+**Cost if wrong.** Someone who records two languages must delete each; the delete text says "your
+recordings" and does not name the language. Once Yoruba opens, a plain /contribute/ link costs a
+new Mandarin volunteer one more tap. Every visit fetches every language's deck, 30 to 50 KB each
+before compression, which will want an index file if there are ever many.
+
+### R149: A draft deck is open for recording before a native speaker has approved it
+
+**Decision.** A deck's `[deck]` table may say `draft = true` (`DeckMeta.draft`). The kit then shows
+volunteers every card, tonalkit.tech opens the language, and the upload server lists every card as
+known. No card is marked approved: approval stays a native speaker's (R91), and
+`tkh deck check --ship` refuses a draft. `yor-v1` is one. Its welcome text says the cards are a first
+draft and asks for a wrong-looking card to be skipped; skips are already in the bundle, by card.
+Intake takes a draft's unapproved cards, flags each clip `needs_listen`, and says so. A listener's
+decision in `tkh review` clears the flag, and `tkh fit` leaves out any clip still carrying it. Intake
+also now checks a deck against its own lect's pack; it used Mandarin's, so it refused every Yoruba
+bundle. A published deck never changes, because a phone may send days later and the server and
+intake match its exact bytes. A correction or an approval makes the next deck: change `id` and
+`version` in the sources' `meta.toml`, run `tkh deck build`, point `lects.js` at it, run
+`gen-decks.ts`, and keep the old file. This amends R143, which kept the link closed.
+**Why.** DJ, 25 Dec: a stand-in that people can use now, refined by their input, beats a page that
+says to come back. **Cost if wrong.** A volunteer may read a word whose marks or gloss are wrong, and
+that take is only useful once someone relabels it. A skip is a hint, not a verdict: "Finish and send
+what I have" counts every card left as skipped too. Each clip names its deck and card, and the
+session's hash names the exact version, so those takes can be found.
 
 ## Process
 

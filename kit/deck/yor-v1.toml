@@ -3,6 +3,7 @@ id = "yor-v1"
 lect = "yor"
 version = 1
 title = "Yorùbá tones: words and short phrases"
+draft = true
 
 [[card]]
 id = "r01"

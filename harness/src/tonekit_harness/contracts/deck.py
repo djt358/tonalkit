@@ -30,6 +30,9 @@ class DeckMeta(StrictModel):
     lect: str = Field(min_length=1)
     version: int = Field(ge=1)
     title: _Text
+    # R149: open for recording before a native speaker has approved its cards; each clip of an
+    # unapproved card then waits for a listener (`needs_listen`).
+    draft: bool = False
 
 
 class Card(StrictModel):

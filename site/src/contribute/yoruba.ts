@@ -1,10 +1,13 @@
 // R143: tonalkit.tech/yoruba/, the link a Yoruba volunteer shares (kit/GUIDE.yor.md), and the home
-// page's line for it. Both open the kit's Yoruba deck only once every card is approved (a native
-// speaker's audit, R91): until then the link says the cards are being checked and the home page
+// page's line for it. Both open the kit's Yoruba deck once it is a draft open for recording (R149) or
+// every card is approved (a native speaker's audit, R91): until then the link says the cards are being checked and the home page
 // leaves the line out. A static page, no script: the site's CSP allows none inline.
 
+import { LECTS } from "../../../kit/app/lects.js";
+
 export const YORUBA_PATH = "yoruba";
-export const YOR_DECK_ID = "yor-v1";
+/** The deck the kit's Yoruba tab opens: change it in kit/app/lects.js. */
+export const YOR_DECK_ID: string = LECTS.yor.deck;
 const KIT_URL = `/contribute/?deck=${YOR_DECK_ID}`;
 const TITLE = "Speak Yorùbá? Lend us your voice";
 const BLURB =
@@ -12,11 +15,14 @@ const BLURB =
 const BEGIN = "<!-- contribute:yor -->";
 const END = "<!-- /contribute:yor -->";
 
-/** Whether the deck JSON has cards and every one is approved. */
+/** Whether the deck JSON has cards and is a draft (R149) or has every one approved. */
 export function deckReady(json: string): boolean {
   try {
-    const cards = (JSON.parse(json) as { card?: Array<{ status?: string }> }).card ?? [];
-    return cards.length > 0 && cards.every((c) => c.status === "approved");
+    const { deck, card: cards = [] } = JSON.parse(json) as {
+      deck?: { draft?: unknown };
+      card?: Array<{ status?: string }>;
+    };
+    return cards.length > 0 && (deck?.draft === true || cards.every((c) => c.status === "approved"));
   } catch {
     return false;
   }

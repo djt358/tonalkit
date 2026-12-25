@@ -187,6 +187,55 @@ button:focus-visible,
   padding-top: 1.5rem;
 }
 
+/* Language switch (R148): wraps onto more rows as languages are added. ------------------------- */
+
+.languages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.language {
+  flex: 1 1 8rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--raised);
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+
+.language small {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.language[aria-current="page"] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-ink);
+}
+
+.language[aria-current="page"] small {
+  color: inherit;
+}
+
+.language:focus-visible {
+  outline: 3px solid var(--seal);
+  outline-offset: 2px;
+}
+
 /* Background questions ------------------------------------------------------------------------ */
 
 .choices {

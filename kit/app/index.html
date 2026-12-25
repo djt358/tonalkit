@@ -19,8 +19,19 @@
   <div id="error-banner" class="banner error" role="alert" hidden></div>
 
   <main>
+    <!-- R148: the language switch; app.js fills it and ui.js hides it while the microphone is in use. -->
+    <nav id="languages" class="languages" hidden></nav>
+
     <section id="screen-loading" class="screen" aria-busy="true">
       <div class="spinner" aria-hidden="true"></div>
+    </section>
+
+    <section id="screen-language" class="screen" hidden>
+      <h1 data-copy="language.title"></h1>
+    </section>
+
+    <section id="screen-checking" class="screen" hidden>
+      <p class="lead" data-copy="language.checking_body"></p>
     </section>
 
     <section id="screen-welcome" class="screen" hidden>
