@@ -371,7 +371,7 @@ impl LanguagePack {
             weighted += w * r * r;
             total += w;
         }
-        (total > 0.0).then(|| weighted / total)
+        (total > 0.0).then_some(weighted / total)
     }
 }
 

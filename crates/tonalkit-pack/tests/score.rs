@@ -792,7 +792,7 @@ fn absurd_finite_shapes_stay_finite_and_clamped() {
     let x = shape(vec![3., 4.]);
     let j = tiny.judge(&std_g(), &x, &target("1"), &c, &[]).unwrap();
     assert_all_finite(&j);
-    assert!(j.loglik.iter().any(|v| *v == -1.0e6));
+    assert!(j.loglik.contains(&-1.0e6));
 }
 
 // ---- deltas -----------------------------------------------------------------------------
