@@ -187,6 +187,11 @@ uv run python scripts/neural_gate_sweep.py --neural $D/nn/models/real --out $D/r
   --data $D --select volunteers-s05-v1 --pack ../packs/cmn/cmn.toml --register-from rolling
 ```
 
+`tkh nn export` writes the widest feature set (`full`: ±2 syllables of context and two spectral
+channels, [R148](decisions.md)); `tkh nn train --features v1|spectral|context2|full` trains any of
+them from that one export, so an ablation reads every arm on the same rows. Pass the models to one
+`tkh nn eval`, the baseline first: the report gives each one's difference from it.
+
 Each epoch prints train accuracy (on a fixed sample) beside dev accuracy: close together means the
 model underfits, far apart that it overfits. `--width 2` doubles every channel count to test
 capacity ([R147](decisions.md)); it trains about four times slower.

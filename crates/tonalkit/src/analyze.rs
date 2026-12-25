@@ -5,8 +5,8 @@ use tonalkit_core::{
     SAMPLE_RATE,
 };
 use tonalkit_f0::{
-    clipping_ratio, energy, fit_length, recover_pitch, repair_octaves, repair_subharmonics, snr_db,
-    sonority, unpitch_creak, F0Provider, Pyin,
+    clipping_ratio, energy, fit_length, low_band, recover_pitch, repair_octaves,
+    repair_subharmonics, snr_db, sonority, unpitch_creak, F0Provider, Pyin,
 };
 use tonalkit_segment::{
     boundaries_with, nuclei, speech_frames, speech_region, SegmentParams, SONORANT_SHARE,
@@ -107,7 +107,8 @@ pub(crate) fn usable(r: &Register) -> bool {
 ///    run of any length (octave repair leaves runs under 5 frames alone). A voiced frame is one
 ///    with `hz.is_some()` everywhere.
 /// 2. **Energy**, **sonority** (ruling R102: per frame, the share of the energy that lies between
-///    150 Hz and 2 kHz, which tells a vowel whose pitch was lost from a consonant) and the signal
+///    150 Hz and 2 kHz, which tells a vowel whose pitch was lost from a consonant), the low band
+///    (ruling R148: the share between 50 and 300 Hz, for the neural model's input) and the signal
 ///    issues: `Clipped` if more than 1% of samples have `|x| >= 0.99`,
 ///    `LowSnr` if the frame energies' `p95 - p10` is under 10 dB.
 /// 3. **Segmentation** under the default [`SegmentParams`], used for every step (the parameters
@@ -155,6 +156,7 @@ pub fn analyze(
 
     let energy = energy(pcm);
     let sonority = sonority(pcm);
+    let low_band = low_band(pcm);
     let params = SegmentParams::default();
     let speech_mask = speech_frames(&energy, &params);
     let mut f0 = match &opts.f0 {
@@ -228,5 +230,6 @@ pub fn analyze(
         voiced_st,
         issues,
         sonority,
+        low_band,
     })
 }

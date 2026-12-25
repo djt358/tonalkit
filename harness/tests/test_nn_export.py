@@ -14,7 +14,8 @@ from adapt_support import aishell3_download
 from tonekit_harness import cli
 from tonekit_harness.manifest import load as load_manifest
 from tonekit_harness.nn import dataset, export
-from tonekit_harness.nn.features import TARGET, TARGET_MASK
+from tonekit_harness.nn import features as F
+from tonekit_harness.nn.features import TARGET
 from tonekit_harness.repo import repo_root
 
 PACK = repo_root() / "packs" / "cmn" / "cmn.toml"
@@ -70,11 +71,56 @@ def test_rows_carry_speaker_split_and_provenance(data, exported):
     assert not s.synthetic.any() and set(s.transform) == {""}
 
 
-def test_features_are_the_rust_feature_set(exported):
-    s, _ = exported
-    assert s.features.shape[1:] == (5, 96) and s.scalars.shape[1:] == (10,)
-    assert np.array_equal(s.features[:, TARGET, :], np.broadcast_to(TARGET_MASK, (len(s), 96)))
+def test_features_are_the_full_rust_feature_set_by_default(exported):
+    s, out = exported
+    assert s.meta.features == F.FULL.id == json.loads((out / dataset.META).read_text())["features"]
+    assert s.features.shape[1:] == (7, 160) and s.scalars.shape[1:] == (10,)
+    assert np.array_equal(s.features[:, TARGET, :], np.broadcast_to(F.FULL.target_mask, (len(s), 160)))
     assert np.isfinite(s.features).all()
+    # The spectral channels carry the analysis's tracks: sonority in [0, 1], low band in [-1, 1].
+    assert (s.features[:, F.SONORITY] >= 0).all() and (s.features[:, F.SONORITY] <= 1).all()
+    assert s.features[:, F.SONORITY].max() > 0.3
+    assert (np.abs(s.features[:, F.LOW_BAND]) <= 1).all() and np.abs(s.features[:, F.LOW_BAND]).max() > 0
+
+
+@pytest.mark.parametrize("name", ["v1", "spectral", "context2"])
+def test_a_narrower_export_is_the_full_one_narrowed(data, exported, tmp_path, name):
+    """What makes one export enough for the ablation (R148): exporting a set directly gives the
+    same bits as slicing it out of the full export."""
+    s, _ = exported
+    out = tmp_path / name
+    assert cli.main(["nn", "export", "--data", str(data), "--select", "aishell3", "--pack", str(PACK),
+                     "--out", str(out), "--register-from", "speaker", "--features", name]) == 0  # fmt: skip
+    direct = dataset.load(out)
+    want = F.feature_set(name)
+    assert direct.meta.features == want.id
+    narrowed = s.narrow(want)
+    for c in dataset.COLUMNS:
+        np.testing.assert_array_equal(getattr(direct, c), getattr(narrowed, c), err_msg=c)
+
+
+def test_an_unknown_feature_set_is_refused_by_the_cli(data, tmp_path, capsys):
+    with pytest.raises(SystemExit):
+        cli.main(["nn", "export", "--data", str(data), "--select", "aishell3", "--pack", str(PACK),
+                  "--out", str(tmp_path / "o"), "--features", "v9"])  # fmt: skip
+    assert "v9" in capsys.readouterr().err
+
+
+def test_a_spectral_export_refuses_an_analysis_without_the_low_band(data, monkeypatch, capsys, tmp_path):
+    """An analysis cached by a build before the track existed would give silent zeros."""
+    real = export.Grader.analysis
+
+    def old(self, clip, register_json):
+        a = json.loads(real(self, clip, register_json))
+        a.pop("low_band")
+        return json.dumps(a)
+
+    monkeypatch.setattr(export.Grader, "analysis", old)
+    args = ["nn", "export", "--data", str(data), "--select", "aishell3", "--pack", str(PACK), "--register-from",
+            "speaker", "--no-cache"]  # fmt: skip
+    assert cli.main([*args, "--out", str(tmp_path / "full")]) == 1
+    assert "low-band" in capsys.readouterr().err
+    assert cli.main([*args, "--out", str(tmp_path / "v1"), "--features", "v1"]) == 0
 
 
 def test_the_template_answer_is_the_argmax_of_the_graded_pack(data, exported):

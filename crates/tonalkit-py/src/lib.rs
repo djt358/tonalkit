@@ -32,6 +32,7 @@ use tonalkit::{
     LanguagePack, Register, RollingParams, RollingRegister, TbuSpan, UtteranceAssessment,
     SAMPLE_RATE,
 };
+use tonalkit_nn::features::{syllable_inputs_with, FeatureSet};
 use tonalkit_nn::{ToneInput, ToneNet};
 
 /// Parses `$text` as a `$ty`; on failure the error names the Python argument (`$arg`).
@@ -250,11 +251,19 @@ fn roll_register_lite_json(
 
 /// `params_json` as `RollingParams`, or without it the pack calibration's `rolling_register` (the
 /// pack is read only then).
-fn nn_inputs_json(analysis_json: &str, spans_json: &str) -> Result<String, String> {
+fn nn_inputs_json(
+    analysis_json: &str,
+    spans_json: &str,
+    features: Option<&str>,
+) -> Result<String, String> {
+    let set = match features {
+        None => FeatureSet::V1,
+        Some(id) => FeatureSet::from_id(id).ok_or_else(|| format!("unknown feature set {id:?}"))?,
+    };
     let analysis = parse!(Analysis, "analysis_json", analysis_json)?;
     let spans = parse!(Vec<TbuSpan>, "spans_json", spans_json)?;
     let register = tonalkit::grading_register(&analysis);
-    let inputs: Vec<Value> = tonalkit_nn::features::syllable_inputs(&analysis, &register, &spans)
+    let inputs: Vec<Value> = syllable_inputs_with(&analysis, &register, &spans, set)
         .into_iter()
         .map(|x| match x {
             Some(x) => json!({"features": x.features, "target": x.target, "scalars": x.scalars}),
@@ -518,18 +527,24 @@ fn rolling_params(pack_toml: &str, calib_json: Option<&str>) -> PyResult<String>
 }
 
 /// Lexical-tone assessment: the tonalkit Rust library for Python, JSON in and JSON out.
-/// The neural tone model's input for each syllable span (feature set `tone-features-v1`, R141).
+/// The neural tone model's input for each syllable span, in feature set `features` (an id such as
+/// `tone-features-v2-context2-spectral`, R148; `tone-features-v1` when `None`, R141).
 ///
 /// `analysis_json` is what `analyze` returned; `spans_json` a JSON list of `TbuSpan` objects
 /// (`{"start_frame": 10, "end_frame": 30}`), such as a decoded candidate's syllable spans. The
 /// features are read in the register the utterance is graded with (`grading_register`). Returns a
 /// JSON list with one entry per span: `null` for an empty span, else
 /// `{"features": [...], "target": [...], "scalars": [...]}` (channels × frames, channel-major).
-/// Raises `ValueError` for JSON that does not parse.
+/// Raises `ValueError` for JSON that does not parse or an unknown feature set.
 #[pyfunction]
-#[pyo3(signature = (analysis_json, spans_json))]
-fn nn_inputs(py: Python<'_>, analysis_json: &str, spans_json: &str) -> PyResult<String> {
-    py.detach(|| nn_inputs_json(analysis_json, spans_json))
+#[pyo3(signature = (analysis_json, spans_json, features=None))]
+fn nn_inputs(
+    py: Python<'_>,
+    analysis_json: &str,
+    spans_json: &str,
+    features: Option<&str>,
+) -> PyResult<String> {
+    py.detach(|| nn_inputs_json(analysis_json, spans_json, features))
         .map_err(value_error)
 }
 

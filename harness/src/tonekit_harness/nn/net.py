@@ -14,7 +14,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .features import CHANNELS, FEATURES, FRAMES, SCALARS, TARGET
+from .features import FEATURES, SCALARS, SETS, TARGET, FeatureSet
 
 ARCH = "tone-cnn-v1"
 Params = dict[str, np.ndarray]
@@ -26,16 +26,27 @@ class Shape:
     hidden: int
     tones: tuple[str, ...]  # the posterior's order: the pack's tone ids
     targets: int = 3  # onset, mid and offset on the Chao scale
+    features: str = FEATURES  # the input's feature set (R148)
+
+    def __post_init__(self) -> None:
+        if self.features not in SETS:
+            raise ValueError(f"unknown feature set {self.features!r}")
+
+    @property
+    def feature_set(self) -> FeatureSet:
+        return SETS[self.features]
 
     @staticmethod
-    def default(tones: tuple[str, ...], width: float = 1.0) -> Shape:
+    def default(tones: tuple[str, ...], width: float = 1.0, features: str = FEATURES) -> Shape:
         """The research doc's recommended model (convs 32/48/64, hidden 64), with every layer's
-        channels scaled by `width` (rounded, at least 1); kernels and strides stay (R147)."""
+        channels scaled by `width` (rounded, at least 1); kernels and strides stay (R147). The
+        input is feature set `features` (R148)."""
 
         def w(n: int) -> int:
             return max(1, round(n * width))
 
-        return Shape(convs=((w(32), 5, 1), (w(48), 5, 2), (w(64), 3, 2)), hidden=w(64), tones=tuple(tones))
+        convs = ((w(32), 5, 1), (w(48), 5, 2), (w(64), 3, 2))
+        return Shape(convs=convs, hidden=w(64), tones=tuple(tones), features=features)
 
     @property
     def stride(self) -> int:
@@ -59,7 +70,7 @@ def init(shape: Shape, seed: int) -> Params:
         return (rng.standard_normal((out, *rest)) * np.sqrt(2.0 / fan_in)).astype(np.float32)
 
     p: Params = {}
-    cin = CHANNELS
+    cin = shape.feature_set.channels
     for i, (cout, k, _) in enumerate(shape.convs):
         if k % 2 == 0:
             raise ValueError(f"conv {i}: kernel width {k} must be odd")
@@ -80,9 +91,9 @@ def metadata(shape: Shape, *, lect: str, extra: Mapping[str, str] | None = None)
     `extra` (provenance). `extra` may not override a reserved key."""
     meta = {
         "tonalkit.arch": ARCH,
-        "tonalkit.features": FEATURES,
-        "tonalkit.in_channels": str(CHANNELS),
-        "tonalkit.frames": str(FRAMES),
+        "tonalkit.features": shape.features,
+        "tonalkit.in_channels": str(shape.feature_set.channels),
+        "tonalkit.frames": str(shape.feature_set.frames),
         "tonalkit.scalars": str(SCALARS),
         "tonalkit.strides": ",".join(str(s) for _, _, s in shape.convs),
         "tonalkit.tones": ",".join(shape.tones),

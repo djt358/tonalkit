@@ -12,19 +12,19 @@ import hashlib
 import json
 import shutil
 from collections import Counter
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 import numpy as np
 
-from .features import CHANNELS, FEATURES, FRAMES, SCALARS, TARGET, TARGET_MASK
+from .features import FEATURES, SCALARS, SETS, TARGET, FeatureSet, narrow
 
 SCHEMA = "tonalkit.nn-export.v1"
 META = "export.json"
 SPLITS = ("calib", "dev", "heldout", "gate")
 NOT_HEARD = -1
 COLUMNS = (
-    "features",  # n × CHANNELS × FRAMES float32 (tonalkit_py.nn_inputs)
+    "features",  # n × channels × frames float32 in meta.features (tonalkit_py.nn_inputs)
     "scalars",  # n × SCALARS float32
     "label",  # int16: index into meta.tones of the tone the speaker produced
     "template",  # int16: what the templates heard (argmax), or NOT_HEARD
@@ -55,12 +55,18 @@ class ExportMeta:
     selection: str
     clips: int
     skipped_empty: int  # syllables whose span was empty: no input, so in neither model's count
+    features: str = FEATURES  # the feature set's id (R148)
+
+    @property
+    def feature_set(self) -> FeatureSet:
+        return SETS[self.features]
 
     def document(self, rows: int) -> dict:
         d = asdict(self)
         d["tones"] = list(self.tones)
-        return {"schema": SCHEMA, "features": FEATURES, "channels": CHANNELS, "frames": FRAMES, "scalars": SCALARS,
-                "rows": rows, **d}  # fmt: skip
+        fs = self.feature_set
+        return {"schema": SCHEMA, **d, "channels": fs.channels, "frames": fs.frames, "scalars": SCALARS,
+                "rows": rows}  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -88,14 +94,31 @@ class SyllableSet:
         """The rows where `keep` is true (a boolean mask) or the rows `keep` indexes, in its order."""
         return SyllableSet(self.meta, **{c: getattr(self, c)[keep] for c in COLUMNS})
 
+    def narrow(self, want: FeatureSet) -> SyllableSet:
+        """The same rows with `want`'s input, a slice of this set's (R148). Raises `ExportError` if
+        this export's feature set does not contain it."""
+        have = self.meta.feature_set
+        if want == have:
+            return self
+        try:
+            x = narrow(self.features, have, want)
+        except ValueError as e:
+            raise ExportError(f"this export's {e}; export again with a wider --features") from None
+        cols = {c: getattr(self, c) for c in COLUMNS}
+        cols["features"] = x
+        return SyllableSet(replace(self.meta, features=want.id), **cols)
+
 
 def _check(s: SyllableSet) -> None:
     n = len(s.label)
     for c in COLUMNS:
         if len(getattr(s, c)) != n:
             raise ExportError(f"column {c!r} has {len(getattr(s, c))} rows, label has {n}")
-    if s.features.shape[1:] != (CHANNELS, FRAMES) or s.scalars.shape[1:] != (SCALARS,):
-        raise ExportError(f"features are {s.features.shape[1:]}, scalars {s.scalars.shape[1:]}: not {FEATURES}")
+    if s.meta.features not in SETS:
+        raise ExportError(f"unknown feature set {s.meta.features!r}")
+    fs = s.meta.feature_set
+    if s.features.shape[1:] != (fs.channels, fs.frames) or s.scalars.shape[1:] != (SCALARS,):
+        raise ExportError(f"features are {s.features.shape[1:]}, scalars {s.scalars.shape[1:]}: not {fs.id}")
     if n == 0:
         return
     tones = len(s.meta.tones)
@@ -108,8 +131,8 @@ def _check(s: SyllableSet) -> None:
         raise ExportError(f"unknown split(s) {', '.join(bad)} (known: {', '.join(SPLITS)})")
     if ((s.transform != "") != s.synthetic.astype(bool)).any():
         raise ExportError("every synthetic row needs its transform, and a real row has none")
-    if not np.array_equal(s.features[:, TARGET, :], np.broadcast_to(TARGET_MASK, (n, FRAMES))):
-        raise ExportError(f"a row's target channel is not {FEATURES}'s fixed mask")
+    if not np.array_equal(s.features[:, TARGET, :], np.broadcast_to(fs.target_mask, (n, fs.frames))):
+        raise ExportError(f"a row's target channel is not {fs.id}'s fixed mask")
     if not (np.isfinite(s.features).all() and np.isfinite(s.scalars).all()):
         raise ExportError("a feature or scalar is not a finite number")
 
@@ -147,8 +170,9 @@ def load(where: Path, *, mmap: bool = False) -> SyllableSet:
         raise ExportError(f"{where}: cannot read {META}: {e}") from e
     if doc.get("schema") != SCHEMA:
         raise ExportError(f"{where}: schema {doc.get('schema')!r} is not {SCHEMA}")
-    if doc.get("features") != FEATURES:
-        raise ExportError(f"{where}: feature set {doc.get('features')!r} is not {FEATURES}; export again")
+    if doc.get("features") not in SETS:
+        known = ", ".join(SETS)
+        raise ExportError(f"{where}: feature set {doc.get('features')!r} is not one this harness reads ({known}); export again")
     fields = {k: doc[k] for k in ExportMeta.__dataclass_fields__}
     fields["tones"] = tuple(fields["tones"])
     cols = {}

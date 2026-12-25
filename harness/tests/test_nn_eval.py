@@ -4,6 +4,8 @@ and mixed runs read side by side; a verdict against the 5-point bar."""
 
 from __future__ import annotations
 
+import json
+import shutil
 from dataclasses import replace
 
 import numpy as np
@@ -12,6 +14,7 @@ from nn_support import concat, syllables
 
 from tonekit_harness import cli
 from tonekit_harness.nn import dataset, evaluate, net, train
+from tonekit_harness.nn import features as F
 
 SMALL = net.Shape(convs=((8, 5, 1), (8, 3, 2)), hidden=16, tones=("1", "2", "3", "4", "5"))
 FAST = train.TrainOptions(epochs=12, batch=32, lr=1e-2, seed=0, shape=SMALL)
@@ -179,3 +182,62 @@ def test_the_cli_reports_errors(tmp_path, capsys):
     code = cli.main(["nn", "eval", str(tmp_path / "none"), "--model", str(tmp_path), "--report", str(tmp_path / "r.md")])
     assert code == 1
     assert "no export" in capsys.readouterr().err
+
+
+# ---- feature sets (R148) ------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def wide() -> dataset.SyllableSet:
+    return concat(
+        syllables(300, seed=1, features=F.FULL),
+        syllables(80, seed=2, split="dev", features=F.FULL),
+        syllables(200, seed=3, split="heldout", template_accuracy=0.6, speakers=5, features=F.FULL),
+    )
+
+
+@pytest.fixture(scope="module")
+def arms(tmp_path_factory, wide) -> dict[str, str]:
+    where = tmp_path_factory.mktemp("arms")
+    out = {}
+    for fs in F.SETS.values():
+        opts = replace(FAST, shape=replace(SMALL, features=fs.id), features=fs.name)
+        train.write(where / fs.name, train.train(wide, opts), wide.meta, opts)
+        out[fs.name] = str(where / fs.name)
+    return out
+
+
+def test_each_arm_reads_its_own_slice_of_the_same_rows(wide, arms):
+    names = ["v1", "spectral", "context2", "full"]
+    r = evaluate.evaluate(wide, [arms[n] for n in names])
+    assert r.rows == 200
+    assert [m.features for m in r.models] == [F.feature_set(n).id for n in names]
+    assert all(m.parity_max_diff < 1e-4 for m in r.models)
+    assert all(m.accuracy > 0.8 for m in r.models)
+
+
+def test_each_model_is_compared_with_the_first_on_the_same_rows(wide, arms):
+    r = evaluate.evaluate(wide, [arms["v1"], arms["spectral"], arms["v1"]])
+    first, spec, again = r.models
+    assert first.vs_first is None
+    d, lo, hi = spec.vs_first
+    assert d == pytest.approx(spec.accuracy - first.accuracy)
+    assert lo <= d <= hi
+    assert again.vs_first == (0.0, 0.0, 0.0)
+    text = evaluate.report(r)
+    assert "## Against v1" in text and "| spectral | tone-features-v2-spectral |" in text
+    assert "| v1 | tone-features-v1 | real |" in text
+
+
+def test_a_model_on_a_set_the_export_lacks_is_refused(data, arms):
+    with pytest.raises(evaluate.EvalError, match="wider --features"):
+        evaluate.evaluate(data, [arms["full"]])
+
+
+def test_a_manifest_on_an_unknown_set_is_refused(tmp_path, arms):
+    shutil.copytree(arms["v1"], tmp_path / "m")
+    m = json.loads((tmp_path / "m" / train.MANIFEST).read_text())
+    m["features"] = "tone-features-v9"
+    (tmp_path / "m" / train.MANIFEST).write_text(json.dumps(m))
+    with pytest.raises(evaluate.EvalError, match="known feature set"):
+        evaluate.load_model(tmp_path / "m")

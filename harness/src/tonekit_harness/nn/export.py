@@ -48,7 +48,7 @@ from ..registry.selection import Selection
 from ..registry.runs import selection_from
 from ..registry.selectors import add_select_option
 from . import dataset
-from .features import CHANNELS, FRAMES, SCALARS
+from .features import FULL, SCALARS, SETS, FeatureSet, feature_set
 
 
 class ExportRunError(ValueError):
@@ -72,9 +72,13 @@ def _map(fn: Callable, items: Iterable, jobs: int) -> list:
         return list(pool.map(fn, items))
 
 
-def _clip_rows(clip: Clip, grader: Grader, register_json: str | None, tones: list[str]) -> tuple[list[dict], int]:
+def _clip_rows(
+    clip: Clip, grader: Grader, register_json: str | None, tones: list[str], fs: FeatureSet
+) -> tuple[list[dict], int]:
     """The rows of one clip, and how many of its syllables had an empty span."""
     analysis = grader.analysis(clip, register_json)
+    if fs.spectral and not json.loads(analysis).get("low_band"):
+        raise EvalError(f"{clip.id}: the analysis has no low-band track (made by an older build?); export with --no-cache")
     result, _ = grader.assess(clip, analysis)
     try:
         decoded = json.loads(
@@ -84,7 +88,7 @@ def _clip_rows(clip: Clip, grader: Grader, register_json: str | None, tones: lis
             )  # fmt: skip
         )
         spans = [s["span"] for s in decoded["candidates"][0]["syllables"]]
-        inputs = json.loads(tonalkit_py.nn_inputs(analysis, json.dumps(spans)))
+        inputs = json.loads(tonalkit_py.nn_inputs(analysis, json.dumps(spans), fs.id))
     except ValueError as e:
         raise EvalError(f"{clip.id}: {e}") from e
     spoken = clip.produced_tones or clip.intended.tones
@@ -98,7 +102,7 @@ def _clip_rows(clip: Clip, grader: Grader, register_json: str | None, tones: lis
         if tone not in tones:
             raise EvalError(f"{clip.id}: syllable {i} has tone {tone!r}, not one of the pack's {', '.join(tones)}")
         rows.append({
-            "features": np.asarray(x["features"], np.float32).reshape(CHANNELS, FRAMES),
+            "features": np.asarray(x["features"], np.float32).reshape(fs.channels, fs.frames),
             "scalars": np.asarray(x["scalars"], np.float32).reshape(SCALARS),
             "label": tones.index(tone),
             "template": dataset.NOT_HEARD if graded.heard is None else tones.index(graded.heard),
@@ -118,6 +122,7 @@ def export(
     cache_dir: Path | None = DEFAULT_CACHE_DIR,
     selection_text: str = "",
     register: dict | None = None,
+    features: FeatureSet = FULL,
 ) -> dataset.SyllableSet:
     clips = selection.grading_clips()
     refuse_synthetic([c.id for c in clips if c.synthetic is not None], allow=allow_synthetic)
@@ -134,7 +139,7 @@ def export(
     if register_from == "speaker" and jobs > 1:  # warm the cache the leave-one-out registers read
         _map(lambda c: grader.analysis(c, None), clips, jobs)
     registers, _ = clip_registers(clips, grader, register_from)
-    per_clip = _map(lambda c: _clip_rows(c, grader, registers[c.id], tones), clips, jobs)
+    per_clip = _map(lambda c: _clip_rows(c, grader, registers[c.id], tones, features), clips, jobs)
     split_of = {q: s.split for q, s in selection.speakers.items()}
     cols: dict[str, list] = {c: [] for c in dataset.COLUMNS}
     skipped = 0
@@ -154,10 +159,11 @@ def export(
         tones=tuple(tones), lect=str(tomllib.loads(files.pack_toml)["pack"]["lect"]), pack=str(pack),
         pack_sha256=files.pack_sha256, calib_sha256=files.calib_sha256, tonalkit_py=tonalkit_py_fingerprint(),
         register_from=register_from, selection=selection_text, clips=len(clips), skipped_empty=skipped,
+        features=features.id,
     )  # fmt: skip
     return dataset.SyllableSet(
         meta=meta,
-        features=np.stack(cols["features"]) if n else np.zeros((0, CHANNELS, FRAMES), np.float32),
+        features=np.stack(cols["features"]) if n else np.zeros((0, features.channels, features.frames), np.float32),
         scalars=np.stack(cols["scalars"]) if n else np.zeros((0, SCALARS), np.float32),
         label=np.asarray(cols["label"], np.int16),
         template=np.asarray(cols["template"], np.int16),
@@ -180,6 +186,7 @@ def _run(args: argparse.Namespace) -> int:
             selection, Path(args.pack), None if args.calib is None else Path(args.calib),
             register_from=args.register_from, allow_synthetic=args.allow_synthetic, jobs=args.jobs,
             cache_dir=None if args.no_cache else DEFAULT_CACHE_DIR, selection_text=text, register=register,
+            features=feature_set(args.features),
         )  # fmt: skip
         dataset.save(s, Path(args.out))
     except (ExportRunError, EvalError, SelectionError, RegistryError, RefusalError, ManifestError,
@@ -190,7 +197,7 @@ def _run(args: argparse.Namespace) -> int:
     splits = ", ".join(f"{k} {int((s.split == k).sum())}" for k in dataset.SPLITS if (s.split == k).any())
     print(
         f"exported {m['rows']} syllables of {s.meta.clips} clips, {m['speakers']} speakers ({splits or 'none'}); "
-        f"{s.meta.skipped_empty} with no span left out\n  {args.out}\n"
+        f"{s.meta.skipped_empty} with no span left out; features {s.meta.features}\n  {args.out}\n"
         f"  then: uv run tkh nn train {args.out} --out <model dir>"
     )
     return 0
@@ -206,6 +213,8 @@ def register(actions) -> None:
     p.add_argument("--register-from", choices=REGISTER_FROM, default="speaker",
                    help="where a clip's register comes from, as for tkh eval (default speaker, as the native baseline)")  # fmt: skip
     p.add_argument("--allow-synthetic", action="store_true", help="export synthetic clips too, flagged (R139)")
+    p.add_argument("--features", default=FULL.name, choices=[f.name for f in SETS.values()],
+                   help="feature set (R148; default full: every other set is a slice of it, so one export trains every arm)")  # fmt: skip
     p.add_argument("--jobs", type=int, default=1, help="threads analysing clips (default 1)")
     p.add_argument("--no-cache", action="store_true", help="neither read nor write the analysis cache")
     p.add_argument("--register", help="data register (default: data-register.csv at the repository root)")

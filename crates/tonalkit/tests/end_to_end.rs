@@ -243,6 +243,17 @@ fn silence_is_not_measured_either() {
 }
 
 #[test]
+fn the_low_band_track_has_one_value_per_frame_like_sonority() {
+    let a = analysis_of(&spoken(&["4", "1", "3"]), None);
+    assert_eq!(a.low_band.len(), a.sonority.len());
+    assert_eq!(a.low_band.len(), a.energy.db.len());
+    assert!(a.low_band.iter().all(|v| (0.0..=1.0).contains(v)));
+    assert!(a.low_band.iter().any(|&v| v > 0.0));
+    let quiet = analyze(&[0.0; 16_000], RATE, None, &AnalyzeOptions::default()).unwrap();
+    assert!(quiet.low_band.iter().all(|&v| v == 0.0));
+}
+
+#[test]
 fn cold_start_register_flags_and_widens() {
     // Review Focus 1.
     let a = analysis_of(&spoken(&["4", "1", "3"]), None);

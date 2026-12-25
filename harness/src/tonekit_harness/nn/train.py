@@ -26,7 +26,7 @@ from pathlib import Path
 import numpy as np
 
 from . import dataset, net, safetensors
-from .features import FEATURES, pitch_targets
+from .features import SETS, feature_set, pitch_targets
 
 WEIGHTS = "tone-cnn-v1.safetensors"
 MANIFEST = "manifest.json"
@@ -49,6 +49,7 @@ class TrainOptions:
     target_weight: float = 0.1  # the pitch-target head's share of the loss
     balance: bool = False  # weight classes by inverse frequency
     width: float = 1.0  # scales the default shape's channels (R147)
+    features: str | None = None  # a feature set's short name or id; None: the export's (R148)
     shape: net.Shape | None = None  # None: net.Shape.default over the export's tones, at `width`
 
     def check(self) -> None:
@@ -64,6 +65,11 @@ class TrainOptions:
             raise TrainError(f"target_weight must be 0 or more, got {self.target_weight}")
         if not (math.isfinite(self.width) and self.width > 0):
             raise TrainError(f"width must be a positive number, got {self.width}")
+        if self.features is not None:
+            try:
+                feature_set(self.features)
+            except ValueError as e:
+                raise TrainError(str(e)) from None
         if self.mix != "real" and not self.allow_synthetic:
             raise TrainError(f"--mix {self.mix} trains on synthetic rows: pass --allow-synthetic to opt in (R139)")
 
@@ -133,16 +139,24 @@ def accuracy(shape: net.Shape, params: net.Params, s: dataset.SyllableSet) -> fl
 
 
 def train(s: dataset.SyllableSet, opts: TrainOptions) -> TrainResult:
+    opts.check()
+    fs = s.meta.feature_set if opts.features is None else feature_set(opts.features)
+    try:
+        s = s.narrow(fs)  # one wide export trains every arm of an ablation (R148)
+    except dataset.ExportError as e:
+        raise TrainError(str(e)) from None
     train_rows, dev_rows = rows_for(s, opts)
-    shape = opts.shape or net.Shape.default(s.meta.tones, width=opts.width)
+    shape = opts.shape or net.Shape.default(s.meta.tones, width=opts.width, features=fs.id)
     if shape.tones != s.meta.tones:
         raise TrainError(f"the model's tones {shape.tones} are not the export's {s.meta.tones}")
+    if shape.features != fs.id:
+        raise TrainError(f"the model reads {shape.features}, but training rows are {fs.id}")
     rng = np.random.default_rng(opts.seed)
     params = net.init(shape, int(rng.integers(2**31)))
     x = np.asarray(train_rows.features, np.float32)
     sc = np.asarray(train_rows.scalars, np.float32)
     labels = np.asarray(train_rows.label, np.int64)
-    targets, has_targets = pitch_targets(x)
+    targets, has_targets = pitch_targets(x, fs)
     weights = class_weights(labels, len(shape.tones)) if opts.balance else None
     adam = _Adam(params, opts.lr)
     sample = train_rows.select(train_sample(len(train_rows), seed=opts.seed))
@@ -200,7 +214,7 @@ def write(out: Path, result: TrainResult, meta: dataset.ExportMeta, opts: TrainO
     manifest = {
         "schema": MODEL_SCHEMA,
         "arch": net.ARCH,
-        "features": FEATURES,
+        "features": result.shape.features,
         "tones": list(result.shape.tones),
         "lect": meta.lect,
         "shape": {"convs": [list(c) for c in result.shape.convs], "hidden": result.shape.hidden,
@@ -229,7 +243,7 @@ def _run(args: argparse.Namespace) -> int:
     opts = TrainOptions(
         epochs=args.epochs, batch=args.batch, lr=args.lr, seed=args.seed, mix=args.mix,
         allow_synthetic=args.allow_synthetic, target_weight=args.target_weight, balance=args.balance,
-        width=args.width,
+        width=args.width, features=args.features,
     )  # fmt: skip
     try:
         opts.check()
@@ -242,7 +256,7 @@ def _run(args: argparse.Namespace) -> int:
     best = result.history[result.best_epoch - 1]
     dev = "n/a (no dev rows)" if best.dev_accuracy is None else f"{best.dev_accuracy:.3f}"
     print(
-        f"trained {net.ARCH} ({result.train_mix['rows']} {opts.mix} rows, {result.train_mix['speakers']} speakers); "
+        f"trained {net.ARCH} on {result.shape.features} ({result.train_mix['rows']} {opts.mix} rows, {result.train_mix['speakers']} speakers); "
         f"kept epoch {result.best_epoch} of {opts.epochs}, dev accuracy {dev}, train accuracy {best.train_accuracy:.3f}\n"
         f"  {Path(args.out) / WEIGHTS}\n  then: uv run tkh nn eval {args.export} --model {args.out}"
     )
@@ -262,5 +276,7 @@ def register(actions) -> None:
     p.add_argument("--target-weight", type=float, default=TrainOptions.target_weight,
                    help=f"the pitch-target head's share of the loss (default {TrainOptions.target_weight})")  # fmt: skip
     p.add_argument("--balance", action="store_true", help="weight tones by inverse frequency")
+    p.add_argument("--features", choices=[f.name for f in SETS.values()],
+                   help="train on this feature set, a slice of the export's (R148; default: the export's)")  # fmt: skip
     p.add_argument("--width", type=float, default=1.0, help="scale every layer's channels (default 1; 2 is ~4x the weights)")
     p.set_defaults(func=_run)

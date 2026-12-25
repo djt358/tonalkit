@@ -37,5 +37,5 @@ pub use provider::{fit_length, F0Provider};
 pub use pyin_provider::Pyin;
 pub use recover::recover_pitch;
 pub use repair::repair_octaves;
-pub use sonority::sonority;
+pub use sonority::{low_band, sonority};
 pub use subharmonic::repair_subharmonics;

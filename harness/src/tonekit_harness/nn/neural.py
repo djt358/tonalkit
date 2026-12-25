@@ -20,6 +20,7 @@ from pathlib import Path
 import tonalkit_py
 
 from ..manifest import Candidate, to_candidate_json
+from .features import SETS
 from .evaluate import EvalError, load_model
 from .train import WEIGHTS
 
@@ -55,6 +56,7 @@ class NeuralEvidence:
     tones: tuple[str, ...]
     lect: str
     tag: str  # Evidence::Neural's `model`: arch and the weights' sha256 prefix
+    features: str = "tone-features-v1"  # the feature set the model reads (R148)
 
     @staticmethod
     def load(where: str | Path) -> NeuralEvidence:
@@ -64,7 +66,7 @@ class NeuralEvidence:
             raise ValueError(str(e)) from e
         sha = hashlib.sha256(blob).hexdigest()
         return NeuralEvidence(Path(where), blob, tuple(manifest["tones"]), manifest["lect"],
-                              f"{manifest['arch']}:{sha[:12]}")  # fmt: skip
+                              f"{manifest['arch']}:{sha[:12]}", manifest["features"])  # fmt: skip
 
     def check_pack(self, pack_toml: str) -> None:
         pack = tomllib.loads(pack_toml)
@@ -81,7 +83,9 @@ class NeuralEvidence:
             tonalkit_py.decode(analysis_json, pack_toml, calib_json, json.dumps(grading), f"[{to_candidate_json(intended)}]")
         )
         spans = [s["span"] for s in decoded["candidates"][0]["syllables"]]
-        inputs = json.loads(tonalkit_py.nn_inputs(analysis_json, json.dumps(spans)))
+        if SETS[self.features].spectral and not json.loads(analysis_json).get("low_band"):
+            raise ValueError(f"{self.where}: the model reads the low-band track, which this analysis lacks (an older build's cache?)")
+        inputs = json.loads(tonalkit_py.nn_inputs(analysis_json, json.dumps(spans), self.features))
         present = [(x, t) for x, t in zip(inputs, intended.tones, strict=True) if x is not None]
         probs = []
         if present:
