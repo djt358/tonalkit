@@ -1,6 +1,6 @@
 # Decisions
 
-The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R147`. Code comments
+The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R148`. Code comments
 and tests cite them as "ruling R27" or just `R27`; this is where they are written down. Each entry
 says what was decided, why, and what it costs if it turns out wrong. The spec
 ([`docs/superpowers/specs/`](superpowers/specs/2026-09-28-tone-assessment-design.md)) says what
@@ -1568,6 +1568,28 @@ syllable count. **Cost if wrong.** The words, tones and glosses are written from
 not by a speaker: a wrong mark grades a native reading as wrong, which is why approval gates the
 link. The kit's flow was built and tested on iPhone Safari; Android Chrome is not yet tried on a
 device. Yoruba intake (`tkh pull`, the R134 split) has not been run on a Yoruba bundle.
+
+### R148: The contribute page has a language switch, and each language keeps its own session
+
+**Decision.** The kit shows one tab per language in `kit/app/lects.js`, sorted by English name and
+labelled in the language itself too. A tab is a link to that language's deck. A language is open once
+every card of its deck is approved (the rule R143 set for tonalkit.tech/yoruba/); until then its tab
+says "Being checked" and opens a page that says so, instead of the "Something went wrong" a direct
+`?deck=yor-v1` link gave. A deck that can't be read has no tab. A link with a deck opens its
+language. One without resumes the only language with recordings on the phone, else opens the only
+open language, else asks which: no language is the default once two are open (DJ, 16 Dec: public
+copy never ranks languages). The switch hides on the microphone check and the cards, where a stray
+tap would end a take. The phone's storage gets one session and set of takes per language; Mandarin
+keeps the old keys, so a session begun before this resumes. "Delete from this phone" and `?new=1`
+clear only the language on screen. Adding a language is an entry in `lects.js`, its copy, consent
+and deck; `kit/assemble-site.sh` picks the files up by name.
+**Why.** There was no switch: the site's Contribute buttons opened the Mandarin cards without
+naming the language, and with a Mandarin session on the phone the Yoruba link silently resumed
+Mandarin. One shared slot would have forced a choice between losing takes and refusing to switch.
+**Cost if wrong.** Someone who records two languages must delete each; the delete text says "your
+recordings" and does not name the language. Once Yoruba opens, a plain /contribute/ link costs a
+new Mandarin volunteer one more tap. Every visit fetches every language's deck, 30 to 50 KB each
+before compression, which will want an index file if there are ever many.
 
 ## Process
 

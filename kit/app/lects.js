@@ -1,12 +1,19 @@
 // R143: the languages the kit records. A deck's `lect` picks the copy and consent files, the
 // background questions and how a card's text is tagged. Mandarin is the default, so a deck or a
 // stored session from before R143 reads as it always did.
+//
+// To add a language: an entry here, copy.<lect>.json, CONSENT.<lect>.md and its deck (R148). The
+// switch, its order and "being checked" follow from those.
 import { SPEAKER_OPTIONS, DEFAULT_SPEAKER } from "./session.js";
 
 export const DEFAULT_LECT = "cmn";
 
 export const LECTS = Object.freeze({
   cmn: {
+    name: "Mandarin", // R148: the switch's tab, in English and in the language itself
+    endonym: "中文",
+    endonymLang: "zh",
+    deck: "s05-v1", // the deck its tab opens
     copy: "../copy.json",
     consent: "../CONSENT.md",
     questions: SPEAKER_OPTIONS,
@@ -15,6 +22,10 @@ export const LECTS = Object.freeze({
     noteLang: (script) => (script === "traditional" ? "zh-Hant" : "zh-Hans"), // notes name characters
   },
   yor: {
+    name: "Yorùbá",
+    endonym: "Yorùbá",
+    endonymLang: "yo",
+    deck: "yor-v1",
     copy: "../copy.yor.json",
     consent: "../CONSENT.yor.md",
     // Cards always show every tone mark, so how they look is not a question: two, both declinable.
@@ -39,6 +50,7 @@ export function lectHint(deckId) {
   return first !== DEFAULT_LECT && Object.hasOwn(LECTS, first) ? first : DEFAULT_LECT;
 }
 
+export const deckId = (lect) => rules(lect).deck;
 export const copyUrl = (lect) => rules(lect).copy;
 export const consentUrl = (lect) => rules(lect).consent;
 export const speakerQuestions = (lect) => rules(lect).questions;

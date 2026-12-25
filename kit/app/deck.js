@@ -1,11 +1,11 @@
-import { faceLang } from "./lects.js";
+import { DEFAULT_LECT, deckId, faceLang } from "./lects.js";
 
 // The prompt deck: the deck file exported as JSON (same shape as the Deck model in
 // docs/s05/contracts.md §1: `{deck: {...}, card: [...]}`), served at ../deck/<id>.json.
 // The sha256 is over the exact bytes fetched; the text is kept with the session so a resumed
 // session reads the same deck even if a newer one has been deployed since.
 
-export const DEFAULT_DECK_ID = "s05-v1";
+export const DEFAULT_DECK_ID = deckId(DEFAULT_LECT);
 export const STANDIN_ID = "standin";
 const STANDIN_URL = "standin/deck.json";
 const CARD_ID = /^[a-z0-9-]+$/;

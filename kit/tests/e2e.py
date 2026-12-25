@@ -8,6 +8,7 @@ on the stand-in deck:
   "Send again" and "Delete from this phone" (R77, R90), card notes in the reader's script (R88);
 - finishing early after one card;
 - takes with no sound (zeros, or nothing above the room) are refused and leave the card as it was;
+- the language switch (R148): the choice, the tabs, and one session per language;
 - a blocked microphone, an in-app browser (R84), declining consent, and volunteer mode.
 Every request must go to the test server, the microphone is never asked for before consent,
 nothing may break the page's Content-Security-Policy, and no screen has a text field. The bundles are checked against the
@@ -347,12 +348,12 @@ Object.defineProperty(document, "hidden", {value: false, configurable: true});
 
 # What the store holds, read straight from IndexedDB (the page must have opened it already).
 STORED_SESSION = """
-async () => new Promise((resolve, reject) => {
+async (key = "current") => new Promise((resolve, reject) => {
   const open = indexedDB.open("tonekit-kit");
   open.onerror = () => reject(open.error);
   open.onsuccess = () => {
     const db = open.result;
-    const get = db.transaction("session").objectStore("session").get("current");
+    const get = db.transaction("session").objectStore("session").get(key);
     get.onsuccess = () => { db.close(); resolve(get.result ?? null); };
     get.onerror = () => reject(get.error);
   };
@@ -360,8 +361,9 @@ async () => new Promise((resolve, reject) => {
 """
 
 
-def stored_session(page) -> dict | None:
-    return page.evaluate(STORED_SESSION)
+def stored_session(page, key: str = "current") -> dict | None:
+    """Mandarin's session, or another language's (`current:yor`, R148)."""
+    return page.evaluate(STORED_SESSION, key)
 
 
 def delete_confirm_text(page) -> str:
@@ -886,7 +888,7 @@ def yoruba_session(browser, base: str, problems: list[str]) -> None:
     if text.get_attribute("lang") != "yo" or page.locator("#card-note").get_attribute("lang") != "en":
         problems.append("a Yoruba card is tagged yo and its gloss en")
     expect(page.locator("#card-pinyin")).to_be_hidden()
-    session = stored_session(page)
+    session = stored_session(page, "current:yor")
     speaker = (session or {}).get("speaker")
     if speaker != {"background": "prefer_not", "grew_up_hearing": "nigeria", "script": "latin", "reading": "tone_marks"}:
         problems.append(f"Yoruba speaker answers: {speaker}")
@@ -897,14 +899,123 @@ def yoruba_session(browser, base: str, problems: list[str]) -> None:
 
 
 def yoruba_volunteer_mode(browser, base: str, site: Path, problems: list[str]) -> None:
-    """Without ?dev=1 the Yoruba link opens only once every card is approved."""
+    """Without ?dev=1 the Yoruba link opens only once every card is approved; until then it says the
+    cards are being checked, and the switch still offers the other languages (R148)."""
     context = new_context(browser, base, problems)
     page = context.new_page()
     watch(page, problems)
     page.goto(base + "?deck=yor-v1")
     cards = json.loads((site / "deck" / "yor-v1.json").read_text())["card"]
-    ready = (site / "CONSENT.yor.md").exists() and any(c.get("status") == "approved" for c in cards)
-    expect(page.locator("#screen-welcome" if ready else "#screen-error")).to_be_visible()
+    if all(c.get("status") == "approved" for c in cards):
+        expect(page.locator("#screen-welcome")).to_be_visible()
+    else:
+        expect(page.locator("#screen-checking")).to_be_visible()
+        expect(page.locator("#screen-checking")).to_contain_text(copy_text("language.checking_body"))
+        expect(page.locator("#languages [aria-current]")).to_contain_text(copy_text("language.checking"))
+    page.click("#languages a >> text=Mandarin")
+    expect(page).to_have_url(base + "?deck=s05-v1")
+    expect(page.locator("#screen-welcome")).to_be_visible()
+    page_clean(page, problems)
+    context.close()
+
+
+def approve_all(route) -> None:
+    """Serves a deck as if every card in it were approved."""
+    deck = json.loads((KIT / "deck" / Path(urlsplit(route.request.url).path).name).read_text())
+    for card in deck["card"]:
+        card["status"] = "approved"
+    route.fulfill(status=200, content_type="application/json", body=json.dumps(deck))
+
+
+def language_switch(browser, base: str, problems: list[str]) -> None:
+    """R148, for volunteers (no ?dev=1) with every language's cards approved: a link with no deck
+    asks which language; the tabs switch the words, consent and cards; each language keeps its own
+    session and takes, so switching away and back loses nothing and deleting one leaves the other."""
+    yor = json.loads((KIT / "copy.yor.json").read_text())
+    context = new_context(browser, base, problems, viewport={"width": 360, "height": 740})
+    page = context.new_page()
+    watch(page, problems)
+    page.route("**/deck/*.json", approve_all)
+    tabs = page.locator("#languages a")
+    current = page.locator("#languages [aria-current=page]")
+
+    page.goto(base)
+    expect(page.locator("#screen-language")).to_be_visible()
+    expect(page.locator("h1:visible")).to_have_text(copy_text("language.title"))
+    expect(tabs).to_have_count(2)
+    expect(current).to_have_count(0)  # nothing is preselected
+    if page.locator("h1:visible").bounding_box()["y"] > tabs.first.bounding_box()["y"]:
+        problems.append("language switch: the question comes after its answers")
+    names = tabs.all_inner_texts()
+    if names != sorted(names):
+        problems.append(f"language switch: not alphabetical: {names}")
+    for i in range(2):
+        box = tabs.nth(i).bounding_box()
+        if box["height"] < 44 or box["x"] < 0 or box["x"] + box["width"] > 360:
+            problems.append(f"language switch: tab {names[i]!r} is {box}")
+
+    # By keyboard, to Yoruba.
+    tabs.nth(1).focus()
+    page.keyboard.press("Enter")
+    expect(page).to_have_url(base + "?deck=yor-v1")
+    expect(page.locator("#screen-welcome")).to_contain_text(yor["welcome.body"])
+    expect(current).to_have_text("Yorùbá")
+
+    # To Mandarin: record one card there.
+    page.click("#languages a >> text=Mandarin")
+    expect(page.locator("#screen-welcome")).to_contain_text(copy_text("welcome.body"))
+    expect(current).to_contain_text("Mandarin")
+    page.click("#welcome-start")
+    page.click("#consent-agree")
+    page.click("#background-next")
+    expect(page.locator("#languages")).to_be_hidden()  # the microphone is next: no stray taps
+    check_microphone(page)
+    expect(page.locator("#languages")).to_be_hidden()
+    card = page.locator("#card-text").inner_text()
+    record(page)
+    mandarin_code = stored_session(page)["code"]
+    page.evaluate(HIDE_PAGE)
+    expect(page.locator("#screen-pause")).to_be_visible()
+
+    # From the pause to Yoruba: its own fresh start, not the Mandarin session, then a take.
+    page.click("#languages a >> text=Yorùbá")
+    expect(page.locator("#screen-welcome")).to_contain_text(yor["welcome.body"])
+    page.click("#welcome-start")
+    expect(page.locator("#consent-text")).to_contain_text("Yorùbá background")
+    page.click("#consent-agree")
+    page.click("#background-next")
+    check_microphone(page)
+    record(page)
+    page.once("dialog", lambda d: d.accept())
+    page.click("#card-finish")
+    expect(page.locator("#screen-done")).to_be_visible()
+    yoruba_code = page.locator("#done-code").inner_text()
+    assert yoruba_code != mandarin_code
+    assert stored_session(page)["code"] == mandarin_code
+
+    # Both on the phone: a link with no deck asks again.
+    page.goto(base)
+    expect(page.locator("#screen-language")).to_be_visible()
+
+    # Deleting the Yoruba recordings leaves the Mandarin ones, take and all.
+    page.click("#languages a >> text=Yorùbá")
+    expect(page.locator("#done-code")).to_have_text(yoruba_code)
+    page.once("dialog", lambda d: d.accept())
+    page.click("#done-delete")
+    expect(page.locator("#share-status")).to_have_text(yor["done.deleted"])
+    page.goto(base)  # one language left on the phone: resume it
+    expect(page.locator("#screen-pause")).to_be_visible()
+    expect(current).to_contain_text("Mandarin")
+    page.click("#pause-resume")
+    expect(page.locator("#card-text")).to_have_text(card)
+    expect(page.locator("#card-play")).to_be_visible()
+    assert stored_session(page)["code"] == mandarin_code
+
+    # ?new=1 starts over in the link's language only.
+    page.goto(base + "?new=1&deck=yor-v1")
+    expect(page.locator("#screen-welcome")).to_contain_text(yor["welcome.body"])
+    expect(page).to_have_url(base + "?deck=yor-v1")
+    assert stored_session(page)["code"] == mandarin_code
     page_clean(page, problems)
     context.close()
 
@@ -958,6 +1069,7 @@ def run(tmp: Path) -> tuple[list[Path], list[str], list[str]]:
             declined(browser, base, problems)
             volunteer_mode(browser, base, site, problems)
             yoruba_session(browser, base, problems)
+            language_switch(browser, base, problems)
             yoruba_volunteer_mode(browser, base, site, problems)
             browser.close()
     finally:

@@ -1,4 +1,8 @@
 {
+  "language.label": "Language",
+  "language.title": "Which language?",
+  "language.checking": "Being checked",
+  "language.checking_body": "These cards are being checked. Please try this link again later.",
   "welcome.title": "Read some Mandarin aloud",
   "welcome.body": "You'll read about 70 short cards out loud. It takes about 20 minutes. Find a quiet-ish spot.",
   "welcome.start": "Start",

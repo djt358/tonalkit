@@ -8,6 +8,7 @@ import { DEFAULT_LECT, copyUrl, consentUrl, speakerQuestions } from "./lects.js"
 
 // Exactly the keys of .superpowers/sdd/2026-10-01-tonekit-s05/copy-keys.md (shared with P1).
 export const COPY_KEYS = [
+  "language.label", "language.title", "language.checking", "language.checking_body", // R148
   "welcome.title", "welcome.body", "welcome.start",
   "consent.title", "consent.agree", "consent.decline", "consent.declined",
   "background.title", "background.intro", "background.next",

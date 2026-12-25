@@ -1,4 +1,8 @@
 {
+  "language.label": "Language",
+  "language.title": "Which language will you read?",
+  "language.checking": "Being checked",
+  "language.checking_body": "These cards are still being checked by a native speaker. Please try this link again in a few days.",
   "welcome.title": "Thanks for helping out",
   "welcome.body": "You'll read about 40 short Yorùbá words and phrases aloud, about 10 minutes in all. Find a quiet spot, ideally on your own, and speak the way you normally do; every accent helps. Read every card exactly as written, with the tones its marks show. You're not being tested. The app is. You can pause and pick it up within a few days.",
   "welcome.start": "Get started",

@@ -3,6 +3,7 @@
 // the link says the cards are being checked, and the home page doesn't mention it.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { LECTS } from "../../kit/app/lects.js";
 import { CSP } from "../build";
 import { deckReady, homeWithYoruba, YOR_DECK_ID, YORUBA_PATH, yorubaPage } from "../src/contribute/yoruba";
 
@@ -61,6 +62,12 @@ describe("R143: the Yoruba link", () => {
     expect(hidden).not.toContain("Yorùbá");
     expect(hidden).not.toContain("contribute:yor");
     expect(hidden).toContain("<b>Speak Mandarin?</b>");
+  });
+
+  test("each home line opens its own language, and the general links leave the choice to the page (R148)", () => {
+    expect(HOME).toContain(`<b>Speak Mandarin?</b> <a href="/contribute/?deck=${LECTS.cmn.deck}">`);
+    expect(YOR_DECK_ID).toBe(LECTS.yor.deck);
+    expect(HOME.match(/href="\/contribute\/">Contribute/g)?.length).toBe(3);
   });
 
   test("a home page with a broken marker pair is refused, not half-stripped", () => {
