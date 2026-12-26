@@ -55,7 +55,7 @@ class ExportMeta:
     selection: str
     clips: int
     skipped_empty: int  # syllables whose span was empty: no input, so in neither model's count
-    features: str = FEATURES  # the feature set's id (R148)
+    features: str = FEATURES  # the feature set's id (R150)
 
     @property
     def feature_set(self) -> FeatureSet:
@@ -95,7 +95,7 @@ class SyllableSet:
         return SyllableSet(self.meta, **{c: getattr(self, c)[keep] for c in COLUMNS})
 
     def narrow(self, want: FeatureSet) -> SyllableSet:
-        """The same rows with `want`'s input, a slice of this set's (R148). Raises `ExportError` if
+        """The same rows with `want`'s input, a slice of this set's (R150). Raises `ExportError` if
         this export's feature set does not contain it."""
         have = self.meta.feature_set
         if want == have:

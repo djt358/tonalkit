@@ -26,7 +26,7 @@ class Shape:
     hidden: int
     tones: tuple[str, ...]  # the posterior's order: the pack's tone ids
     targets: int = 3  # onset, mid and offset on the Chao scale
-    features: str = FEATURES  # the input's feature set (R148)
+    features: str = FEATURES  # the input's feature set (R150)
 
     def __post_init__(self) -> None:
         if self.features not in SETS:
@@ -40,7 +40,7 @@ class Shape:
     def default(tones: tuple[str, ...], width: float = 1.0, features: str = FEATURES) -> Shape:
         """The research doc's recommended model (convs 32/48/64, hidden 64), with every layer's
         channels scaled by `width` (rounded, at least 1); kernels and strides stay (R147). The
-        input is feature set `features` (R148)."""
+        input is feature set `features` (R150)."""
 
         def w(n: int) -> int:
             return max(1, round(n * width))

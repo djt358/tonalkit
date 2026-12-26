@@ -1,5 +1,5 @@
 //! The model's input, built from an analysis: feature set `tone-features-v1` (R141) and its
-//! wider variants (R148, [`FeatureSet`]).
+//! wider variants (R150, [`FeatureSet`]).
 //!
 //! Training (the harness, through `tonalkit-py`) and inference call this one function, so the
 //! model sees at run time exactly the numbers it was trained on.
@@ -24,7 +24,7 @@
 //! confidence. A span whose shape can't be measured has 0 for each of those but turning point
 //! (−1). Every value is finite and clamped to ±[`LIMIT`].
 //!
-//! The wider sets (R148) add to that and change nothing in it, so v1's input is a slice of every
+//! The wider sets (R150) add to that and change nothing in it, so v1's input is a slice of every
 //! other set's, and one export made with the widest set trains every arm of an ablation:
 //!
 //! - **context 2**: two blocks of context each side, not one ([`FeatureSet::frames`] 160); the
@@ -64,7 +64,7 @@ pub const LOW_BAND_CHANNEL: usize = 6;
 /// A frame whose sonority is at least this is a vowel, for the low band's reference.
 pub const VOWEL_SONORITY: f32 = 0.5;
 
-/// Which input a model reads (R148): how many blocks of context each side of the target (1 or 2)
+/// Which input a model reads (R150): how many blocks of context each side of the target (1 or 2)
 /// and whether the two spectral channels follow the five of v1. Its [`id`](Self::id) is what a
 /// weights file declares in `tonalkit.features`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

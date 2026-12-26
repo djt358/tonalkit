@@ -214,7 +214,7 @@ def register(actions) -> None:
                    help="where a clip's register comes from, as for tkh eval (default speaker, as the native baseline)")  # fmt: skip
     p.add_argument("--allow-synthetic", action="store_true", help="export synthetic clips too, flagged (R139)")
     p.add_argument("--features", default=FULL.name, choices=[f.name for f in SETS.values()],
-                   help="feature set (R148; default full: every other set is a slice of it, so one export trains every arm)")  # fmt: skip
+                   help="feature set (R150; default full: every other set is a slice of it, so one export trains every arm)")  # fmt: skip
     p.add_argument("--jobs", type=int, default=1, help="threads analysing clips (default 1)")
     p.add_argument("--no-cache", action="store_true", help="neither read nor write the analysis cache")
     p.add_argument("--register", help="data register (default: data-register.csv at the repository root)")

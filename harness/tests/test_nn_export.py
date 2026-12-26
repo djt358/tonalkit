@@ -85,7 +85,7 @@ def test_features_are_the_full_rust_feature_set_by_default(exported):
 
 @pytest.mark.parametrize("name", ["v1", "spectral", "context2"])
 def test_a_narrower_export_is_the_full_one_narrowed(data, exported, tmp_path, name):
-    """What makes one export enough for the ablation (R148): exporting a set directly gives the
+    """What makes one export enough for the ablation (R150): exporting a set directly gives the
     same bits as slicing it out of the full export."""
     s, _ = exported
     out = tmp_path / name

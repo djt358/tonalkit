@@ -188,9 +188,14 @@ uv run python scripts/neural_gate_sweep.py --neural $D/nn/models/real --out $D/r
 ```
 
 `tkh nn export` writes the widest feature set (`full`: ±2 syllables of context and two spectral
-channels, [R148](decisions.md)); `tkh nn train --features v1|spectral|context2|full` trains any of
+channels, [R150](decisions.md)); `tkh nn train --features v1|spectral|context2|full` trains any of
 them from that one export, so an ablation reads every arm on the same rows. Pass the models to one
 `tkh nn eval`, the baseline first: the report gives each one's difference from it.
+
+To see what caps a model before tuning it ([R151](decisions.md)), `tkh nn diagnose EXPORT --model DIR --report
+PATH --suspects clips.txt` slices its errors and lists clips for a rater; `tkh rate make --corpus
+aishell3 --rater CODE --clips clips.txt` makes the batch, and after `tkh rate import`, `tkh nn
+diagnose ... --rated <batch dir>` reads the answers against each kind of error.
 
 Each epoch prints train accuracy (on a fixed sample) beside dev accuracy: close together means the
 model underfits, far apart that it overfits. `--width 2` doubles every channel count to test

@@ -13,7 +13,18 @@ from .answers import import_answers
 from .batch import DEFAULT_SIZE, SEND, BatchOptions, RateError, make_batch
 
 
+def _clip_list(path: str | None) -> tuple[str, ...]:
+    if path is None:
+        return ()
+    return tuple(line.strip() for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip())
+
+
 def _make(args: argparse.Namespace) -> int:
+    try:
+        clips = _clip_list(args.clips)
+    except OSError as e:
+        print(f"error: cannot read the clip list: {e}", file=sys.stderr)
+        return 1
     opts = BatchOptions(
         root=root_from(args),
         corpus_id=args.corpus,
@@ -22,6 +33,7 @@ def _make(args: argparse.Namespace) -> int:
         size=args.size,
         speakers=tuple(args.speaker or ()),
         sets=tuple(args.set or ()),
+        clips=clips,
     )
     try:
         b = make_batch(opts)
@@ -69,6 +81,8 @@ def register(subparsers) -> None:
     m.add_argument("--rater", required=True, metavar="CODE", help="the rater's initials or another short code, never a name")
     m.add_argument("--size", type=int, default=DEFAULT_SIZE, help=f"clips in the batch (default {DEFAULT_SIZE})")
     m.add_argument("--speaker", action="append", metavar="S", help="only this speaker (id or session code); repeatable")
+    m.add_argument("--clips", metavar="FILE",
+                   help="only the clips listed in FILE, one id per line (such as tkh nn diagnose --suspects writes)")  # fmt: skip
     m.add_argument("--set", action="append", metavar="S", help="only this card set; repeatable (default: all but register)")
     add_data_option(m)
     m.set_defaults(func=_make)

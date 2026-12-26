@@ -1,5 +1,5 @@
 """The sizes of the feature sets `tonalkit_nn::features` defines: `tone-features-v1` (R141) and the
-wider sets (R148), and how to narrow a wide export to any of them. The features themselves are
+wider sets (R150), and how to narrow a wide export to any of them. The features themselves are
 only ever computed in Rust (`tonalkit_py.nn_inputs`).
 
 Every set is v1 plus something, so v1's input is a slice of every other set's: an export made with

@@ -528,7 +528,7 @@ fn rolling_params(pack_toml: &str, calib_json: Option<&str>) -> PyResult<String>
 
 /// Lexical-tone assessment: the tonalkit Rust library for Python, JSON in and JSON out.
 /// The neural tone model's input for each syllable span, in feature set `features` (an id such as
-/// `tone-features-v2-context2-spectral`, R148; `tone-features-v1` when `None`, R141).
+/// `tone-features-v2-context2-spectral`, R150; `tone-features-v1` when `None`, R141).
 ///
 /// `analysis_json` is what `analyze` returned; `spans_json` a JSON list of `TbuSpan` objects
 /// (`{"start_frame": 10, "end_frame": 30}`), such as a decoded candidate's syllable spans. The

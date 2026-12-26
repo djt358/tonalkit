@@ -232,7 +232,7 @@ def test_the_cli_takes_width(tmp_path, data):
     assert m["shape"]["hidden"] == 32
 
 
-# ---- feature sets (R148) ------------------------------------------------------------------------
+# ---- feature sets (R150) ------------------------------------------------------------------------
 
 
 @pytest.fixture(scope="module")

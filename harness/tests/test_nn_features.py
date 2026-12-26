@@ -1,4 +1,4 @@
-"""The harness's view of the feature sets (R148): sizes, names and narrowing a wide export to any
+"""The harness's view of the feature sets (R150): sizes, names and narrowing a wide export to any
 arm of an ablation. The features themselves are computed in Rust; tests that call it are in
 test_nn_export.py and crates/tonalkit-py/tests/test_nn.py."""
 

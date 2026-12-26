@@ -82,7 +82,7 @@ const LOW_BAND_TO_HZ: f64 = 300.0;
 /// same windows as [`sonority`], with the same filters (a second-order high-pass at 50 Hz, then
 /// two low-pass sections at 300 Hz).
 ///
-/// It is a spectral-tilt cue for the neural model's input (R148): creaky voice weakens a vowel's
+/// It is a spectral-tilt cue for the neural model's input (R150): creaky voice weakens a vowel's
 /// lowest harmonics against its formants, and its pitch is often too low or irregular for the f0
 /// track to keep (ruling R105 unpitches it), so this share drops where the pitch channel goes
 /// blank. It depends on the speaker's pitch and the room as well, so the model reads it against

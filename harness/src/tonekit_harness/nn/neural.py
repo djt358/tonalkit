@@ -56,7 +56,7 @@ class NeuralEvidence:
     tones: tuple[str, ...]
     lect: str
     tag: str  # Evidence::Neural's `model`: arch and the weights' sha256 prefix
-    features: str = "tone-features-v1"  # the feature set the model reads (R148)
+    features: str = "tone-features-v1"  # the feature set the model reads (R150)
 
     @staticmethod
     def load(where: str | Path) -> NeuralEvidence:

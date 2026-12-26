@@ -148,7 +148,7 @@ def test_a_directory_without_a_model_is_refused(tmp_path):
 
 
 
-# ---- feature sets (R148) ------------------------------------------------------------------------
+# ---- feature sets (R150) ------------------------------------------------------------------------
 
 
 @pytest.fixture(scope="module")
