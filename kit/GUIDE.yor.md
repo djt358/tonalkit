@@ -6,7 +6,7 @@ Open this link in Chrome on Android or Safari on an iPhone. If it opens inside W
 https://tonalkit.tech/yoruba
 
 What you'll do
-Answer two quick questions, then read about 40 short Yorùbá words and phrases aloud, one at a time. Speak the way you normally do; every accent helps. You can pause and finish later, within a few days.
+Answer two quick questions, then read about 40 short Yorùbá words and phrases aloud, one at a time. Speak the way you normally do; every accent helps. The words are a first draft, so if one looks wrong to you, skip it and we'll know to fix it. You can pause and finish later, within a few days.
 
 What you need
 - An Android phone or an iPhone

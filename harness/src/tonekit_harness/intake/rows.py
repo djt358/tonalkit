@@ -6,7 +6,9 @@ A card of a pair set (`gate`, `diag_t23`) whose twin was not recorded is kept ou
 pairs are one correct and one deliberate-error reading (R81), and `tkh eval` grades a gate pair
 only whole.
 
-`needs_listen` stays false. harness/corpus/PROTOCOL.md keeps it for gate failures and adversarial
+`needs_listen` is true for a card a native speaker has not approved, which only a draft deck lets
+through (R149): what the card asks for may itself be wrong, so nobody fits on the clip until someone
+has listened to it. Otherwise it stays false. harness/corpus/PROTOCOL.md keeps it for gate failures and adversarial
 finds; a deliberate error read as the correct word is exactly a "tone-error clip accepted" failure
 in the `tkh eval` report, which is the list to listen to. Flagging every error card would flag a
 third of each session and say nothing.
@@ -48,7 +50,7 @@ def _checked_cards(session: Session, deck: Deck) -> dict[str, Card]:
     if unknown:
         raise IntakeError(f"the bundle names cards deck {deck.deck.id!r} does not have: {', '.join(unknown)}")
     unapproved = [c.card for c in session.clips if cards[c.card].status != "approved"]
-    if unapproved:
+    if unapproved and not deck.deck.draft:
         raise IntakeError(
             f"cards not approved in deck {deck.deck.id!r} (a ?dev=1 session?): {', '.join(unapproved)}; "
             "intake takes approved cards only"
@@ -95,7 +97,7 @@ def join_session(
                 produced_tones=card.produced_tones,
                 condition=KIT_CONDITION,
                 source=source,
-                needs_listen=False,
+                needs_listen=card.status != "approved",
                 card=card.id,
                 deck=deck.deck.id,
                 take=clip.takes,

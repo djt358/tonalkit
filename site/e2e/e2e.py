@@ -479,7 +479,7 @@ def contribute(run: Run) -> None:
     page = run.page(viewport=(390, 844))
     page.goto(run.base + "/")
     page.click("text=Lend us your voice")
-    expect(page).to_have_url(re.compile(r"/contribute/app/$"))
+    expect(page).to_have_url(re.compile(r"/contribute/app/\?deck=s05-v1$"))
     expect(page.locator("#screen-welcome")).to_be_visible(timeout=15_000)
     expect(page.locator("#dev-banner")).to_be_hidden()
     expect(page.locator("#error-banner")).to_be_hidden()

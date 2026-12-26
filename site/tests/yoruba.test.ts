@@ -3,6 +3,7 @@
 // the link says the cards are being checked, and the home page doesn't mention it.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { LECTS } from "../../kit/app/lects.js";
 import { CSP } from "../build";
 import { deckReady, homeWithYoruba, YOR_DECK_ID, YORUBA_PATH, yorubaPage } from "../src/contribute/yoruba";
 
@@ -25,6 +26,16 @@ describe("R143: the Yoruba link", () => {
     expect(deckReady(deck(["unverified"]))).toBe(false);
     expect(deckReady(deck([]))).toBe(false);
     expect(deckReady("not json")).toBe(false);
+  });
+
+  test("R149: a draft deck is ready as it is, and ours is open today", () => {
+    const draft = (d: unknown, card = [{ id: "a", status: "unverified" }]) =>
+      JSON.stringify({ deck: { id: YOR_DECK_ID, lect: "yor", draft: d }, card });
+    expect(deckReady(draft(true))).toBe(true);
+    expect(deckReady(draft(false))).toBe(false);
+    expect(deckReady(draft("yes"))).toBe(false);
+    expect(deckReady(draft(true, []))).toBe(false);
+    expect(deckReady(readFileSync(new URL(`../../kit/deck/${YOR_DECK_ID}.json`, import.meta.url), "utf8"))).toBe(true);
   });
 
   test("ready: it forwards to the kit with the deck, with no script (the site's CSP allows none inline)", () => {
@@ -61,6 +72,12 @@ describe("R143: the Yoruba link", () => {
     expect(hidden).not.toContain("Yorùbá");
     expect(hidden).not.toContain("contribute:yor");
     expect(hidden).toContain("<b>Speak Mandarin?</b>");
+  });
+
+  test("each home line opens its own language, and the general links leave the choice to the page (R148)", () => {
+    expect(HOME).toContain(`<b>Speak Mandarin?</b> <a href="/contribute/?deck=${LECTS.cmn.deck}">`);
+    expect(YOR_DECK_ID).toBe(LECTS.yor.deck);
+    expect(HOME.match(/href="\/contribute\/">Contribute/g)?.length).toBe(3);
   });
 
   test("a home page with a broken marker pair is refused, not half-stripped", () => {

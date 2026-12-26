@@ -31,7 +31,12 @@ def test_a_corpus_with_no_speakers_has_only_its_table():
     assert text.startswith("[corpus]\n") and "[[speaker]]" not in text
 
 
-@pytest.mark.parametrize("value", [True, 1.5, None])
+@pytest.mark.parametrize("value", [1.5, None])
 def test_values_toml_files_here_never_hold_are_refused(value):
     with pytest.raises(TypeError):
         toml_value(value)
+
+
+@pytest.mark.parametrize("value,text", [(True, "true"), (False, "false")])
+def test_a_bool_is_written_as_toml_writes_it(value, text):
+    assert toml_value(value) == text  # a draft deck's `draft` (R149)

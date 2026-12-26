@@ -1,11 +1,12 @@
 // The flow: welcome -> consent -> background -> microphone check -> cards -> done -> share.
 // Progress is saved after every step, so a closed tab resumes where it left off. The recordings
 // stay on the phone until the person deletes them (R77), even after sharing.
-import { $, show, applyCopy, setMeter, setText, choiceGroup, selectChoice, currentScreen, onTap } from "./ui.js";
+import { $, show, applyCopy, fillLanguages, setMeter, setText, choiceGroup, selectChoice, currentScreen, onTap } from "./ui.js";
 import { loadCopy, optionKey } from "./copy.js";
-import { loadDeck, deckFromStored, DEFAULT_DECK_ID } from "./deck.js";
+import { loadDeck, deckFromStored } from "./deck.js";
 import { createSession, isoUtc, defaultScript, sessionDevice, deleteConfirmKey, canUpload } from "./session.js";
-import { lectOf, lectHint, speakerQuestions, defaultSpeaker } from "./lects.js";
+import { LECTS, lectOf, lectHint, deckId, speakerQuestions, defaultSpeaker } from "./lects.js";
+import { languageList, landing, languageHref, languageLabel } from "./languages.js";
 import { Capture, captureSupported } from "./capture.js";
 import { isInAppBrowser } from "./browser.js";
 import { watchMic } from "./micwatch.js";
@@ -21,7 +22,8 @@ const dev = params.get("dev") === "1";
 const app = {
   t: (key) => key,
   copy: null,
-  store: null,
+  store: null, // this language's slot (R148)
+  languages: [], // the switch's tabs (R148)
   deck: null,
   lect: "cmn", // R143: the deck's language; picks the copy, consent and questions
   session: null,
@@ -221,6 +223,26 @@ async function finish() {
   showDone();
 }
 
+/** Fills the switch (R148); `here` is the language on screen, or null while none is chosen. */
+function showLanguageTabs(here) {
+  fillLanguages(
+    app.t("language.label"),
+    app.languages.map((l) => ({
+      href: languageHref(location.search, l),
+      current: l.lect === here,
+      parts: languageLabel(l),
+      note: l.state === "checking" ? app.t("language.checking") : "",
+    })),
+  );
+}
+
+function showLanguageChoice() {
+  document.title = app.t("language.title");
+  showLanguageTabs(null);
+  $("screen-language").append($("languages")); // the question first, then its answers
+  show("language");
+}
+
 // --- wiring ----------------------------------------------------------------------------------
 
 function wire() {
@@ -376,13 +398,18 @@ async function boot() {
   });
 
   // R143: the link's ?deck= hints the language, so even the first screens speak it.
-  await useCopy(lectHint(params.get("deck")));
+  [app.languages] = await Promise.all([languageList(fetch, dev), useCopy(lectHint(params.get("deck")))]);
   // R84: WeChat and friends stop here, before consent and before anything is stored.
   if (isInAppBrowser(navigator.userAgent)) return fatal("error.in_app_browser");
   if (!captureSupported()) return fatal("error.unsupported");
 
-  app.store = await openStore();
-  if (!app.store.persistent) banner(app.t("error.storage"));
+  const phone = await openStore();
+  if (!phone.persistent) banner(app.t("error.storage"));
+  // R148: which language. Several to choose from and none named: ask, never assume one.
+  const chosen = landing({ deck: params.get("deck"), stored: await phone.stored(Object.keys(LECTS)), languages: app.languages });
+  if (chosen === null) return showLanguageChoice();
+  if (chosen !== app.lect) await useCopy(chosen);
+  app.store = phone.slot(chosen);
   if (params.get("new") === "1") {
     await app.store.clear();
     params.delete("new");
@@ -390,10 +417,16 @@ async function boot() {
     history.replaceState(null, "", `${location.pathname}${query ? `?${query}` : ""}`);
   }
   app.session = await app.store.loadSession();
+  const id = params.get("deck") ?? deckId(chosen);
+  const language = app.languages.find((l) => l.deck === id);
+  if (!app.session && language?.state === "checking") {
+    showLanguageTabs(chosen);
+    return show("checking");
+  }
   try {
     app.deck = app.session
       ? deckFromStored(app.session.deck, app.session.dev)
-      : await loadDeck({ id: params.get("deck") ?? DEFAULT_DECK_ID, dev });
+      : await loadDeck({ id, dev });
   } catch (e) {
     return fatal("error.generic", e.message);
   }
@@ -402,6 +435,7 @@ async function boot() {
   if (lect !== app.lect) await useCopy(lect);
   if (!dev && app.copy.consentProblem) return fatal("error.generic", app.copy.consentProblem);
   $("dev-banner").hidden = !(dev || app.session?.dev);
+  showLanguageTabs(app.lect);
   wire();
   route();
 }

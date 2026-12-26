@@ -13,9 +13,11 @@ def toml_string(value: str) -> str:
 
 
 def toml_value(value: object) -> str:
-    """`value` as a TOML value: a string, an integer (not a bool), a list or an inline table."""
+    """`value` as a TOML value: a string, a bool, an integer, a list or an inline table."""
     if isinstance(value, str):
         return toml_string(value)
+    if isinstance(value, bool):
+        return "true" if value else "false"
     if isinstance(value, int) and not isinstance(value, bool):
         return str(value)
     if isinstance(value, list):

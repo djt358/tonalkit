@@ -1,4 +1,5 @@
-"""Which clips a fit may read: only those of speakers whose corpus split is `calib`."""
+"""Which clips a fit may read: only those of speakers whose corpus split is `calib`, and none that
+is still waiting for a listener (`needs_listen`: its label may be wrong, R149)."""
 
 from __future__ import annotations
 
@@ -20,6 +21,13 @@ def calib_speakers(corpus_toml: str | Path, pack: str | Path | None = None) -> l
     return [s.id for s in corpus.speaker if s.split == "calib"]
 
 
+def _listened(clips: Sequence[Clip]) -> list[Clip]:
+    out = [c for c in clips if not c.needs_listen]
+    if clips and not out:
+        raise FitError(f"all {len(clips)} clips are waiting for a listener (needs_listen); run tkh review first")
+    return out
+
+
 def fit_clips(clips: Sequence[Clip], allowed: Sequence[str], wanted: Sequence[str] | None) -> list[Clip]:
     """The clips of `wanted` speakers (default: every `allowed` one). A wanted speaker who is not
     in `allowed` (the corpus's calib speakers) is refused: gate and held-out speakers are never
@@ -33,7 +41,7 @@ def fit_clips(clips: Sequence[Clip], allowed: Sequence[str], wanted: Sequence[st
     out = [c for c in clips if c.speaker in chosen]
     if not out:
         raise FitError(f"no clips for speaker(s) {', '.join(chosen) or '(none)'}")
-    return out
+    return _listened(out)
 
 
 def selection_clips(selection: FittingSelection) -> list[Clip]:
@@ -43,4 +51,4 @@ def selection_clips(selection: FittingSelection) -> list[Clip]:
     dev = sorted(q for q, s in selection.speakers.items() if s.split != "calib")
     if dev:
         raise FitError(f"speaker(s) {', '.join(dev)} are not in the calib split; only calib speakers are fitted on")
-    return selection.grading_clips()
+    return _listened(selection.grading_clips())
