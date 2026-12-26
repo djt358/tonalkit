@@ -284,6 +284,20 @@ def test_aligned_spans_equal_to_the_engines_reproduce_the_engine_export(corpus, 
     np.testing.assert_array_equal(a.template, s.template)
 
 
+def test_a_flat_textgrid_directory_is_read_too(corpus, tmp_path):
+    _, data, _, s, _ = corpus
+    grids = tmp_path / "grids"
+    grids_from(s, data, grids)
+    flat = tmp_path / "flat"
+    flat.mkdir()
+    for f in grids.rglob("*.TextGrid"):
+        f.rename(flat / f.name)
+    out = tmp_path / "aligned"
+    assert cli.main(["nn", "export", "--data", str(data), "--select", "aishell3", "--pack", str(PACK), "--out",
+                     str(out), "--register-from", "speaker", "--features", "v1", "--spans-from", str(flat)]) == 0  # fmt: skip
+    assert dataset.load(out).meta.unaligned == {}
+
+
 def test_a_missing_or_unsplittable_grid_drops_its_clip_and_counts_why(corpus, tmp_path, capsys):
     _, data, _, s, _ = corpus
     grids = tmp_path / "grids"

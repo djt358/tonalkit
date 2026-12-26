@@ -88,8 +88,12 @@ class AlignedSpans:
         return f"textgrid:{self.part}"
 
     def textgrid(self, clip: Clip) -> Path:
+        """`<dir>/<speaker>/<utterance>.TextGrid`, or `<dir>/<utterance>.TextGrid` if the aligner
+        wrote its output flat."""
         speaker, utterance = clip.speaker.rsplit("/", 1)[-1], clip.id.rsplit("/", 1)[-1]
-        return self.textgrids / speaker / f"{utterance}.TextGrid"
+        nested = self.textgrids / speaker / f"{utterance}.TextGrid"
+        flat = self.textgrids / f"{utterance}.TextGrid"
+        return flat if not nested.exists() and flat.exists() else nested
 
     def spans(self, clip: Clip, analysis: dict) -> list[dict]:
         path = self.textgrid(clip)
