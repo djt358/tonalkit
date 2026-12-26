@@ -186,7 +186,7 @@ def test_rust_refuses_a_file_whose_sizes_disagree():
         tonalkit_py.nn_forward(safetensors.encode(p, meta), "[]")
 
 
-# ---- feature sets (R148) ------------------------------------------------------------------------
+# ---- feature sets (R150) ------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("fs", [F.SPECTRAL, F.CONTEXT2, F.FULL], ids=lambda s: s.id)

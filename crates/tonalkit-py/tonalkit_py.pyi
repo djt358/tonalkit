@@ -85,7 +85,7 @@ def rolling_params(pack_toml: str, calib_json: str | None) -> str:
 
 def nn_inputs(analysis_json: str, spans_json: str, features: str | None = None) -> str:
     """The neural tone model's input per syllable span in feature set `features` (default
-    tone-features-v1, R141; wider sets R148), as a JSON list: null for an empty span, else
+    tone-features-v1, R141; wider sets R150), as a JSON list: null for an empty span, else
     {"features", "target", "scalars"}."""
 
 def nn_forward(weights: bytes | bytearray, inputs_json: str) -> str:

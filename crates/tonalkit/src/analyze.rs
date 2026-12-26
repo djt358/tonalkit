@@ -108,7 +108,7 @@ pub(crate) fn usable(r: &Register) -> bool {
 ///    with `hz.is_some()` everywhere.
 /// 2. **Energy**, **sonority** (ruling R102: per frame, the share of the energy that lies between
 ///    150 Hz and 2 kHz, which tells a vowel whose pitch was lost from a consonant), the low band
-///    (ruling R148: the share between 50 and 300 Hz, for the neural model's input) and the signal
+///    (ruling R150: the share between 50 and 300 Hz, for the neural model's input) and the signal
 ///    issues: `Clipped` if more than 1% of samples have `|x| >= 0.99`,
 ///    `LowSnr` if the frame energies' `p95 - p10` is under 10 dB.
 /// 3. **Segmentation** under the default [`SegmentParams`], used for every step (the parameters

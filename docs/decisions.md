@@ -1,6 +1,6 @@
 # Decisions
 
-The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R149`. Code comments
+The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R151`. Code comments
 and tests cite them as "ruling R27" or just `R27`; this is where they are written down. Each entry
 says what was decided, why, and what it costs if it turns out wrong. The spec
 ([`docs/superpowers/specs/`](superpowers/specs/2026-09-28-tone-assessment-design.md)) says what
@@ -854,7 +854,7 @@ do. A wider run is the cheapest test of capacity. **Cost if wrong.** A wider mod
 the square of W in training time and in the shipped file's size; the library's budget still decides
 what ships.
 
-### R148: Wider feature sets for the neural model, and one export that trains every arm
+### R150: Wider feature sets for the neural model, and one export that trains every arm
 
 **Decision.** Besides `tone-features-v1`, `tonalkit_nn::features` builds three wider sets:
 `-spectral` (two more channels per frame: sonority, and a new analysis track, `low_band`, the share
@@ -872,6 +872,23 @@ for all four arms makes the ablation say which input earns a gain, on identical 
 wrong.** The low band is a crude creak cue (it also moves with the speaker's pitch and the room,
 which the vowel median only partly removes); the ablation will show if it earns nothing. A full
 export is about 2.3 times v1's size on disk.
+
+### R151: Name what caps the neural model before tuning it further
+
+**Decision.** `tkh nn diagnose` reads one split of an export with one model and reports where its
+and the templates' errors fall: by the voiced share of the target, its duration against the
+speaker's median, f0 confidence, position and index in the clip, the neighbouring tones, how much
+clip error counts vary beyond each speaker's rate (dispersion), and how often both classifiers
+agree on the same wrong tone against what independent errors would give. `--suspects` lists clips
+for a `tkh rate` batch (`tkh rate make --clips`), half where that agreement is densest and half at
+random, and `--rated` reads the rated batches back by kind of error. Nothing is analysed again and
+no row is a verdict. **Why.** The four-way ablation (DJ, 26 Dec) left the model at 0.642 to 0.651
+with train accuracy 0.65 to 0.66 for every input and width, and the spectral cue meant for creaky
+tone 3 lowered tone 3 recall. Spans (the engine's segmentation, tuned on short drills, decoded over
+long fluent sentences), labels and the pitch track each predict a different pattern in these
+tables, and a native ear is the only direct check on a label. **Cost if wrong.** A batch of 24
+AISHELL-3 clips is about 300 syllables of the rater's time; the agreement test cannot tell a wrong label from a span or track
+that misleads both classifiers, which is what the rater batch is for.
 
 ## Data, licensing and the gate
 

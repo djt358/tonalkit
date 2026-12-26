@@ -139,7 +139,7 @@ def test_mix_counts_rows_speakers_and_clips_by_source_and_transform():
     assert dataset.mix(other)["rows_sha256"] != mix["rows_sha256"]
 
 
-# ---- feature sets (R148) ------------------------------------------------------------------------
+# ---- feature sets (R150) ------------------------------------------------------------------------
 
 
 def test_a_wide_export_round_trips_and_says_its_set(tmp_path):

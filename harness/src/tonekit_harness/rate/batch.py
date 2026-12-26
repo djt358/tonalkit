@@ -52,6 +52,7 @@ class BatchOptions:
     size: int = DEFAULT_SIZE
     speakers: tuple[str, ...] = ()  # speaker ids or session codes; empty: all
     sets: tuple[str, ...] = ()  # empty: every set but the register drill
+    clips: tuple[str, ...] = ()  # only these clip ids (bare or "<corpus>/<id>"); empty: all (R151)
 
 
 @dataclass(frozen=True)
@@ -116,6 +117,20 @@ def _tones(repo: Path, lect: str) -> list[dict]:
     return [{"id": str(t["id"]), "name": str(t.get("name", t["id"]))} for t in doc.get("tone", [])]
 
 
+def _listed(opts: BatchOptions, known: set[str]) -> set[str]:
+    """The clip ids `opts.clips` names, without their corpus prefix. Raises `RateError` naming a
+    clip of another corpus or one this corpus does not have."""
+    out = set()
+    for c in opts.clips:
+        corpus, sep, bare = c.rpartition("/")
+        if sep and corpus != opts.corpus_id:
+            raise RateError(f"clip {c}: not in corpus {opts.corpus_id!r}")
+        if bare not in known:
+            raise RateError(f"clip {c}: corpus {opts.corpus_id!r} has no such clip")
+        out.add(bare)
+    return out
+
+
 def _check(opts: BatchOptions) -> None:
     if not _RATER.fullmatch(opts.rater):
         raise RateError(f"rater {opts.rater!r}: use 1 to 20 letters, digits or _ (initials, not a name)")
@@ -132,7 +147,8 @@ def make_batch(opts: BatchOptions) -> Batch:
         state = corpus_state(opts.root, opts.corpus_id)
     except RelabelError as e:
         raise RateError(str(e)) from e
-    chosen = {cid: st for cid, st in state.clips.items() if _selected(st, opts)}
+    listed = _listed(opts, set(state.clips))
+    chosen = {cid: st for cid, st in state.clips.items() if (not listed or cid in listed) and _selected(st, opts)}
     if not chosen:
         raise RateError(f"no clips in corpus {opts.corpus_id!r} for the speakers and sets asked for")
     sent = _sent(opts.root, opts.corpus_id, opts.rater)

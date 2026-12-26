@@ -65,7 +65,7 @@ class ModelScore(Scored):
     synthetic_accuracy: float | None = None
     clears: bool = False
     verdict: str = ""
-    features: str = "tone-features-v1"  # the feature set it reads (R148)
+    features: str = "tone-features-v1"  # the feature set it reads (R150)
     # against the first model, on the same rows: (delta, 95% low, 95% high) over speaker resamples
     vs_first: tuple[float, float, float] | None = None
 
@@ -185,7 +185,7 @@ def evaluate(s: dataset.SyllableSet, models: list[str], *, split: str = "heldout
         if tuple(manifest["tones"]) != tones:
             raise EvalError(f"{where}: the model's tones {manifest['tones']} are not the export's {list(tones)}")
         fs = SETS[manifest["features"]]
-        try:  # each model reads its own slice of the same rows (R148)
+        try:  # each model reads its own slice of the same rows (R150)
             model_rows, model_synth = rows.narrow(fs), synth_rows.narrow(fs)
         except dataset.ExportError as e:
             raise EvalError(f"{where}: {e}") from None

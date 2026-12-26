@@ -222,3 +222,40 @@ def test_cli_make_and_import(root, tmp_path, capsys):
     assert "agree" in out
     code, _, err = tkh(capsys, "rate", "import", str(tmp_path / "missing.json"), "--data", str(root))
     assert code == 1 and "error" in err
+
+
+# ---- a chosen list of clips (R151) ----------------------------------------------------------
+
+
+def sent(b) -> set[str]:
+    return {e["clip"] for e in json.loads((b.dir / "key.json").read_text())["clips"].values()}
+
+
+def test_clips_limits_a_batch_to_the_listed_clips_qualified_or_not(root):
+    chosen = (f"{CODE}-g01-c", f"{CORPUS}/{CODE}-t01-e", f"{CODE}-m01-a")
+    assert sent(make(root, clips=chosen)) == {f"{CODE}-g01-c", f"{CODE}-t01-e", f"{CODE}-m01-a"}
+
+
+def test_listed_clips_still_obey_the_set_filter_and_the_register_drill_is_skipped(root):
+    assert sent(make(root, clips=(f"{CODE}-g01-c", f"{CODE}-t01-e"), sets=("gate",))) == {f"{CODE}-g01-c"}
+    with pytest.raises(RateError, match="no clips"):
+        make(root, clips=(f"{CODE}-r01",), rater="QX")
+
+
+def test_a_listed_clip_the_corpus_lacks_is_refused_by_name(root):
+    with pytest.raises(RateError, match="v-nope-x1"):
+        make(root, clips=(f"{CODE}-g01-c", "v-nope-x1"))
+    with pytest.raises(RateError, match="other-corpus"):
+        make(root, clips=(f"other-corpus/{CODE}-g01-c",))
+
+
+def test_cli_make_reads_a_clip_list_file(root, tmp_path, capsys):
+    listed = tmp_path / "clips.txt"
+    listed.write_text(f"{CORPUS}/{CODE}-g01-c\n\n{CORPUS}/{CODE}-g02-e\n", encoding="utf-8")
+    code, out, err = tkh(capsys, "rate", "make", "--corpus", CORPUS, "--rater", "LW", "--clips", str(listed),
+                         "--data", str(root))  # fmt: skip
+    assert code == 0, err
+    assert "2 clips" in out
+    code, _, err = tkh(capsys, "rate", "make", "--corpus", CORPUS, "--rater", "QX", "--clips",
+                       str(tmp_path / "none.txt"), "--data", str(root))  # fmt: skip
+    assert code == 1 and "error" in err

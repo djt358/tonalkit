@@ -49,7 +49,7 @@ class TrainOptions:
     target_weight: float = 0.1  # the pitch-target head's share of the loss
     balance: bool = False  # weight classes by inverse frequency
     width: float = 1.0  # scales the default shape's channels (R147)
-    features: str | None = None  # a feature set's short name or id; None: the export's (R148)
+    features: str | None = None  # a feature set's short name or id; None: the export's (R150)
     shape: net.Shape | None = None  # None: net.Shape.default over the export's tones, at `width`
 
     def check(self) -> None:
@@ -142,7 +142,7 @@ def train(s: dataset.SyllableSet, opts: TrainOptions) -> TrainResult:
     opts.check()
     fs = s.meta.feature_set if opts.features is None else feature_set(opts.features)
     try:
-        s = s.narrow(fs)  # one wide export trains every arm of an ablation (R148)
+        s = s.narrow(fs)  # one wide export trains every arm of an ablation (R150)
     except dataset.ExportError as e:
         raise TrainError(str(e)) from None
     train_rows, dev_rows = rows_for(s, opts)
@@ -277,6 +277,6 @@ def register(actions) -> None:
                    help=f"the pitch-target head's share of the loss (default {TrainOptions.target_weight})")  # fmt: skip
     p.add_argument("--balance", action="store_true", help="weight tones by inverse frequency")
     p.add_argument("--features", choices=[f.name for f in SETS.values()],
-                   help="train on this feature set, a slice of the export's (R148; default: the export's)")  # fmt: skip
+                   help="train on this feature set, a slice of the export's (R150; default: the export's)")  # fmt: skip
     p.add_argument("--width", type=float, default=1.0, help="scale every layer's channels (default 1; 2 is ~4x the weights)")
     p.set_defaults(func=_run)

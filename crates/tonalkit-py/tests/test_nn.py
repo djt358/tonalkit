@@ -129,7 +129,7 @@ def test_bad_json_is_a_value_error(analysis_json, analysis, spans_json, needle):
         tonalkit_py.nn_inputs(analysis or analysis_json, spans_json)
 
 
-# ---- feature sets (R148) ------------------------------------------------------------------
+# ---- feature sets (R150) ------------------------------------------------------------------
 
 SETS = {
     "tone-features-v1": (5, 96, 1),
