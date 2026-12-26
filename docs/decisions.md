@@ -1,6 +1,6 @@
 # Decisions
 
-The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R151`. Code comments
+The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R152`. Code comments
 and tests cite them as "ruling R27" or just `R27`; this is where they are written down. Each entry
 says what was decided, why, and what it costs if it turns out wrong. The spec
 ([`docs/superpowers/specs/`](superpowers/specs/2026-09-28-tone-assessment-design.md)) says what
@@ -889,6 +889,30 @@ long fluent sentences), labels and the pitch track each predict a different patt
 tables, and a native ear is the only direct check on a label. **Cost if wrong.** A batch of 24
 AISHELL-3 clips is about 300 syllables of the rater's time; the agreement test cannot tell a wrong label from a span or track
 that misleads both classifiers, which is what the rater batch is for.
+
+### R152: Test the engine's spans directly against an independent aligner
+
+**Decision.** `tkh nn export --spans-from DIR` cuts each syllable at a forced aligner's TextGrid
+instead of the engine's decode, and every export now records each row's span. The aligner is the
+Montreal Forced Aligner (MIT) with its `mandarin_mfa` acoustic model and `mandarin_china_mfa`
+dictionary (both CC BY 4.0), run by the project owner outside the harness on the corpus `tkh nn
+align-prep` writes: links to the analysed 16 kHz clips and their AISHELL-3 hanzi. The phone tier
+is split into syllables by its nuclei, and the transcript's pinyin decides each coda; a clip the
+split cannot explain is left out and counted by reason, never forced. Spans default to the rime.
+`tkh nn spans` scores a model trained on each segmentation on each, on the same held-out rows,
+with the difference between the two matched cells as the answer, by position, and with how far the
+two sets of boundaries lie apart by syllable index. Nothing here ships: the aligner, its models and
+its alignments (which name clips) stay on the owner's machine. **Why.** The diagnosis (DJ, 26 Dec)
+left spans, labels and the pitch track all open. Its span evidence is indirect: first syllables
+score 0.808, short syllables 0.451, and clip error counts vary twice as much as chance within a
+speaker, but each also fits phonetics or label noise. Swapping the spans and holding everything
+else fixed is the one test that isolates them, and retraining on the new spans keeps a mismatch
+penalty out of the answer. **Cost if wrong.** `mandarin_mfa` was trained on AISHELL-3 itself, so
+its alignments of these clips are better than it would manage on new speakers: the answer is an
+upper bound on what better segmentation could buy, not what the engine's decoder will reach.
+Both segmentations know the intended reading (the aligner's dictionary gives citation tones), so
+neither leaks the produced tone more than the other. A nasal between two vowels inside a word is
+placed by the pinyin, which MFA's pronunciation could contradict; such clips are refused.
 
 ## Data, licensing and the gate
 

@@ -192,3 +192,58 @@ def test_an_export_written_before_feature_sets_still_loads_as_v1(tmp_path):
     doc = json.loads((tmp_path / "e" / dataset.META).read_text())
     assert doc["features"] == "tone-features-v1"
     assert dataset.load(tmp_path / "e").meta.features == "tone-features-v1"
+
+
+# ---- spans (R152) ------------------------------------------------------------------------------
+
+
+def test_a_set_without_spans_records_them_as_unknown():
+    s = rows(4)
+    assert s.span.shape == (4, 2) and s.span.dtype == np.int32
+    assert (s.span == dataset.NO_SPAN).all()
+    assert s.meta.spans == "engine" and s.meta.unaligned == {}
+
+
+def test_spans_round_trip_and_follow_select(tmp_path):
+    span = np.array([[0, 10], [10, 25], [30, 31], [31, 60]], np.int32)
+    s = rows(4, span=span)
+    dataset.save(s, tmp_path / "e")
+    back = dataset.load(tmp_path / "e")
+    np.testing.assert_array_equal(back.span, span)
+    np.testing.assert_array_equal(back.select(np.array([2, 0])).span, span[[2, 0]])
+
+
+def test_an_export_written_before_spans_loads_with_unknown_spans(tmp_path):
+    dataset.save(rows(4), tmp_path / "e")
+    (tmp_path / "e" / "span.npy").unlink()
+    doc = json.loads((tmp_path / "e" / dataset.META).read_text())
+    for k in ("spans", "unaligned"):
+        doc.pop(k)
+    (tmp_path / "e" / dataset.META).write_text(json.dumps(doc))
+    back = dataset.load(tmp_path / "e")
+    assert (back.span == dataset.NO_SPAN).all() and back.meta.spans == "engine"
+
+
+@pytest.mark.parametrize(
+    ("span", "needle"),
+    [
+        (np.zeros((3, 2), np.int32), "rows"),
+        (np.zeros((4, 3), np.int32), "span"),
+        (np.array([[5, 4], [0, 1], [0, 1], [0, 1]], np.int32), "span"),
+        (np.array([[-1, 4], [0, 1], [0, 1], [0, 1]], np.int32), "span"),
+    ],
+)
+def test_malformed_spans_are_refused(span, needle):
+    with pytest.raises(dataset.ExportError, match=needle):
+        rows(4, span=span)
+
+
+def test_the_meta_records_aligned_spans_and_refusals(tmp_path):
+    s = rows(4)
+    from dataclasses import replace
+
+    s = dataset.SyllableSet(replace(s.meta, spans="textgrid:rime", unaligned={"nuclei": 3}),
+                            **{c: getattr(s, c) for c in dataset.COLUMNS})  # fmt: skip
+    dataset.save(s, tmp_path / "e")
+    back = dataset.load(tmp_path / "e")
+    assert back.meta.spans == "textgrid:rime" and back.meta.unaligned == {"nuclei": 3}
