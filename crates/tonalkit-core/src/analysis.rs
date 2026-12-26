@@ -32,4 +32,10 @@ pub struct Analysis {
     #[serde(default)]
     #[cfg_attr(feature = "ffi", uniffi(default = []))]
     pub sonority: Vec<f32>,
+    /// Per frame, the share (0 to 1) of the frame's energy between 50 and 300 Hz: a voice's lowest
+    /// harmonics against the rest, a spectral-tilt cue that drops in creaky voice (ruling R148).
+    /// Only the neural model's input reads it. Empty in an analysis serialised before it existed.
+    #[serde(default)]
+    #[cfg_attr(feature = "ffi", uniffi(default = []))]
+    pub low_band: Vec<f32>,
 }

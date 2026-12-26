@@ -34,6 +34,7 @@ fn analysis(hz: &[Option<f32>], db: &[f32]) -> Analysis {
         voiced_st: vec![],
         issues: vec![],
         sonority: vec![],
+        low_band: Vec::new(),
     }
 }
 
@@ -343,6 +344,305 @@ mod props {
                 }
                 prop_assert!(ch(x, 1).iter().all(|&v| (0.0..=1.0).contains(&v)));
                 prop_assert!(ch(x, 3).iter().all(|&v| (-5.0..=0.0).contains(&v)));
+            }
+        }
+    }
+}
+
+// ---- feature sets (R148) ------------------------------------------------------------------------
+
+const SETS: [FeatureSet; 4] = [
+    FeatureSet::V1,
+    FeatureSet::SPECTRAL,
+    FeatureSet::CONTEXT2,
+    FeatureSet::FULL,
+];
+
+/// `analysis` with sonority and low-band tracks.
+fn spectral(hz: &[Option<f32>], db: &[f32], sonority: &[f32], low: &[f32]) -> Analysis {
+    let mut a = analysis(hz, db);
+    a.sonority = sonority.to_vec();
+    a.low_band = low.to_vec();
+    a
+}
+
+fn with(a: &Analysis, spans: &[TbuSpan], i: usize, set: FeatureSet) -> ToneInput {
+    syllable_inputs_with(a, &register(), spans, set)[i]
+        .clone()
+        .expect("an input")
+}
+
+fn chan(x: &ToneInput, set: FeatureSet, channel: usize) -> &[f32] {
+    let n = set.frames();
+    &x.features[channel * n..(channel + 1) * n]
+}
+
+/// The v1 input inside a wider one: its first five channels, around the target's ±1 blocks.
+fn as_v1(x: &ToneInput, set: FeatureSet) -> Vec<f32> {
+    let skip = (set.context() - 1) * SPAN_FRAMES;
+    (0..CHANNELS)
+        .flat_map(|c| chan(x, set, c)[skip..skip + FRAMES].to_vec())
+        .collect()
+}
+
+fn five_syllables() -> (Analysis, Vec<TbuSpan>) {
+    let mut hz = glide(50, 110.0, 190.0);
+    hz.extend(glide(50, 190.0, 105.0));
+    hz[37] = None;
+    let db: Vec<f32> = (0..100).map(|i| -30.0 + (i % 17) as f32).collect();
+    let son: Vec<f32> = (0..100).map(|i| (i % 10) as f32 / 9.0).collect();
+    let low: Vec<f32> = (0..100).map(|i| (i % 7) as f32 / 10.0).collect();
+    let spans = vec![
+        span(0, 18),
+        span(20, 39),
+        span(41, 60),
+        span(62, 80),
+        span(82, 100),
+    ];
+    (spectral(&hz, &db, &son, &low), spans)
+}
+
+#[test]
+fn every_set_has_its_id_sizes_and_the_v1_constants_stay() {
+    let ids: Vec<&str> = SETS.iter().map(|s| s.id()).collect();
+    assert_eq!(
+        ids,
+        [
+            "tone-features-v1",
+            "tone-features-v2-spectral",
+            "tone-features-v2-context2",
+            "tone-features-v2-context2-spectral",
+        ]
+    );
+    assert_eq!(FeatureSet::V1.id(), FEATURES);
+    let sizes: Vec<(usize, usize, usize)> = SETS
+        .iter()
+        .map(|s| (s.channels(), s.frames(), s.context()))
+        .collect();
+    assert_eq!(sizes, [(5, 96, 1), (7, 96, 1), (5, 160, 2), (7, 160, 2)]);
+    for s in SETS {
+        assert_eq!(FeatureSet::from_id(s.id()), Some(s));
+    }
+    for bad in [
+        "",
+        "tone-features-v2",
+        "tone-features-v3",
+        "TONE-FEATURES-V1",
+        "tone-features-v1 ",
+    ] {
+        assert_eq!(FeatureSet::from_id(bad), None, "{bad:?}");
+    }
+}
+
+#[test]
+fn the_default_entry_point_is_v1() {
+    let (a, spans) = five_syllables();
+    let bits = |v: Vec<Option<ToneInput>>| -> Vec<u32> {
+        v.iter()
+            .flatten()
+            .flat_map(|x| x.features.iter().chain(&x.scalars).map(|f| f.to_bits()))
+            .collect()
+    };
+    assert_eq!(
+        bits(syllable_inputs(&a, &register(), &spans)),
+        bits(syllable_inputs_with(
+            &a,
+            &register(),
+            &spans,
+            FeatureSet::V1
+        ))
+    );
+}
+
+#[test]
+fn v1_is_a_slice_of_every_wider_set_so_one_export_trains_every_arm() {
+    let (a, spans) = five_syllables();
+    for i in 0..spans.len() {
+        let v1 = one(&a, &spans, i);
+        for set in SETS {
+            let x = with(&a, &spans, i, set);
+            assert_eq!(as_v1(&x, set), v1.features, "{} syllable {i}", set.id());
+            assert_eq!(x.scalars, v1.scalars, "{} syllable {i}", set.id());
+        }
+    }
+}
+
+#[test]
+fn context_two_adds_a_block_each_side_and_moves_the_target_to_the_middle() {
+    let (a, spans) = five_syllables();
+    let set = FeatureSet::CONTEXT2;
+    let x = with(&a, &spans, 2, set);
+    assert_eq!(x.features.len(), 5 * 160);
+    for f in 0..160 {
+        let inside = (64..96).contains(&f);
+        assert_eq!(x.target[f], inside, "frame {f}");
+        assert_eq!(
+            chan(&x, set, TARGET_CHANNEL)[f],
+            if inside { 1.0 } else { 0.0 }
+        );
+    }
+    // Every block is a real syllable here: some energy above the silent floor in each.
+    for b in 0..5 {
+        assert!(
+            chan(&x, set, 3)[b * 32..(b + 1) * 32]
+                .iter()
+                .any(|&v| v > -5.0),
+            "block {b}"
+        );
+    }
+    // The second syllable has no syllable two back: that block is silent.
+    let x = with(&a, &spans, 1, set);
+    assert!(chan(&x, set, 3)[..32].iter().all(|&v| v == -5.0));
+    assert!(chan(&x, set, 0)[..32].iter().all(|&v| v == 0.0));
+    assert!(chan(&x, set, 3)[32..64].iter().any(|&v| v > -5.0));
+    // An empty span two ahead is silent too.
+    let mut gappy = spans.clone();
+    gappy[4] = span(90, 90);
+    let x = with(&a, &gappy, 2, set);
+    assert!(chan(&x, set, 3)[128..].iter().all(|&v| v == -5.0));
+}
+
+#[test]
+fn the_sonority_channel_is_the_track_at_each_resampled_frame() {
+    let son: Vec<f32> = (0..64).map(|i| i as f32 / 63.0).collect();
+    let a = spectral(&glide(64, 120.0, 180.0), &[-20.0; 64], &son, &[0.2; 64]);
+    let set = FeatureSet::SPECTRAL;
+    let x = with(&a, &[span(0, 32), span(32, 64)], 0, set);
+    let s = chan(&x, set, SONORITY_CHANNEL);
+    // A 32-frame span maps frame for frame.
+    for j in 0..32 {
+        assert_relative_eq!(s[32 + j], son[j]);
+        assert_relative_eq!(s[64 + j], son[32 + j]);
+    }
+    assert!(
+        s[..32].iter().all(|&v| v == 0.0),
+        "the missing previous block is silent"
+    );
+}
+
+#[test]
+fn the_sonority_channel_is_zero_off_or_without_the_track_and_never_outside_0_1() {
+    let set = FeatureSet::SPECTRAL;
+    let spans = [span(0, 32)];
+    let none = spectral(&glide(32, 120.0, 180.0), &[-20.0; 32], &[], &[]);
+    let x = with(&none, &spans, 0, set);
+    assert!(chan(&x, set, SONORITY_CHANNEL).iter().all(|&v| v == 0.0));
+    assert!(chan(&x, set, LOW_BAND_CHANNEL).iter().all(|&v| v == 0.0));
+    let mut son = vec![0.5; 16];
+    son.extend([f32::NAN, f32::INFINITY, -3.0, 7.0]);
+    let odd = spectral(&glide(32, 120.0, 180.0), &[-20.0; 32], &son, &[0.1; 32]);
+    let s = chan(&with(&odd, &spans, 0, set), set, SONORITY_CHANNEL).to_vec();
+    assert_eq!(&s[32..48], &[0.5; 16]);
+    assert_eq!(&s[48..52], &[0.0, 0.0, 0.0, 1.0]);
+    assert!(s[52..64].iter().all(|&v| v == 0.0), "past the track's end");
+}
+
+#[test]
+fn the_low_band_channel_is_read_against_the_utterances_vowels() {
+    // Vowel frames (sonority >= 0.5) have low-band shares 0.2, 0.4 and 0.6: median 0.4.
+    let son = [0.9, 0.9, 0.9, 0.1, 0.1, 0.1, 0.1, 0.1];
+    let low = [0.2, 0.6, 0.4, 0.9, 0.0, 0.05, 0.4, 0.4];
+    let mut son_t = son.repeat(4);
+    son_t.truncate(32);
+    let low_t = low.repeat(4);
+    let a = spectral(&glide(32, 120.0, 180.0), &[-20.0; 32], &son_t, &low_t);
+    let set = FeatureSet::SPECTRAL;
+    let x = with(&a, &[span(0, 32)], 0, set);
+    let l = chan(&x, set, LOW_BAND_CHANNEL);
+    for j in 0..32 {
+        assert_relative_eq!(l[32 + j], low_t[j] - 0.4, epsilon = 1e-6);
+    }
+}
+
+#[test]
+fn the_low_band_channel_without_vowels_is_raw_and_is_clamped_and_finite() {
+    let set = FeatureSet::SPECTRAL;
+    let spans = [span(0, 4)];
+    let quiet = spectral(
+        &glide(4, 120.0, 180.0),
+        &[-20.0; 4],
+        &[0.1; 4],
+        &[0.3, 0.0, 1.0, 0.5],
+    );
+    let l = chan(&with(&quiet, &spans, 0, set), set, LOW_BAND_CHANNEL).to_vec();
+    // 4 frames resampled to 32: frame k covers 8 resampled frames.
+    assert_relative_eq!(l[32], 0.3);
+    assert_relative_eq!(l[32 + 16], 1.0);
+    let wild = spectral(
+        &glide(4, 120.0, 180.0),
+        &[-20.0; 4],
+        &[0.9; 4],
+        &[0.0, 0.0, 0.0, 9.0],
+    );
+    let l = chan(&with(&wild, &spans, 0, set), set, LOW_BAND_CHANNEL).to_vec();
+    assert!(l.iter().all(|v| v.is_finite() && (-1.0..=1.0).contains(v)));
+    assert_eq!(l[32 + 24], 1.0);
+    let nan = spectral(
+        &glide(4, 120.0, 180.0),
+        &[-20.0; 4],
+        &[0.9; 4],
+        &[f32::NAN; 4],
+    );
+    let l = chan(&with(&nan, &spans, 0, set), set, LOW_BAND_CHANNEL).to_vec();
+    assert!(l.iter().all(|&v| v == 0.0));
+}
+
+#[test]
+fn every_set_gives_the_same_bits_twice() {
+    let (a, spans) = five_syllables();
+    for set in SETS {
+        let one = syllable_inputs_with(&a, &register(), &spans, set);
+        let two = syllable_inputs_with(&a.clone(), &register(), &spans, set);
+        let bits = |v: &[Option<ToneInput>]| -> Vec<u32> {
+            v.iter()
+                .flatten()
+                .flat_map(|x| x.features.iter().chain(&x.scalars).map(|f| f.to_bits()))
+                .collect()
+        };
+        assert_eq!(bits(&one), bits(&two), "{}", set.id());
+    }
+}
+
+#[cfg(not(target_family = "wasm"))]
+mod set_props {
+    use proptest::prelude::*;
+
+    use super::*;
+
+    fn share() -> impl Strategy<Value = f32> {
+        prop_oneof![0.0f32..1.0, Just(f32::NAN), Just(-1.0), Just(3.0)]
+    }
+
+    proptest! {
+        #[test]
+        fn every_set_is_finite_bounded_well_formed_and_contains_v1(
+            hz in prop::collection::vec(prop_oneof![Just(None), (1.0f32..2000.0).prop_map(Some)], 0..160),
+            db in prop::collection::vec(-120.0f32..0.0, 0..160),
+            son in prop::collection::vec(share(), 0..160),
+            low in prop::collection::vec(share(), 0..160),
+            cuts in prop::collection::vec((0u32..170, 0u32..40), 0..7),
+        ) {
+            let a = spectral(&hz, &db, &son, &low);
+            let spans: Vec<TbuSpan> = cuts.iter().map(|&(s, l)| span(s, s + l)).collect();
+            let v1 = syllable_inputs(&a, &register(), &spans);
+            for set in SETS {
+                let out = syllable_inputs_with(&a, &register(), &spans, set);
+                prop_assert_eq!(out.len(), spans.len());
+                for (x, base) in out.iter().zip(&v1) {
+                    prop_assert_eq!(x.is_none(), base.is_none());
+                    let (Some(x), Some(base)) = (x, base) else { continue };
+                    prop_assert_eq!(x.features.len(), set.channels() * set.frames());
+                    prop_assert_eq!(x.target.len(), set.frames());
+                    prop_assert_eq!(x.target.iter().filter(|&&t| t).count(), SPAN_FRAMES);
+                    for v in x.features.iter().chain(&x.scalars) {
+                        prop_assert!(v.is_finite() && v.abs() <= LIMIT);
+                    }
+                    prop_assert_eq!(as_v1(x, set), base.features.clone());
+                    if set.spectral() {
+                        prop_assert!(chan(x, set, SONORITY_CHANNEL).iter().all(|v| (0.0..=1.0).contains(v)));
+                        prop_assert!(chan(x, set, LOW_BAND_CHANNEL).iter().all(|v| (-1.0..=1.0).contains(v)));
+                    }
+                }
             }
         }
     }

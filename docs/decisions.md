@@ -854,6 +854,25 @@ do. A wider run is the cheapest test of capacity. **Cost if wrong.** A wider mod
 the square of W in training time and in the shipped file's size; the library's budget still decides
 what ships.
 
+### R148: Wider feature sets for the neural model, and one export that trains every arm
+
+**Decision.** Besides `tone-features-v1`, `tonalkit_nn::features` builds three wider sets:
+`-spectral` (two more channels per frame: sonority, and a new analysis track, `low_band`, the share
+of the frame's energy between 50 and 300 Hz less the median over the utterance's vowel frames),
+`-context2` (two syllables of context each side, 160 frames) and both. Each adds to v1 and changes
+nothing in it, so v1's input is a slice of every other set's (proved in Rust over random analyses
+and in the harness on a real export). `tkh nn export` writes the widest set by default, `tkh nn
+train --features` trains any arm from it, and `tkh nn eval` scores each model on its own slice of
+the same rows, with each model's difference from the first and a speaker-bootstrap interval. The
+analysis gains `low_band` (serde default empty); only the neural input reads it. **Why.** Width 2
+moved held-out tone ID only 0.642 to 0.647 with train 0.671 against dev 0.639 (DJ, 25 Dec): the
+model underfits at any size, so the input limits it. Creaky tone 3 loses its pitch (R105 unpitches
+it) and tones 1, 2 and 3 are mostly heard as falls, which context and register decide. One export
+for all four arms makes the ablation say which input earns a gain, on identical rows. **Cost if
+wrong.** The low band is a crude creak cue (it also moves with the speaker's pitch and the room,
+which the vowel median only partly removes); the ablation will show if it earns nothing. A full
+export is about 2.3 times v1's size on disk.
+
 ## Data, licensing and the gate
 
 ### R11: The gate is measured on real recordings

@@ -83,6 +83,7 @@ fn analysis_of(spec: &SynthSpec) -> Analysis {
         voiced_st,
         issues: Vec::new(),
         sonority: Vec::new(),
+        low_band: Vec::new(),
     }
 }
 
@@ -111,6 +112,7 @@ fn quiet(frames: usize) -> Analysis {
         voiced_st: Vec::new(),
         issues: Vec::new(),
         sonority: Vec::new(),
+        low_band: Vec::new(),
     }
 }
 

@@ -272,8 +272,17 @@ fn analysis_roundtrips() {
         voiced_st: vec![16.0],
         issues: vec![MeasureIssue::LowSnr],
         sonority: vec![0.5, 0.9],
+        low_band: vec![0.3, 0.1],
     };
     roundtrip(&a);
+    // An analysis serialised before `sonority` or `low_band` existed still reads, with both empty.
+    let mut v = serde_json::to_value(&a).unwrap();
+    let o = v.as_object_mut().unwrap();
+    o.remove("sonority");
+    o.remove("low_band");
+    let old: Analysis = serde_json::from_value(v).unwrap();
+    assert!(old.sonority.is_empty() && old.low_band.is_empty());
+    assert_eq!(old.voiced_st, a.voiced_st);
 }
 
 #[test]

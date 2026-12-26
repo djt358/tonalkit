@@ -15,6 +15,7 @@ from support import gate_corpus, write_manifest
 
 from tonekit_harness import cli, evaluate
 from tonekit_harness.eval_results import load_results
+from tonekit_harness.nn import features as F
 from tonekit_harness.nn import net, neural, train
 from tonekit_harness.repo import repo_root
 
@@ -145,3 +146,57 @@ def test_a_directory_without_a_model_is_refused(tmp_path):
     with pytest.raises(ValueError, match="manifest"):
         neural.NeuralEvidence.load(str(tmp_path))
 
+
+
+# ---- feature sets (R148) ------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def wide_model(tmp_path_factory) -> str:
+    where = tmp_path_factory.mktemp("wide") / "m"
+    data = concat(syllables(200, seed=1, features=F.FULL), syllables(50, seed=2, split="dev", features=F.FULL))
+    opts = train.TrainOptions(epochs=2, batch=32, lr=1e-2, shape=replace(SMALL, features=F.FULL.id))
+    train.write(where, train.train(data, opts), data.meta, opts)
+    return str(where)
+
+
+def test_a_wide_model_gets_its_own_feature_set(wide_model, corpus):
+    _, clips = corpus
+    clip = clips[0]
+    ev = neural.NeuralEvidence.load(wide_model)
+    assert ev.features == F.FULL.id
+    _, pcm = evaluate.read_wav(corpus[0].parent / clip.path, clip.id)
+    analysis = tonalkit_py.analyze(pcm, 16_000)
+    grading = evaluate.grading_target("cmn-standard")
+    external = ev.evidence(analysis, PACK.read_text(), CALIB.read_text(), grading, clip.intended)
+    decoded = json.loads(tonalkit_py.decode(analysis, PACK.read_text(), CALIB.read_text(), json.dumps(grading),
+                                            f"[{evaluate.to_candidate_json(clip.intended)}]"))  # fmt: skip
+    spans = [s["span"] for s in decoded["candidates"][0]["syllables"]]
+    inputs = json.loads(tonalkit_py.nn_inputs(analysis, json.dumps(spans), F.FULL.id))
+    blob = (ev.where / train.WEIGHTS).read_bytes()
+    for entries, x, tone in zip(external, inputs, clip.intended.tones, strict=True):
+        if x is None:
+            assert entries == []
+            continue
+        post = json.loads(tonalkit_py.nn_forward(blob, json.dumps([x])))[0]["posterior"]
+        assert entries == [{"Neural": {"p_correct": post[SMALL.tones.index(tone)], "model": ev.tag}}]
+
+
+def test_a_spectral_model_refuses_an_analysis_without_the_low_band(wide_model, model, corpus):
+    _, clips = corpus
+    clip = clips[0]
+    _, pcm = evaluate.read_wav(corpus[0].parent / clip.path, clip.id)
+    a = json.loads(tonalkit_py.analyze(pcm, 16_000))
+    a.pop("low_band")
+    old = json.dumps(a)
+    grading = evaluate.grading_target("cmn-standard")
+    with pytest.raises(ValueError, match="low-band"):
+        neural.NeuralEvidence.load(wide_model).evidence(old, PACK.read_text(), CALIB.read_text(), grading, clip.intended)
+    # A v1 model never reads it.
+    assert neural.NeuralEvidence.load(model).evidence(old, PACK.read_text(), CALIB.read_text(), grading, clip.intended)
+
+
+def test_the_gate_check_runs_with_a_wide_model(wide_model, corpus, tmp_path):
+    manifest, _ = corpus
+    graded = grade(manifest, tmp_path, "--neural", wide_model, "--beta-neural", "0.5")
+    assert graded

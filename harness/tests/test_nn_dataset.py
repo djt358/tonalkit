@@ -8,8 +8,10 @@ import json
 
 import numpy as np
 import pytest
+from nn_support import meta, syllables
 
 from tonekit_harness.nn import dataset
+from tonekit_harness.nn import features as F
 from tonekit_harness.nn.features import CHANNELS, FRAMES, SCALARS, TARGET, TARGET_MASK
 
 
@@ -135,3 +137,58 @@ def test_mix_counts_rows_speakers_and_clips_by_source_and_transform():
     assert dataset.mix(s)["rows_sha256"] == mix["rows_sha256"], "deterministic"
     other = s.select(np.array([True] * 5 + [False]))
     assert dataset.mix(other)["rows_sha256"] != mix["rows_sha256"]
+
+
+# ---- feature sets (R148) ------------------------------------------------------------------------
+
+
+def test_a_wide_export_round_trips_and_says_its_set(tmp_path):
+    s = syllables(12, features=F.FULL)
+    dataset.save(s, tmp_path / "e")
+    doc = json.loads((tmp_path / "e" / dataset.META).read_text())
+    assert (doc["features"], doc["channels"], doc["frames"]) == (F.FULL.id, 7, 160)
+    back = dataset.load(tmp_path / "e")
+    assert back.meta == s.meta and back.meta.feature_set == F.FULL
+    np.testing.assert_array_equal(back.features, s.features)
+
+
+def test_narrowing_an_export_slices_every_row_and_relabels_its_set():
+    s = syllables(10, features=F.FULL)
+    for want in (F.V1, F.SPECTRAL, F.CONTEXT2):
+        n = s.narrow(want)
+        assert n.meta.features == want.id and n.features.shape[1:] == (want.channels, want.frames)
+        np.testing.assert_array_equal(n.features, F.narrow(s.features, F.FULL, want))
+        for c in dataset.COLUMNS:
+            if c != "features":
+                np.testing.assert_array_equal(getattr(n, c), getattr(s, c))
+        assert n.meta.pack_sha256 == s.meta.pack_sha256
+    assert s.narrow(F.FULL) is s
+
+
+def test_narrowing_to_a_set_the_export_lacks_is_an_error():
+    with pytest.raises(dataset.ExportError, match="export again with a wider --features"):
+        syllables(5).narrow(F.SPECTRAL)
+    with pytest.raises(dataset.ExportError, match="does not contain"):
+        syllables(5, features=F.SPECTRAL).narrow(F.CONTEXT2)
+
+
+def test_rows_that_do_not_match_their_declared_set_are_refused():
+    s = syllables(4, features=F.FULL)
+    cols = {c: getattr(s, c) for c in dataset.COLUMNS}
+    with pytest.raises(dataset.ExportError, match="not tone-features-v1"):
+        dataset.SyllableSet(meta(), **cols)
+    with pytest.raises(dataset.ExportError, match="unknown feature set"):
+        dataset.SyllableSet(meta(features="tone-features-v9"), **cols)
+    # The target channel must be the set's own mask (the middle of five blocks), not v1's position.
+    bad = s.features.copy()
+    bad[:, F.TARGET, :] = 0
+    bad[:, F.TARGET, 32:64] = 1
+    with pytest.raises(dataset.ExportError, match="target"):
+        dataset.SyllableSet(s.meta, **{**cols, "features": bad})
+
+
+def test_an_export_written_before_feature_sets_still_loads_as_v1(tmp_path):
+    dataset.save(syllables(4), tmp_path / "e")
+    doc = json.loads((tmp_path / "e" / dataset.META).read_text())
+    assert doc["features"] == "tone-features-v1"
+    assert dataset.load(tmp_path / "e").meta.features == "tone-features-v1"

@@ -14,6 +14,7 @@ from nn_support import concat, syllables
 
 from tonekit_harness import cli
 from tonekit_harness.nn import dataset, net, safetensors, train
+from tonekit_harness.nn import features as F
 
 SMALL = net.Shape(convs=((8, 5, 1), (8, 3, 2)), hidden=16, tones=("1", "2", "3", "4", "5"))
 FAST = train.TrainOptions(epochs=12, batch=32, lr=1e-2, seed=0, shape=SMALL)
@@ -229,3 +230,79 @@ def test_the_cli_takes_width(tmp_path, data):
                      "--width", "0.5"]) == 0  # fmt: skip
     m = json.loads((tmp_path / "m" / train.MANIFEST).read_text())
     assert m["shape"]["hidden"] == 32
+
+
+# ---- feature sets (R148) ------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def wide():
+    return concat(
+        syllables(300, seed=1, features=F.FULL),
+        syllables(80, seed=2, split="dev", features=F.FULL),
+    )
+
+
+def wide_opts(fs=None, **over):
+    shape = None if fs is None else replace(SMALL, features=fs.id)
+    return replace(FAST, shape=shape, features=None if fs is None else fs.name, **over)
+
+
+@pytest.mark.parametrize("fs", list(F.SETS.values()), ids=lambda s: s.id)
+def test_one_wide_export_trains_every_arm(wide, fs):
+    r = train.train(wide, wide_opts(fs))
+    assert r.shape.features == fs.id
+    assert r.params["conv.0.weight"].shape[1] == fs.channels
+    assert r.history[r.best_epoch - 1].dev_accuracy > 0.8
+
+
+def test_an_arm_is_the_same_run_as_training_on_its_own_export(wide):
+    """Narrowing inside train is exactly narrowing the export first: same rows, same bits."""
+    a = train.train(wide, wide_opts(F.SPECTRAL))
+    b = train.train(wide.narrow(F.SPECTRAL), wide_opts(F.SPECTRAL))
+    for k in a.params:
+        np.testing.assert_array_equal(a.params[k], b.params[k], err_msg=k)
+    assert a.train_mix["rows_sha256"] == b.train_mix["rows_sha256"]
+
+
+def test_without_features_training_reads_the_exports_set(wide):
+    opts = replace(FAST, shape=None, epochs=1)
+    assert train.train(wide, opts).shape.features == F.FULL.id
+    assert train.train(wide.narrow(F.V1), opts).shape.features == F.V1.id
+
+
+def test_an_arm_the_export_lacks_is_an_error(data):
+    with pytest.raises(train.TrainError, match="wider --features"):
+        train.train(data, replace(FAST, shape=None, features="full"))
+
+
+def test_a_given_shape_must_read_the_arm_asked_for(wide):
+    with pytest.raises(train.TrainError, match="reads tone-features-v1"):
+        train.train(wide, replace(FAST, features="full"))
+
+
+def test_an_unknown_arm_is_refused():
+    with pytest.raises(train.TrainError, match="unknown feature set"):
+        replace(FAST, features="v9").check()
+
+
+def test_the_manifest_and_weights_name_the_arm(tmp_path, wide):
+    opts = wide_opts(F.CONTEXT2)
+    train.write(tmp_path / "m", train.train(wide, opts), wide.meta, opts)
+    manifest = json.loads((tmp_path / "m" / train.MANIFEST).read_text())
+    assert manifest["features"] == F.CONTEXT2.id
+    assert manifest["export"]["features"] == F.FULL.id
+    _, meta = safetensors.decode((tmp_path / "m" / train.WEIGHTS).read_bytes())
+    assert meta["tonalkit.features"] == F.CONTEXT2.id and meta["tonalkit.frames"] == "160"
+
+
+def test_the_cli_takes_features(tmp_path, wide, capsys):
+    dataset.save(wide, tmp_path / "e")
+    assert cli.main(["nn", "train", str(tmp_path / "e"), "--out", str(tmp_path / "m"), "--epochs", "1",
+                     "--features", "spectral"]) == 0  # fmt: skip
+    assert "on tone-features-v2-spectral" in capsys.readouterr().out
+    assert json.loads((tmp_path / "m" / train.MANIFEST).read_text())["features"] == F.SPECTRAL.id
+    dataset.save(wide.narrow(F.V1), tmp_path / "v1")
+    assert cli.main(["nn", "train", str(tmp_path / "v1"), "--out", str(tmp_path / "m2"), "--epochs", "1",
+                     "--features", "full"]) == 1  # fmt: skip
+    assert "wider --features" in capsys.readouterr().err

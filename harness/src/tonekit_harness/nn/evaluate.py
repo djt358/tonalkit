@@ -29,7 +29,7 @@ import tonalkit_py
 
 from ..atomic import write_text_atomic
 from . import dataset, net, safetensors
-from .features import FEATURES
+from .features import SETS
 from .train import MANIFEST, MODEL_SCHEMA, WEIGHTS
 
 BAR = 0.05
@@ -65,6 +65,9 @@ class ModelScore(Scored):
     synthetic_accuracy: float | None = None
     clears: bool = False
     verdict: str = ""
+    features: str = "tone-features-v1"  # the feature set it reads (R148)
+    # against the first model, on the same rows: (delta, 95% low, 95% high) over speaker resamples
+    vs_first: tuple[float, float, float] | None = None
 
 
 @dataclass(frozen=True)
@@ -123,8 +126,8 @@ def load_model(where: str | Path) -> tuple[bytes, dict]:
         raise EvalError(f"{where}: not a trained model (no {Path(e.filename).name}; no manifest or weights)") from None
     except (OSError, json.JSONDecodeError) as e:
         raise EvalError(f"{where}: cannot read the model: {e}") from e
-    if manifest.get("schema") != MODEL_SCHEMA or manifest.get("features") != FEATURES:
-        raise EvalError(f"{where}: manifest is not a {MODEL_SCHEMA} model on {FEATURES}")
+    if manifest.get("schema") != MODEL_SCHEMA or manifest.get("features") not in SETS:
+        raise EvalError(f"{where}: manifest is not a {MODEL_SCHEMA} model on a known feature set ({', '.join(SETS)})")
     if hashlib.sha256(blob).hexdigest() != manifest.get("weights_sha256"):
         raise EvalError(f"{where}: the weights do not match the manifest's weights_sha256")
     return blob, manifest
@@ -152,7 +155,9 @@ def rust_posteriors(blob: bytes, s: dataset.SyllableSet) -> np.ndarray:
 def _parity(blob: bytes, manifest: dict, s: dataset.SyllableSet, rust: np.ndarray) -> float:
     params, _ = safetensors.decode(blob)
     sh = manifest["shape"]
-    shape = net.Shape(tuple(tuple(c) for c in sh["convs"]), sh["hidden"], tuple(manifest["tones"]), sh["targets"])
+    shape = net.Shape(
+        tuple(tuple(c) for c in sh["convs"]), sh["hidden"], tuple(manifest["tones"]), sh["targets"], manifest["features"]
+    )
     n = min(PARITY_ROWS, len(s))
     ours = net.predict(shape, params, np.asarray(s.features[:n], np.float32), np.asarray(s.scalars[:n], np.float32))
     return float(np.abs(ours.posterior - rust[:n]).max()) if n else 0.0
@@ -174,11 +179,17 @@ def evaluate(s: dataset.SyllableSet, models: list[str], *, split: str = "heldout
     template_ok = np.asarray(rows.template) == labels
     template = _scored(template_ok, labels, rows.speaker, tones)
     scores = []
+    first_ok: np.ndarray | None = None
     for where in models:
         blob, manifest = load_model(where)
         if tuple(manifest["tones"]) != tones:
             raise EvalError(f"{where}: the model's tones {manifest['tones']} are not the export's {list(tones)}")
-        post = rust_posteriors(blob, rows)
+        fs = SETS[manifest["features"]]
+        try:  # each model reads its own slice of the same rows (R148)
+            model_rows, model_synth = rows.narrow(fs), synth_rows.narrow(fs)
+        except dataset.ExportError as e:
+            raise EvalError(f"{where}: {e}") from None
+        post = rust_posteriors(blob, model_rows)
         pred = post.argmax(axis=1)
         ok = pred == labels
         sc = _scored(ok, labels, rows.speaker, tones)
@@ -188,16 +199,23 @@ def evaluate(s: dataset.SyllableSet, models: list[str], *, split: str = "heldout
         better = sum(ok[rows.speaker == sp].mean() > template_ok[rows.speaker == sp].mean() for sp in per_speaker)
         synth_acc = None
         if len(synth_rows):
-            synth_acc = float((rust_posteriors(blob, synth_rows).argmax(axis=1) == synth_rows.label).mean())
+            synth_acc = float((rust_posteriors(blob, model_synth).argmax(axis=1) == model_synth.label).mean())
         delta = sc.accuracy - template.accuracy
+        vs_first = None
+        if first_ok is None:
+            first_ok = ok
+        else:
+            d = float(ok.mean() - first_ok.mean())
+            vs_first = (d, *_bootstrap(ok, first_ok, rows.speaker))
         scores.append(
             ModelScore(
                 accuracy=sc.accuracy, per_tone=sc.per_tone, speakers=sc.speakers, name=str(where),
                 data_mix=manifest["data_mix"], synthetic_train_rows=manifest["train"]["synthetic_rows"],
                 train_rows=manifest["train"]["rows"], delta=delta,
                 delta_ci=_bootstrap(ok, template_ok, rows.speaker), speakers_better=int(better),
-                confusion=confusion.tolist(), parity_max_diff=_parity(blob, manifest, rows, post),
+                confusion=confusion.tolist(), parity_max_diff=_parity(blob, manifest, model_rows, post),
                 synthetic_accuracy=synth_acc, clears=clears(delta, bar), verdict=_verdict(delta, bar),
+                features=fs.id, vs_first=vs_first,
             )  # fmt: skip
         )
     return EvalReport(split, len(rows), len(synth_rows), bar, s.meta, template, scores)
@@ -222,19 +240,27 @@ def report(r: EvalReport) -> str:
         lines.append("- note: dev chose the epoch each model kept, so these numbers flatter the model; use heldout")
     lines += [
         "",
-        "| Model | Data mix | Train rows (synthetic) | Accuracy | Δ vs templates | Δ 95% (speakers) | Speakers better |"
-        " Per speaker min / median / max | Synthetic rows | Rust vs numpy |",
-        "|---|---|---|---|---|---|---|---|---|---|",
-        f"| templates | n/a | n/a | {r.template.accuracy:.3f} | n/a | n/a | n/a | "
+        "| Model | Features | Data mix | Train rows (synthetic) | Accuracy | Δ vs templates | Δ 95% (speakers) |"
+        " Speakers better | Per speaker min / median / max | Synthetic rows | Rust vs numpy |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
+        f"| templates | n/a | n/a | n/a | {r.template.accuracy:.3f} | n/a | n/a | n/a | "
         f"{r.template.speakers[1]:.3f} / {r.template.speakers[2]:.3f} / {r.template.speakers[3]:.3f} | n/a | n/a |",
     ]
     for m in r.models:
         lines.append(
-            f"| {Path(m.name).name} | {m.data_mix} | {m.train_rows} ({m.synthetic_train_rows}) | {m.accuracy:.3f} | "
+            f"| {Path(m.name).name} | {m.features} | {m.data_mix} | {m.train_rows} ({m.synthetic_train_rows}) | {m.accuracy:.3f} | "
             f"{100 * m.delta:+.1f} | {100 * m.delta_ci[0]:+.1f} to {100 * m.delta_ci[1]:+.1f} | "
             f"{m.speakers_better}/{m.speakers[0]} | {m.speakers[1]:.3f} / {m.speakers[2]:.3f} / {m.speakers[3]:.3f} | "
             f"{_pct(m.synthetic_accuracy)} | {m.parity_max_diff:.1e} |"
         )
+    others = [m for m in r.models if m.vs_first is not None]
+    if others:
+        first = Path(r.models[0].name).name
+        lines += ["", f"## Against {first} (same rows; Δ 95% over speaker resamples)", "",
+                  "| Model | Features | Δ accuracy | Δ 95% |", "|---|---|---|---|"]  # fmt: skip
+        for m in others:
+            d, lo, hi = m.vs_first
+            lines.append(f"| {Path(m.name).name} | {m.features} | {100 * d:+.1f} | {100 * lo:+.1f} to {100 * hi:+.1f} |")
     lines += ["", "## Per tone", "", "| Tone | templates | " + " | ".join(Path(m.name).name for m in r.models) + " |",
               "|---|---|" + "---|" * len(r.models)]  # fmt: skip
     for t in tones:

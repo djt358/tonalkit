@@ -10,6 +10,7 @@ import pytest
 import tonalkit_py
 
 from tonekit_harness.nn import net, safetensors
+from tonekit_harness.nn import features as F
 from tonekit_harness.nn.features import CHANNELS, FRAMES, SCALARS, TARGET_MASK
 
 SMALL = net.Shape(convs=((6, 5, 1), (8, 3, 2)), hidden=12, tones=("1", "2", "3"), targets=3)
@@ -183,3 +184,33 @@ def test_rust_refuses_a_file_whose_sizes_disagree():
     meta = net.metadata(SMALL, lect="cmn") | {"tonalkit.scalars": "9"}
     with pytest.raises(ValueError, match="fc.weight"):
         tonalkit_py.nn_forward(safetensors.encode(p, meta), "[]")
+
+
+# ---- feature sets (R148) ------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("fs", [F.SPECTRAL, F.CONTEXT2, F.FULL], ids=lambda s: s.id)
+def test_a_wide_input_model_matches_rust_and_declares_its_set(fs):
+    shape = net.Shape(convs=((8, 5, 1), (8, 3, 2)), hidden=16, tones=("1", "2", "3", "4", "5"), features=fs.id)
+    p = net.init(shape, 5)
+    assert p["conv.0.weight"].shape == (8, fs.channels, 5)
+    meta = net.metadata(shape, lect="cmn")
+    assert meta["tonalkit.features"] == fs.id
+    assert (meta["tonalkit.in_channels"], meta["tonalkit.frames"]) == (str(fs.channels), str(fs.frames))
+    rng = np.random.default_rng(1)
+    x = rng.normal(0, 1, (6, fs.channels, fs.frames)).astype(np.float32)
+    x[:, F.TARGET, :] = fs.target_mask
+    s = rng.normal(0, 1, (6, SCALARS)).astype(np.float32)
+    inputs = json.dumps(
+        [{"features": xi.reshape(-1).tolist(), "target": fs.target_mask.astype(bool).tolist(), "scalars": si.tolist()}
+         for xi, si in zip(x, s, strict=True)]  # fmt: skip
+    )
+    rust = json.loads(tonalkit_py.nn_forward(safetensors.encode(p, meta), inputs))
+    np.testing.assert_allclose(net.predict(shape, p, x, s).posterior, [r["posterior"] for r in rust], atol=1e-5)
+
+
+def test_the_default_shape_takes_a_feature_set_and_refuses_an_unknown_one():
+    assert net.Shape.default(("1", "2")).features == F.FEATURES
+    assert net.Shape.default(("1", "2"), features=F.FULL.id).feature_set == F.FULL
+    with pytest.raises(ValueError, match="unknown feature set"):
+        net.Shape.default(("1", "2"), features="tone-features-v9")

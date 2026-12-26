@@ -70,9 +70,33 @@ impl Biquad {
 /// Non-finite samples count as silence. A vowel reads about 0.5 to 1, a fricative or room rumble
 /// under 0.3, and white noise about 0.23 (the band's share of the spectrum).
 pub fn sonority(pcm: &[f32]) -> Vec<f32> {
+    band_share(pcm, BAND_LOW_HZ, BAND_HIGH_HZ)
+}
+
+/// The bottom of the low band (Hz): below it is DC drift and the lowest rumble.
+const LOW_BAND_FROM_HZ: f64 = 50.0;
+/// The top of the low band (Hz): a voice's lowest harmonics, below every vowel's first formant.
+const LOW_BAND_TO_HZ: f64 = 300.0;
+
+/// Per frame, the share (0 to 1) of the signal's energy that lies between 50 and 300 Hz, over the
+/// same windows as [`sonority`], with the same filters (a second-order high-pass at 50 Hz, then
+/// two low-pass sections at 300 Hz).
+///
+/// It is a spectral-tilt cue for the neural model's input (R148): creaky voice weakens a vowel's
+/// lowest harmonics against its formants, and its pitch is often too low or irregular for the f0
+/// track to keep (ruling R105 unpitches it), so this share drops where the pitch channel goes
+/// blank. It depends on the speaker's pitch and the room as well, so the model reads it against
+/// the utterance's own vowels. A silent frame reads 0; white noise about 0.03.
+pub fn low_band(pcm: &[f32]) -> Vec<f32> {
+    band_share(pcm, LOW_BAND_FROM_HZ, LOW_BAND_TO_HZ)
+}
+
+/// Per frame, the share of the signal's power in `from_hz..to_hz`: high-passed once at `from_hz`
+/// and low-passed twice at `to_hz`, against the whole signal.
+fn band_share(pcm: &[f32], from_hz: f64, to_hz: f64) -> Vec<f32> {
     let x: Vec<f64> = pcm.iter().map(|&v| finite_or_silence(v)).collect();
-    let high = Biquad::butterworth(BAND_LOW_HZ, true).run(&x);
-    let low = Biquad::butterworth(BAND_HIGH_HZ, false);
+    let high = Biquad::butterworth(from_hz, true).run(&x);
+    let low = Biquad::butterworth(to_hz, false);
     let band = low.run(&low.run(&high));
     frame_power(&band)
         .into_iter()
@@ -135,6 +159,65 @@ mod tests {
         let s = sonority(&noise);
         let mean = s[5..s.len() - 5].iter().sum::<f32>() / (s.len() - 10) as f32;
         assert!((0.15..0.3).contains(&mean), "{mean}");
+    }
+
+    #[test]
+    fn low_band_one_value_per_frame() {
+        assert_eq!(low_band(&tone(150.0, 4800)).len(), 4800 / HOP + 1);
+        assert_eq!(low_band(&[]).len(), 1);
+    }
+
+    #[test]
+    fn the_low_band_reads_the_lowest_harmonics_high_and_formants_low() {
+        assert!(middle(&low_band(&tone(100.0, 8000))) > 0.9);
+        // Two Butterworth sections at 300 Hz pass (1 / (1 + (2/3)^4))^2 = 0.7 of the power at 200.
+        assert!(middle(&low_band(&tone(200.0, 8000))) > 0.6);
+        assert!(middle(&low_band(&tone(1000.0, 8000))) < 0.05);
+        // Below the band: DC drift and the lowest rumble.
+        assert!(middle(&low_band(&tone(15.0, 16000))) < 0.1);
+        let edge = middle(&low_band(&tone(300.0, 8000)));
+        assert!((0.15..0.35).contains(&edge), "{edge}");
+    }
+
+    #[test]
+    fn white_noise_has_little_low_band_energy() {
+        let mut state = 0x9E37_79B9_7F4A_7C15_u64;
+        let noise: Vec<f32> = (0..16000)
+            .map(|_| {
+                state ^= state << 13;
+                state ^= state >> 7;
+                state ^= state << 17;
+                (state as f64 / u64::MAX as f64 - 0.5) as f32
+            })
+            .collect();
+        let s = low_band(&noise);
+        let mean = s[5..s.len() - 5].iter().sum::<f32>() / (s.len() - 10) as f32;
+        assert!((0.01..0.06).contains(&mean), "{mean}");
+    }
+
+    #[test]
+    fn a_low_voice_reads_higher_than_the_same_voice_with_its_fundamental_gone() {
+        // A 70 Hz pulse train (every harmonic equal) against the same train without its lowest
+        // three harmonics: the share falls, as it does when creak weakens the low harmonics.
+        let n = 8000;
+        let voice = |from: usize| -> Vec<f32> {
+            (0..n)
+                .map(|k| {
+                    let t = k as f64 / f64::from(SAMPLE_RATE);
+                    (from..=40)
+                        .map(|h| (TAU * 70.0 * h as f64 * t).sin())
+                        .sum::<f64>() as f32
+                        * 0.02
+                })
+                .collect()
+        };
+        assert!(middle(&low_band(&voice(1))) > middle(&low_band(&voice(4))) + 0.05);
+    }
+
+    #[test]
+    fn low_band_silence_and_non_finite_samples_read_zero() {
+        assert!(low_band(&[0.0; 3200]).iter().all(|&v| v == 0.0));
+        assert!(low_band(&[f32::NAN; 3200]).iter().all(|&v| v == 0.0));
     }
 
     #[test]

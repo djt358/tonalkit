@@ -372,6 +372,7 @@ pub(crate) mod test_support {
             voiced_st: Vec::new(),
             issues: Vec::new(),
             sonority: Vec::new(),
+            low_band: Vec::new(),
         }
     }
 
