@@ -12,7 +12,7 @@ import hashlib
 import json
 import shutil
 from collections import Counter
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
@@ -23,6 +23,7 @@ SCHEMA = "tonalkit.nn-export.v1"
 META = "export.json"
 SPLITS = ("calib", "dev", "heldout", "gate")
 NOT_HEARD = -1
+NO_SPAN = -1  # a span an export written before R152 did not record
 COLUMNS = (
     "features",  # n × channels × frames float32 in meta.features (tonalkit_py.nn_inputs)
     "scalars",  # n × SCALARS float32
@@ -35,6 +36,7 @@ COLUMNS = (
     "source",  # the clip's data-register source id
     "synthetic",  # bool
     "transform",  # the synthetic family that made it; "" for a real recording
+    "span",  # n × 2 int32: the syllable's [start, end) frames the input was cut from (R152), or NO_SPAN
 )
 _STRINGS = ("speaker", "split", "clip", "source", "transform")
 
@@ -56,6 +58,8 @@ class ExportMeta:
     clips: int
     skipped_empty: int  # syllables whose span was empty: no input, so in neither model's count
     features: str = FEATURES  # the feature set's id (R150)
+    spans: str = "engine"  # where the spans came from: the engine's decode, or "textgrid:<part>" (R152)
+    unaligned: dict[str, int] = field(default_factory=dict)  # clips the aligner's spans refused, by reason
 
     @property
     def feature_set(self) -> FeatureSet:
@@ -83,8 +87,11 @@ class SyllableSet:
     source: np.ndarray
     synthetic: np.ndarray
     transform: np.ndarray
+    span: np.ndarray | None = None  # None: not recorded (NO_SPAN on every row)
 
     def __post_init__(self) -> None:
+        if self.span is None:
+            object.__setattr__(self, "span", np.full((len(self.label), 2), NO_SPAN, np.int32))
         _check(self)
 
     def __len__(self) -> int:
@@ -116,6 +123,12 @@ def _check(s: SyllableSet) -> None:
             raise ExportError(f"column {c!r} has {len(getattr(s, c))} rows, label has {n}")
     if s.meta.features not in SETS:
         raise ExportError(f"unknown feature set {s.meta.features!r}")
+    if s.span.ndim != 2 or s.span.shape[1] != 2:
+        raise ExportError(f"span is {s.span.shape}, not n × 2")
+    unknown = (s.span == NO_SPAN).all(axis=1)
+    known = s.span[~unknown]
+    if (known < 0).any() or (known[:, 1] < known[:, 0]).any():
+        raise ExportError("a span starts before frame 0 or ends before it starts")
     fs = s.meta.feature_set
     if s.features.shape[1:] != (fs.channels, fs.frames) or s.scalars.shape[1:] != (SCALARS,):
         raise ExportError(f"features are {s.features.shape[1:]}, scalars {s.scalars.shape[1:]}: not {fs.id}")
@@ -173,15 +186,21 @@ def load(where: Path, *, mmap: bool = False) -> SyllableSet:
     if doc.get("features") not in SETS:
         known = ", ".join(SETS)
         raise ExportError(f"{where}: feature set {doc.get('features')!r} is not one this harness reads ({known}); export again")
-    fields = {k: doc[k] for k in ExportMeta.__dataclass_fields__}
+    fields = {k: doc[k] for k in ExportMeta.__dataclass_fields__ if k in doc}
     fields["tones"] = tuple(fields["tones"])
     cols = {}
     for c in COLUMNS:
+        if c == "span" and not (where / "span.npy").exists():
+            continue  # written before R152: unknown spans
         try:
             cols[c] = np.load(where / f"{c}.npy", allow_pickle=False, mmap_mode="r" if mmap else None)
         except (OSError, ValueError) as e:
             raise ExportError(f"{where}: cannot read column {c!r}: {e}") from e
-    return SyllableSet(ExportMeta(**fields), **cols)
+    try:
+        meta = ExportMeta(**fields)
+    except TypeError as e:
+        raise ExportError(f"{where}: {META} lacks a field: {e}") from None
+    return SyllableSet(meta, **cols)
 
 
 def mix(s: SyllableSet) -> dict:

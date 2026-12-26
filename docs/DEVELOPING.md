@@ -197,6 +197,13 @@ PATH --suspects clips.txt` slices its errors and lists clips for a rater; `tkh r
 aishell3 --rater CODE --clips clips.txt` makes the batch, and after `tkh rate import`, `tkh nn
 diagnose ... --rated <batch dir>` reads the answers against each kind of error.
 
+To test the engine's spans directly ([R152](decisions.md)): `tkh nn align-prep --select ... --transcripts
+<data_aishell3> --out DIR` writes a corpus for the Montreal Forced Aligner, `mfa align` writes its
+TextGrids, `tkh nn export ... --spans-from <textgrids>` cuts syllables at them, and `tkh nn spans
+ENGINE_EXPORT ALIGNED_EXPORT --engine-model A --aligned-model B` compares the two on the same rows.
+`harness/scripts/gate_sweep_breakdown.py` splits a gate sweep's change by speaker and into
+within-pair against cross-pair separation.
+
 Each epoch prints train accuracy (on a fixed sample) beside dev accuracy: close together means the
 model underfits, far apart that it overfits. `--width 2` doubles every channel count to test
 capacity ([R147](decisions.md)); it trains about four times slower.
