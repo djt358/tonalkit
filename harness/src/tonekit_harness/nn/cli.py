@@ -1,8 +1,8 @@
-"""`tkh nn export | train | eval | diagnose`: the neural tone model's offline pipeline (R141)."""
+"""`tkh nn export | train | eval | diagnose | align-prep | spans`: the neural tone model's offline pipeline (R141)."""
 
 from __future__ import annotations
 
-from . import diagnose, evaluate, export, train
+from . import align_prep, diagnose, evaluate, export, spans, train
 
 
 def register(subparsers) -> None:
@@ -12,3 +12,5 @@ def register(subparsers) -> None:
     train.register(actions)
     evaluate.register(actions)
     diagnose.register(actions)
+    align_prep.register(actions)
+    spans.register(actions)

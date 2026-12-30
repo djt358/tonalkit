@@ -6,7 +6,9 @@ intended reading decoded for its syllable spans, `tonalkit_py.nn_inputs` on thos
 features inference computes), the tone the speaker produced as the label, and what the pack heard
 on each syllable as an argmax (`--heard-threshold 0`, R136): the fitted templates' answer the
 model must beat, on exactly the same syllables. A syllable whose span is empty has no input and
-is counted, not exported.
+is counted, not exported. Each row records its span; `--spans-from` takes the spans from an
+independent aligner's TextGrids instead of the decode (R152), leaving out and counting the clips
+they cannot split, while the templates' answer still comes from the engine's own decode.
 
 Synthetic clips are refused unless `--allow-synthetic` is given; with it they are exported with
 their source and transform (the synthetic family), so training can leave them out or count them
@@ -20,8 +22,10 @@ import argparse
 import json
 import sys
 import tomllib
+from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -47,7 +51,7 @@ from ..registry import RefusalError, SelectionError
 from ..registry.selection import Selection
 from ..registry.runs import selection_from
 from ..registry.selectors import add_select_option
-from . import dataset
+from . import aligned, dataset
 from .features import FULL, SCALARS, SETS, FeatureSet, feature_set
 
 
@@ -72,22 +76,62 @@ def _map(fn: Callable, items: Iterable, jobs: int) -> list:
         return list(pool.map(fn, items))
 
 
+@dataclass(frozen=True)
+class AlignedSpans:
+    """Spans from an independent aligner's TextGrids instead of the engine's decode (R152)."""
+
+    textgrids: Path  # <dir>/<speaker>/<utterance>.TextGrid, as MFA writes the align-prep corpus
+    part: str = "rime"
+
+    @property
+    def label(self) -> str:
+        return f"textgrid:{self.part}"
+
+    def textgrid(self, clip: Clip) -> Path:
+        """`<dir>/<speaker>/<utterance>.TextGrid`, or `<dir>/<utterance>.TextGrid` if the aligner
+        wrote its output flat."""
+        speaker, utterance = clip.speaker.rsplit("/", 1)[-1], clip.id.rsplit("/", 1)[-1]
+        nested = self.textgrids / speaker / f"{utterance}.TextGrid"
+        flat = self.textgrids / f"{utterance}.TextGrid"
+        return flat if not nested.exists() and flat.exists() else nested
+
+    def spans(self, clip: Clip, analysis: dict) -> list[dict]:
+        path = self.textgrid(clip)
+        try:
+            blob = path.read_bytes()
+        except FileNotFoundError:
+            raise aligned.AlignError("no textgrid", f"{clip.id}: no {path}") from None
+        frames = len(analysis["sonority"])
+        if len(clip.intended.labels) != len(clip.intended.tones):
+            raise aligned.AlignError("transcript", f"{clip.id}: the manifest row has no pinyin for every syllable")
+        return aligned.clip_spans(blob, clip.intended.labels, frames=frames, part=self.part)
+
+
 def _clip_rows(
-    clip: Clip, grader: Grader, register_json: str | None, tones: list[str], fs: FeatureSet
-) -> tuple[list[dict], int]:
-    """The rows of one clip, and how many of its syllables had an empty span."""
+    clip: Clip, grader: Grader, register_json: str | None, tones: list[str], fs: FeatureSet,
+    spans_from: AlignedSpans | None = None,
+) -> tuple[list[dict], int, str | None]:  # fmt: skip
+    """The rows of one clip, how many of its syllables had an empty span, and why the aligner's
+    spans refused the clip (then no rows), if they did."""
     analysis = grader.analysis(clip, register_json)
-    if fs.spectral and not json.loads(analysis).get("low_band"):
+    parsed = json.loads(analysis)
+    if fs.spectral and not parsed.get("low_band"):
         raise EvalError(f"{clip.id}: the analysis has no low-band track (made by an older build?); export with --no-cache")
     result, _ = grader.assess(clip, analysis)
     try:
-        decoded = json.loads(
-            tonalkit_py.decode(
-                analysis, grader.pack_toml, grader.calib_json,
-                json.dumps(grading_target(grader.accent_of(clip))), f"[{to_candidate_json(clip.intended)}]",
-            )  # fmt: skip
-        )
-        spans = [s["span"] for s in decoded["candidates"][0]["syllables"]]
+        if spans_from is None:
+            decoded = json.loads(
+                tonalkit_py.decode(
+                    analysis, grader.pack_toml, grader.calib_json,
+                    json.dumps(grading_target(grader.accent_of(clip))), f"[{to_candidate_json(clip.intended)}]",
+                )  # fmt: skip
+            )
+            spans = [s["span"] for s in decoded["candidates"][0]["syllables"]]
+        else:
+            try:
+                spans = spans_from.spans(clip, parsed)
+            except aligned.AlignError as e:
+                return [], 0, e.reason
         inputs = json.loads(tonalkit_py.nn_inputs(analysis, json.dumps(spans), fs.id))
     except ValueError as e:
         raise EvalError(f"{clip.id}: {e}") from e
@@ -107,8 +151,9 @@ def _clip_rows(
             "label": tones.index(tone),
             "template": dataset.NOT_HEARD if graded.heard is None else tones.index(graded.heard),
             "syllable": i,
+            "span": (int(spans[i]["start_frame"]), int(spans[i]["end_frame"])),
         })  # fmt: skip
-    return rows, empty
+    return rows, empty, None
 
 
 def export(
@@ -123,6 +168,7 @@ def export(
     selection_text: str = "",
     register: dict | None = None,
     features: FeatureSet = FULL,
+    spans_from: AlignedSpans | None = None,
 ) -> dataset.SyllableSet:
     clips = selection.grading_clips()
     refuse_synthetic([c.id for c in clips if c.synthetic is not None], allow=allow_synthetic)
@@ -139,14 +185,17 @@ def export(
     if register_from == "speaker" and jobs > 1:  # warm the cache the leave-one-out registers read
         _map(lambda c: grader.analysis(c, None), clips, jobs)
     registers, _ = clip_registers(clips, grader, register_from)
-    per_clip = _map(lambda c: _clip_rows(c, grader, registers[c.id], tones, features), clips, jobs)
+    per_clip = _map(lambda c: _clip_rows(c, grader, registers[c.id], tones, features, spans_from), clips, jobs)
     split_of = {q: s.split for q, s in selection.speakers.items()}
     cols: dict[str, list] = {c: [] for c in dataset.COLUMNS}
     skipped = 0
-    for clip, (rows, empty) in zip(clips, per_clip, strict=True):
+    unaligned: Counter[str] = Counter()
+    for clip, (rows, empty, refused) in zip(clips, per_clip, strict=True):
         skipped += empty
+        if refused is not None:
+            unaligned[refused] += 1
         for r in rows:
-            for k in ("features", "scalars", "label", "template", "syllable"):
+            for k in ("features", "scalars", "label", "template", "syllable", "span"):
                 cols[k].append(r[k])
             cols["speaker"].append(clip.speaker)
             cols["split"].append(split_of[clip.speaker])
@@ -159,7 +208,8 @@ def export(
         tones=tuple(tones), lect=str(tomllib.loads(files.pack_toml)["pack"]["lect"]), pack=str(pack),
         pack_sha256=files.pack_sha256, calib_sha256=files.calib_sha256, tonalkit_py=tonalkit_py_fingerprint(),
         register_from=register_from, selection=selection_text, clips=len(clips), skipped_empty=skipped,
-        features=features.id,
+        features=features.id, spans="engine" if spans_from is None else spans_from.label,
+        unaligned={r: unaligned[r] for r in aligned.REASONS if unaligned[r]},
     )  # fmt: skip
     return dataset.SyllableSet(
         meta=meta,
@@ -174,6 +224,7 @@ def export(
         source=np.asarray(cols["source"], str),
         synthetic=np.asarray(cols["synthetic"], bool),
         transform=np.asarray(cols["transform"], str),
+        span=np.asarray(cols["span"], np.int32).reshape(n, 2),
     )
 
 
@@ -187,6 +238,7 @@ def _run(args: argparse.Namespace) -> int:
             register_from=args.register_from, allow_synthetic=args.allow_synthetic, jobs=args.jobs,
             cache_dir=None if args.no_cache else DEFAULT_CACHE_DIR, selection_text=text, register=register,
             features=feature_set(args.features),
+            spans_from=None if args.spans_from is None else AlignedSpans(Path(args.spans_from), args.span_part),
         )  # fmt: skip
         dataset.save(s, Path(args.out))
     except (ExportRunError, EvalError, SelectionError, RegistryError, RefusalError, ManifestError,
@@ -197,7 +249,9 @@ def _run(args: argparse.Namespace) -> int:
     splits = ", ".join(f"{k} {int((s.split == k).sum())}" for k in dataset.SPLITS if (s.split == k).any())
     print(
         f"exported {m['rows']} syllables of {s.meta.clips} clips, {m['speakers']} speakers ({splits or 'none'}); "
-        f"{s.meta.skipped_empty} with no span left out; features {s.meta.features}\n  {args.out}\n"
+        f"{s.meta.skipped_empty} with no span left out; features {s.meta.features}; spans {s.meta.spans}"
+        + "".join(f"\n  clips the aligner's spans refused: {k} {v}" for k, v in s.meta.unaligned.items())
+        + f"\n  {args.out}\n"
         f"  then: uv run tkh nn train {args.out} --out <model dir>"
     )
     return 0
@@ -215,6 +269,11 @@ def register(actions) -> None:
     p.add_argument("--allow-synthetic", action="store_true", help="export synthetic clips too, flagged (R139)")
     p.add_argument("--features", default=FULL.name, choices=[f.name for f in SETS.values()],
                    help="feature set (R150; default full: every other set is a slice of it, so one export trains every arm)")  # fmt: skip
+    p.add_argument("--spans-from", metavar="DIR",
+                   help="cut each syllable at an independent aligner's TextGrid (DIR/<speaker>/<utterance>.TextGrid) "
+                        "instead of the engine's decode; clips it cannot split are left out and counted (R152)")  # fmt: skip
+    p.add_argument("--span-part", choices=aligned.PARTS, default="rime",
+                   help="with --spans-from: each span is the syllable's rime (default) or the whole syllable")
     p.add_argument("--jobs", type=int, default=1, help="threads analysing clips (default 1)")
     p.add_argument("--no-cache", action="store_true", help="neither read nor write the analysis cache")
     p.add_argument("--register", help="data register (default: data-register.csv at the repository root)")
