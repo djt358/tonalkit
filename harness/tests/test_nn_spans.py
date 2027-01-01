@@ -341,3 +341,55 @@ def test_spans_cli_end_to_end(corpus, tmp_path, capsys):
     assert cli.main(["nn", "spans", str(engine_dir), str(engine_dir), "--engine-model", str(models["engine"]),
                      "--split", split, "--report", str(report)]) == 1  # fmt: skip
     assert "--spans-from" in capsys.readouterr().err
+
+
+# ---- controls (R153) -------------------------------------------------------------------------
+
+
+def test_clip_lengths_are_one_more_than_the_highest_index_in_the_clip():
+    s = with_spans(syllables(12, seed=9), 5)  # clips of 5, 5 and 2
+    assert spans.clip_lengths(s).tolist() == [5] * 10 + [2] * 2
+
+
+def test_geometry_inputs_read_only_where_and_how_long():
+    s = with_spans(syllables(10, seed=9), 5)
+    x = spans.geometry_inputs(s)
+    assert x.shape == (10, 6)
+    np.testing.assert_array_equal(x[:, 3], s.syllable)
+    assert x[0, 4] == 0.0 and x[4, 4] == 1.0  # place in the clip
+    # the pitch channel never enters
+    f = s.features.copy()
+    f[:, 0, :] *= 3  # the pitch channel
+    louder = replace(s, features=f)
+    np.testing.assert_array_equal(spans.geometry_inputs(louder), x)
+
+
+def test_geometry_alone_finds_a_tone_the_durations_encode_and_no_more():
+    s = with_spans(syllables(600, seed=4), 10)
+    rng = np.random.default_rng(0)
+    leaky = s.scalars.copy()
+    leaky[:, 0] = s.label + rng.normal(0, 0.1, len(s))
+    blind = s.scalars.copy()
+    blind[:, 0] = rng.normal(0, 1, len(s))
+    y = np.asarray(s.label, int)
+    for scalars, lo, hi in ((leaky, 0.95, 1.0), (blind, 0.0, 0.35)):
+        x = spans.geometry_inputs(replace(s, scalars=scalars))
+        predict = spans.geometry_classifier(x[:400], y[:400], 5)
+        acc = float((predict(x[400:]) == y[400:]).mean())
+        assert lo <= acc <= hi, acc
+    x = spans.geometry_inputs(replace(s, scalars=leaky))
+    a = spans.geometry_classifier(x[:400], y[:400], 5)(x[400:])
+    b = spans.geometry_classifier(x[:400], y[:400], 5)(x[400:])
+    np.testing.assert_array_equal(a, b)
+
+
+def test_the_report_has_the_controls(result):
+    assert set(result.geometry) == {"engine", "aligned"}
+    assert 0.0 <= result.majority <= 1.0
+    assert sum(result.length_rows.values()) == result.rows
+    for c in result.cells:
+        assert set(c.by_length) == set(spans.LENGTH_NAMES)
+        assert c.by_length["10-14"] is not None and c.by_length["1-4"] is None  # clips of 10
+    text = spans.report(result)
+    assert "## By clip length (syllables)" in text and "## Span geometry alone" in text
+    assert "| 10-14 (" in text

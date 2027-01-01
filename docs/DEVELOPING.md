@@ -203,6 +203,8 @@ TextGrids, `tkh nn export ... --spans-from <textgrids>` cuts syllables at them, 
 ENGINE_EXPORT ALIGNED_EXPORT --engine-model A --aligned-model B` compares the two on the same rows.
 `harness/scripts/gate_sweep_breakdown.py` splits a gate sweep's change by speaker and into
 within-pair against cross-pair separation.
+`harness/scripts/tone_flat_dictionary.py` writes a dictionary with every tone the same, for an
+alignment that cannot place boundaries by tone ([R153](decisions.md)).
 
 Each epoch prints train accuracy (on a fixed sample) beside dev accuracy: close together means the
 model underfits, far apart that it overfits. `--width 2` doubles every channel count to test

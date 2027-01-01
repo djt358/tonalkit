@@ -1,6 +1,6 @@
 # Decisions
 
-The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R152`. Code comments
+The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R153`. Code comments
 and tests cite them as "ruling R27" or just `R27`; this is where they are written down. Each entry
 says what was decided, why, and what it costs if it turns out wrong. The spec
 ([`docs/superpowers/specs/`](superpowers/specs/2026-09-28-tone-assessment-design.md)) says what
@@ -913,6 +913,25 @@ upper bound on what better segmentation could buy, not what the engine's decoder
 Both segmentations know the intended reading (the aligner's dictionary gives citation tones), so
 neither leaks the produced tone more than the other. A nasal between two vowels inside a word is
 placed by the pinyin, which MFA's pronunciation could contradict; such clips are refused.
+
+### R153: Control the aligner's gain for leakage, span definition and clip length
+
+**Decision.** Before the engine's segmentation is rebuilt on the strength of R152, three controls
+run on the same rows. A tone-flat alignment: `harness/scripts/tone_flat_dictionary.py` rewrites
+MFA's dictionary with every nucleus in the high level tone, so boundaries cannot be placed by
+tone; the model is retrained on those spans. Span geometry alone: `tkh nn spans` now fits a
+logistic regression on where and how long each syllable is (duration, pauses, index, place in
+the clip), with no sound, on each export's calib rows. Definition against placement: the same
+TextGrids exported with `--span-part syllable` instead of the rime. The report also breaks every
+cell down by clip length. **Why.** The aligned spans gave +16.9 points (0.652 to 0.821, DJ, 1 Jan),
+far past the +3 bar. `mandarin_mfa`'s phones carry tones and its dictionary gives citation tones,
+which on AISHELL-3 equal the labels except at sandhi, so its boundaries could carry the label.
+The engine's decode also knows the intended tones, so geometry is compared on both. Aligned
+spans are rimes, at 0.76 of the engine's length, so part of the gain could be the definition
+(leaving out the initial) rather than placement. First syllables gained 6.5 points, middle ones
+18, so short drills may gain less. **Cost if wrong.** A flat-tone alignment is a worse alignment,
+so a drop there could be lost placement rather than leakage; the geometry classifier tells them
+apart only if leakage shows in the geometry it reads.
 
 ## Data, licensing and the gate
 
