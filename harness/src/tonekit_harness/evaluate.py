@@ -37,6 +37,7 @@ from . import (
     provenance,
     report,
     rolling_register,
+    segmentation,
     speaker_register,
 )
 from .atomic import write_text_atomic
@@ -251,6 +252,12 @@ class Grader:
     accents: Mapping[str, str] | None = None
     # `nn.neural.NeuralEvidence`: the model's p(intended tone) per syllable as Evidence::Neural (R142)
     neural: object | None = None
+    # `segmentation.Segmentation`: nucleus settings applied to each analysis after the cache (R154).
+    # Its decode settings are the caller's to put into `calib_json`.
+    segmentation: object | None = None
+
+    def _segmented(self, analysis_json: str) -> str:
+        return analysis_json if self.segmentation is None else self.segmentation.analysis(analysis_json)  # type: ignore[attr-defined]
 
     def accent_of(self, clip: Clip) -> str:
         return (self.accents or {}).get(clip.speaker, self.accent)
@@ -269,11 +276,11 @@ class Grader:
             identity = None if self.f0 is None else pitch_tracks.provider_identity(self.f0)
             entry = self.cache_dir / f"{_cache_key(wav, register_json, identity)}.json"
             if (text := _read_cached(entry)) is not None:
-                return text
+                return self._segmented(text)
         text = analyze_pcm(clip.id, pcm, register_json, self.f0)
         if entry is not None:
             _write_cached(entry, text)
-        return text
+        return self._segmented(text)
 
     def grade(self, clip: Clip, register_json: str | None) -> tuple[Result, dict]:
         """The clip's `Result` and the raw assessment (whose `register_update` chains registers)."""
@@ -281,7 +288,7 @@ class Grader:
 
     def grade_pcm(self, clip: Clip, pcm: np.ndarray, register_json: str | None = None) -> tuple[Result, dict]:
         """Like `grade`, for samples in memory: `clip.path` is not read and nothing is cached."""
-        return self.assess(clip, analyze_pcm(clip.id, pcm, register_json, self.f0))
+        return self.assess(clip, self._segmented(analyze_pcm(clip.id, pcm, register_json, self.f0)))
 
     def assess(self, clip: Clip, analysis_json: str) -> tuple[Result, dict]:
         request = {
@@ -400,6 +407,7 @@ def run(
     register_from: str = "drill",
     accents: Mapping[str, str] | None = None,
     neural: object | None = None,
+    segmentation: object | None = None,
 ) -> list[Result]:
     """Grade `clips`, returning one `Result` per clip in the same order.
 
@@ -432,6 +440,7 @@ def run(
         f0=f0,
         accents=accents,
         neural=neural,
+        segmentation=segmentation,
     )
 
     registers, by_id = clip_registers(clips, grader, register_from)
@@ -524,6 +533,9 @@ def _run(args: argparse.Namespace) -> int:
         files = calibration.load(args.pack, args.calib)
         pack_toml, threshold_note = _graded_pack(files.pack_toml, args.heard_threshold)
         neural, calib_json, neural_note = _neural(args, files.pack_toml, files.calib_json)
+        seg = None if args.segmentation is None else segmentation.load(args.segmentation)
+        if seg is not None:
+            calib_json = seg.calib(calib_json)
         results = run(
             clips,
             pack_toml,
@@ -534,6 +546,7 @@ def _run(args: argparse.Namespace) -> int:
             register_from=args.register_from,
             accents=given.accents,
             neural=neural,
+            segmentation=seg,
         )
         # No gate clips (a public corpus's sentences, R121): no pairs, so no verdict and no θ.
         gate = metrics.loo_gate(results) if metrics.has_gate_clips(results) else None
@@ -557,6 +570,7 @@ def _run(args: argparse.Namespace) -> int:
                 **files.context(),
                 "heard threshold": threshold_note,
                 **({"neural evidence": neural_note} if neural_note else {}),
+                **({"segmentation": f"{seg.label()} from {args.segmentation} (R154)"} if seg is not None else {}),
                 "register": register_context(args.register_from, files.pack_toml, files.calib_json),
                 "clips": ", ".join(f"{name} {n}" for name, n in given.sets.items()),
                 "tonalkit-py": tonalkit_py_fingerprint(),
@@ -578,6 +592,7 @@ def _run(args: argparse.Namespace) -> int:
         provenance.ProvenanceError,
         SessionOrderError,
         NeuralOptionError,
+        segmentation.SegmentationError,
         OSError,
     ) as e:
         print(f"error: {e}", file=sys.stderr)
@@ -622,6 +637,9 @@ def register(subparsers) -> None:
         "each speaker's accent from its corpus.toml, else the default for where they grew up hearing the lect)",
     )
     p.add_argument("--report", required=True, help="markdown report to write")
+    p.add_argument("--segmentation", metavar="FILE",
+                   help="segmentation settings (tkh nn segtune's tonalkit.segmentation.v1) to grade with instead of the "
+                        "engine's defaults (R154): a diagnostic, never the shipped engine")  # fmt: skip
     p.add_argument(
         "--register",
         help="data register deciding which clip sources may back a verdict "

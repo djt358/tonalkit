@@ -273,6 +273,16 @@ fn nn_inputs_json(
     emit!(inputs)
 }
 
+fn resegment_json(
+    analysis_json: &str,
+    dip_db: f32,
+    min_nucleus_gap: u32,
+) -> Result<String, String> {
+    let analysis = parse!(Analysis, "analysis_json", analysis_json)?;
+    let out = tonalkit::resegment(&analysis, dip_db, min_nucleus_gap).map_err(|e| e.to_string())?;
+    emit!(out)
+}
+
 /// One `{"features", "target", "scalars"}` object, as `nn_inputs` writes it.
 fn tone_input(i: usize, v: &Value) -> Result<ToneInput, String> {
     let bad =
@@ -548,6 +558,25 @@ fn nn_inputs(
         .map_err(value_error)
 }
 
+/// The analysis with its nuclei and candidate boundaries found again under other nucleus settings
+/// (ruling R154): `dip_db` (0 to 40 dB) and `min_nucleus_gap` (1 to 100 frames), as the segmenter's
+/// `SegmentParams`; the speech margin stays the default. Tracks, speech region and issues are kept;
+/// a cold-start register is drawn again for the new nucleus count. The defaults (2.0, 6) give the
+/// analysis back unchanged. For tuning the segmentation over cached analyses.
+///
+/// Raises `ValueError` for settings out of range or JSON that does not parse.
+#[pyfunction]
+#[pyo3(signature = (analysis_json, dip_db, min_nucleus_gap))]
+fn resegment(
+    py: Python<'_>,
+    analysis_json: &str,
+    dip_db: f32,
+    min_nucleus_gap: u32,
+) -> PyResult<String> {
+    py.detach(|| resegment_json(analysis_json, dip_db, min_nucleus_gap))
+        .map_err(value_error)
+}
+
 /// Runs a `tone-cnn-v1` weights file (safetensors bytes) on each input, in order.
 ///
 /// `inputs_json` is a JSON list of the objects `nn_inputs` returns. Returns a JSON list of
@@ -574,5 +603,6 @@ fn tonalkit_py(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(rolling_params, m)?)?;
     m.add_function(wrap_pyfunction!(nn_inputs, m)?)?;
     m.add_function(wrap_pyfunction!(nn_forward, m)?)?;
+    m.add_function(wrap_pyfunction!(resegment, m)?)?;
     Ok(())
 }

@@ -205,6 +205,11 @@ ENGINE_EXPORT ALIGNED_EXPORT --engine-model A --aligned-model B` compares the tw
 within-pair against cross-pair separation.
 `harness/scripts/tone_flat_dictionary.py` writes a dictionary with every tone the same, for an
 alignment that cannot place boundaries by tone ([R153](decisions.md)).
+`tkh nn segtune --select aishell3:calib --select aishell3:dev --textgrids <tone-flat grids> --out DIR`
+tunes the engine's nucleus and decode settings toward those boundaries and writes
+`DIR/segmentation.json`; `--params FILE --select aishell3:heldout` scores a setting once. Pass
+the file to `tkh nn export --segmentation` to retrain on the tuned spans, and to `tkh eval
+--segmentation` to check the volunteer gate ([R154](decisions.md)).
 
 Each epoch prints train accuracy (on a fixed sample) beside dev accuracy: close together means the
 model underfits, far apart that it overfits. `--width 2` doubles every channel count to test

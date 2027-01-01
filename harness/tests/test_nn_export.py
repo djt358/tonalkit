@@ -176,3 +176,52 @@ def test_the_cli_reports_errors(tmp_path, capsys):
                      "--out", str(tmp_path / "o")])  # fmt: skip
     assert code == 1
     assert "error:" in capsys.readouterr().err
+
+
+def _export(data, out, *extra) -> int:
+    return cli.main(["nn", "export", "--data", str(data), "--select", "aishell3", "--pack", str(PACK),
+                     "--out", str(out), "--register-from", "speaker", *extra])  # fmt: skip
+
+
+def test_a_default_export_says_its_spans_are_the_engines(exported):
+    assert exported[0].meta.spans == "engine"
+
+
+def test_default_segmentation_settings_export_exactly_the_same(data, exported, tmp_path):
+    from tonekit_harness import segmentation as seg
+
+    seg.save(seg.Segmentation(), tmp_path / "d.json")
+    assert _export(data, tmp_path / "o", "--segmentation", str(tmp_path / "d.json")) == 0
+    again = dataset.load(tmp_path / "o")
+    for c in dataset.COLUMNS:
+        np.testing.assert_array_equal(getattr(again, c), getattr(exported[0], c), err_msg=c)
+    assert again.meta.spans == "engine"
+
+
+def test_tuned_segmentation_moves_spans_and_is_recorded(data, exported, tmp_path):
+    from tonekit_harness import segmentation as seg
+
+    s = seg.Segmentation(dip_db=30.0, min_nucleus_gap=60, decode={"default_rate_s": 0.15})
+    seg.save(s, tmp_path / "t.json")
+    assert _export(data, tmp_path / "o", "--segmentation", str(tmp_path / "t.json")) == 0
+    tuned = dataset.load(tmp_path / "o")
+    assert tuned.meta.spans == s.label() and tuned.meta.spans.startswith("engine:")
+    base = exported[0]
+    key = lambda d: {(c, i): tuple(sp) for c, i, sp in zip(d.clip, d.syllable, d.span, strict=True)}  # noqa: E731
+    a, b = key(base), key(tuned)
+    assert a != b  # the span geometry moved
+    assert set(tuned.label) <= set(base.label)
+
+
+def test_segmentation_and_aligned_spans_are_refused_together(data, tmp_path, capsys):
+    from tonekit_harness import segmentation as seg
+
+    seg.save(seg.Segmentation(dip_db=3.0), tmp_path / "t.json")
+    code = _export(data, tmp_path / "o", "--segmentation", str(tmp_path / "t.json"), "--spans-from", str(tmp_path))
+    assert code == 1 and "give one" in capsys.readouterr().err
+
+
+def test_a_bad_segmentation_file_fails_cleanly(data, tmp_path, capsys):
+    (tmp_path / "bad.json").write_text("{}")
+    assert _export(data, tmp_path / "o", "--segmentation", str(tmp_path / "bad.json")) == 1
+    assert "tonalkit.segmentation.v1" in capsys.readouterr().err

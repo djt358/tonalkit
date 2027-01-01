@@ -43,7 +43,7 @@ mod assess;
 mod explain;
 mod roll;
 
-pub use analyze::{analyze, AnalyzeOptions, F0Choice};
+pub use analyze::{analyze, resegment, AnalyzeOptions, F0Choice, SegmentError};
 pub use assess::{assess, AssessRequest};
 pub use explain::explain;
 pub use roll::{roll_register, roll_register_lite};

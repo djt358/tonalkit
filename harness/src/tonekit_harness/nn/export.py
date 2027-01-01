@@ -32,6 +32,8 @@ import numpy as np
 import tonalkit_py
 
 from .. import calibration, clearance
+from ..segmentation import Segmentation, SegmentationError
+from ..segmentation import load as load_segmentation
 from ..contracts.registry import RegistryError
 from ..data_option import add_data_option, root_from
 from ..evaluate import (
@@ -169,7 +171,10 @@ def export(
     register: dict | None = None,
     features: FeatureSet = FULL,
     spans_from: AlignedSpans | None = None,
+    segmentation: Segmentation | None = None,
 ) -> dataset.SyllableSet:
+    if segmentation is not None and spans_from is not None:
+        raise ExportRunError("--segmentation tunes the engine's spans, --spans-from replaces them: give one")
     clips = selection.grading_clips()
     refuse_synthetic([c.id for c in clips if c.synthetic is not None], allow=allow_synthetic)
     calib_items = tuple(i for i in selection.items if i.speaker.split == "calib")
@@ -178,9 +183,15 @@ def export(
     files = calibration.load(pack, calib)
     argmax_pack, _ = _graded_pack(files.pack_toml, 0.0)
     tones = pack_inventory(files.pack_toml)
+    seg = segmentation or Segmentation()
+    try:
+        calib_json = seg.calib(files.calib_json)
+    except SegmentationError as e:
+        raise ExportRunError(str(e)) from None
     grader = Grader(
-        pack_toml=argmax_pack, calib_json=files.calib_json, accent=base_accent(files.pack_toml),
+        pack_toml=argmax_pack, calib_json=calib_json, accent=base_accent(files.pack_toml),
         root=selection.audio_root, cache_dir=cache_dir, accents=selection.accents(None),
+        segmentation=None if seg.is_default else seg,
     )  # fmt: skip
     if register_from == "speaker" and jobs > 1:  # warm the cache the leave-one-out registers read
         _map(lambda c: grader.analysis(c, None), clips, jobs)
@@ -208,7 +219,7 @@ def export(
         tones=tuple(tones), lect=str(tomllib.loads(files.pack_toml)["pack"]["lect"]), pack=str(pack),
         pack_sha256=files.pack_sha256, calib_sha256=files.calib_sha256, tonalkit_py=tonalkit_py_fingerprint(),
         register_from=register_from, selection=selection_text, clips=len(clips), skipped_empty=skipped,
-        features=features.id, spans="engine" if spans_from is None else spans_from.label,
+        features=features.id, spans=seg.label() if spans_from is None else spans_from.label,
         unaligned={r: unaligned[r] for r in aligned.REASONS if unaligned[r]},
     )  # fmt: skip
     return dataset.SyllableSet(
@@ -239,9 +250,10 @@ def _run(args: argparse.Namespace) -> int:
             cache_dir=None if args.no_cache else DEFAULT_CACHE_DIR, selection_text=text, register=register,
             features=feature_set(args.features),
             spans_from=None if args.spans_from is None else AlignedSpans(Path(args.spans_from), args.span_part),
+            segmentation=None if args.segmentation is None else load_segmentation(args.segmentation),
         )  # fmt: skip
         dataset.save(s, Path(args.out))
-    except (ExportRunError, EvalError, SelectionError, RegistryError, RefusalError, ManifestError,
+    except (ExportRunError, SegmentationError, EvalError, SelectionError, RegistryError, RefusalError, ManifestError,
             dataset.ExportError, OSError) as e:  # fmt: skip
         print(f"error: {e}", file=sys.stderr)
         return 1
@@ -274,6 +286,9 @@ def register(actions) -> None:
                         "instead of the engine's decode; clips it cannot split are left out and counted (R152)")  # fmt: skip
     p.add_argument("--span-part", choices=aligned.PARTS, default="rime",
                    help="with --spans-from: each span is the syllable's rime (default) or the whole syllable")
+    p.add_argument("--segmentation", metavar="FILE",
+                   help="engine spans under other segmentation settings (tkh nn segtune's output, R154); "
+                        "recorded in the export's spans field")  # fmt: skip
     p.add_argument("--jobs", type=int, default=1, help="threads analysing clips (default 1)")
     p.add_argument("--no-cache", action="store_true", help="neither read nor write the analysis cache")
     p.add_argument("--register", help="data register (default: data-register.csv at the repository root)")
