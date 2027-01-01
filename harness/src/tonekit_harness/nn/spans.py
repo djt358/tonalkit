@@ -36,6 +36,11 @@ from .features import SETS
 
 FRAME_MS = 10
 FAR_MS = 50  # a boundary this far from the other segmentation's is a different cut, not jitter
+LENGTH_EDGES = (5, 10, 15)
+LENGTH_NAMES = ("1-4", "5-9", "10-14", "15+")
+GEOMETRY_STEPS = 400
+GEOMETRY_LR = 0.5
+GEOMETRY_L2 = 1e-3
 
 
 @dataclass(frozen=True)
@@ -44,6 +49,7 @@ class Cell:
     spans: str  # the spans it is scored on
     accuracy: float
     by_position: dict[str, float | None]
+    by_length: dict[str, float | None]  # by the clip's syllable count
 
 
 @dataclass(frozen=True)
@@ -71,6 +77,9 @@ class SpanReport:
     headline: tuple[float, float, float] | None  # aligned/aligned − engine/engine, 95% interval
     mismatch: tuple[float, float, float]  # engine model: aligned spans − engine spans
     boundaries: Boundaries | None
+    geometry: dict[str, float]  # span geometry alone, trained on each export's calib rows
+    majority: float  # the commonest tone's share of the rows
+    length_rows: dict[str, int]
 
 
 def _rows(s: dataset.SyllableSet, split: str) -> dataset.SyllableSet:
@@ -133,6 +142,61 @@ def boundaries(engine_span: np.ndarray, aligned_span: np.ndarray, syllable: np.n
     )  # fmt: skip
 
 
+def geometry_inputs(s: dataset.SyllableSet) -> np.ndarray:
+    """Where and how long each syllable is, and nothing of its sound: duration, the pauses before
+    and after (the first three scalars, which the spans alone decide), the syllable's index, its
+    place in the clip (0 first, 1 last) and its duration over its clip's mean."""
+    scalars = np.asarray(s.scalars[:, :3], np.float64)
+    clip, idx = np.asarray(s.clip).astype(str), np.asarray(s.syllable, np.float64)
+    _, inverse = np.unique(clip, return_inverse=True)
+    last = np.zeros(inverse.max() + 1 if len(inverse) else 0)
+    np.maximum.at(last, inverse, idx)
+    total = np.bincount(inverse, weights=scalars[:, 0])
+    count = np.bincount(inverse)
+    mean = total / np.maximum(count, 1)
+    place = idx / np.maximum(last[inverse], 1)
+    rel = scalars[:, 0] / np.maximum(mean[inverse], 1e-6)
+    return np.column_stack([scalars, idx, place, rel])
+
+
+def geometry_classifier(train_x: np.ndarray, train_y: np.ndarray, tones: int):
+    """Multinomial logistic regression on standardised inputs, full-batch gradient descent from
+    zero: deterministic. Returns a function from inputs to predicted tones."""
+    mu, sd = train_x.mean(0), train_x.std(0) + 1e-9
+    x = np.column_stack([(train_x - mu) / sd, np.ones(len(train_x))])
+    y = np.eye(tones)[train_y]
+    w = np.zeros((x.shape[1], tones))
+    for _ in range(GEOMETRY_STEPS):
+        z = x @ w
+        p = np.exp(z - z.max(1, keepdims=True))
+        p /= p.sum(1, keepdims=True)
+        w -= GEOMETRY_LR * (x.T @ (p - y) / len(x) + GEOMETRY_L2 * w)
+
+    def predict(test_x: np.ndarray) -> np.ndarray:
+        xt = np.column_stack([(test_x - mu) / sd, np.ones(len(test_x))])
+        return (xt @ w).argmax(1)
+
+    return predict
+
+
+def _geometry(export: dataset.SyllableSet, rows: dataset.SyllableSet) -> float:
+    train_rows = _rows(export, "calib")
+    if not len(train_rows):
+        raise EvalError("an export has no calib rows to fit the geometry classifier on")
+    predict = geometry_classifier(geometry_inputs(train_rows), np.asarray(train_rows.label, int), len(export.meta.tones))
+    return float((predict(geometry_inputs(rows)) == np.asarray(rows.label)).mean())
+
+
+def clip_lengths(s: dataset.SyllableSet) -> np.ndarray:
+    """Each row's clip length in syllables: one more than the highest syllable index the export has
+    for the clip (a trailing empty span is missed)."""
+    clip = np.asarray(s.clip).astype(str)
+    _, inverse = np.unique(clip, return_inverse=True)
+    last = np.zeros(inverse.max() + 1 if len(inverse) else 0, int)
+    np.maximum.at(last, inverse, np.asarray(s.syllable, int))
+    return last[inverse] + 1
+
+
 def compare(
     engine: dataset.SyllableSet,
     aligned: dataset.SyllableSet,
@@ -147,11 +211,15 @@ def compare(
         raise EvalError("the second export has the engine's spans: export it with --spans-from")
     e, a = common_rows(engine, aligned, split)
     where = positions(e.clip, e.syllable)
+    split_rows = _rows(engine, split)
+    of_clip = dict(zip(split_rows.clip.tolist(), clip_lengths(split_rows).tolist(), strict=True))
+    length = bucket(np.array([of_clip[c] for c in e.clip.tolist()]), LENGTH_EDGES, LENGTH_NAMES)
     speakers = np.asarray(e.speaker)
 
     def cell(model: str, spans: str, ok: np.ndarray) -> Cell:
         by = {p: (float(ok[where == p].mean()) if (where == p).any() else None) for p in POSITIONS}
-        return Cell(model, spans, float(ok.mean()), by)
+        by_len = {n: (float(ok[length == n].mean()) if (length == n).any() else None) for n in LENGTH_NAMES}
+        return Cell(model, spans, float(ok.mean()), by, by_len)
 
     ee, ea = _correct(engine_model, e), _correct(engine_model, a)
     cells = [cell("engine", "engine", ee), cell("engine", "aligned", ea)]
@@ -166,6 +234,9 @@ def compare(
         template_accuracy=float((np.asarray(e.template) == np.asarray(e.label)).mean()), cells=cells,
         headline=headline, mismatch=(float(ea.mean() - ee.mean()), *_bootstrap(ea, ee, speakers)),
         boundaries=boundaries(np.asarray(e.span), np.asarray(a.span), np.asarray(e.syllable)),
+        geometry={"engine": _geometry(engine, e), "aligned": _geometry(aligned, a)},
+        majority=float(np.bincount(np.asarray(e.label, int)).max() / len(e)),
+        length_rows={n: int((length == n).sum()) for n in LENGTH_NAMES},
     )  # fmt: skip
 
 
@@ -197,6 +268,25 @@ def report(r: SpanReport) -> str:
     for c in r.cells:
         lines.append(f"| {c.model} spans | {c.spans} spans | {c.accuracy:.3f} | "
                      + " | ".join(_p(c.by_position[p]) for p in POSITIONS) + " |")  # fmt: skip
+    lines += ["", "## By clip length (syllables)", "",
+              "| Model trained on | Scored on | " + " | ".join(f"{n} ({r.length_rows[n]})" for n in LENGTH_NAMES) + " |",
+              "|---|---|" + "---|" * len(LENGTH_NAMES)]  # fmt: skip
+    for c in r.cells:
+        lines.append(f"| {c.model} spans | {c.spans} spans | " + " | ".join(_p(c.by_length[n]) for n in LENGTH_NAMES) + " |")
+    lines += [
+        "",
+        "## Span geometry alone",
+        "",
+        "A logistic regression on where and how long each syllable is (duration, pauses, index, place in the clip, "
+        "duration over the clip's mean), no sound, trained on each export's calib rows. Both segmentations were made "
+        "knowing the intended reading, so either could carry the tone in its geometry; a large gap between them "
+        "would say one does.",
+        "",
+        "| Spans | Accuracy | Commonest tone |",
+        "|---|---|---|",
+        f"| engine | {r.geometry['engine']:.3f} | {r.majority:.3f} |",
+        f"| aligned | {r.geometry['aligned']:.3f} | {r.majority:.3f} |",
+    ]
     b = r.boundaries
     lines += ["", "## Boundaries", ""]
     if b is None:
