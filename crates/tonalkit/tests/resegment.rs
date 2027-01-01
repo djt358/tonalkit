@@ -121,3 +121,28 @@ fn resegmenting_is_deterministic_and_idempotent() {
     assert_eq!(resegment(&a, 4.0, 9).unwrap(), once);
     assert_eq!(resegment(&once, 4.0, 9).unwrap(), once);
 }
+
+mod sweep;
+
+#[test]
+fn a_segmentation_file_is_read_as_the_harness_writes_it() {
+    let t = sweep::Tuning::parse(
+        r#"{"schema": "tonalkit.segmentation.v1", "dip_db": 3.0, "min_nucleus_gap": 8,
+            "decode": {"dur_sigma": 0.6}}"#,
+    )
+    .unwrap();
+    assert_eq!((t.dip_db, t.min_nucleus_gap), (3.0, 8));
+    let calib: serde_json::Value =
+        serde_json::from_str(&t.calib(include_str!("../../../packs/cmn/cmn.calib.json"))).unwrap();
+    assert_eq!(calib["decode"]["dur_sigma"], 0.6);
+    assert_eq!(calib["decode"]["insertion_llr"], -2.0); // the rest kept
+    assert!(sweep::Tuning::parse(r#"{"schema": "x"}"#).is_err());
+    assert!(sweep::Tuning::parse("{").is_err());
+}
+
+#[test]
+fn without_the_variable_the_sweeps_use_the_shipped_pack() {
+    if std::env::var_os("TONALKIT_SEGMENTATION").is_none() {
+        assert!(sweep::Tuning::from_env().is_none());
+    }
+}

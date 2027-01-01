@@ -209,7 +209,9 @@ alignment that cannot place boundaries by tone ([R153](decisions.md)).
 tunes the engine's nucleus and decode settings toward those boundaries and writes
 `DIR/segmentation.json`; `--params FILE --select aishell3:heldout` scores a setting once. Pass
 the file to `tkh nn export --segmentation` to retrain on the tuned spans, and to `tkh eval
---segmentation` to check the volunteer gate ([R154](decisions.md)).
+--segmentation` to check the volunteer gate ([R154](decisions.md)). The synthetic drill tables
+read it too: `TONALKIT_SEGMENTATION=DIR/segmentation.json cargo test --release -p tonalkit --test
+fluent_sweep -- --ignored --nocapture` (and `--test first_take`).
 
 Each epoch prints train accuracy (on a fixed sample) beside dev accuracy: close together means the
 model underfits, far apart that it overfits. `--width 2` doubles every channel count to test

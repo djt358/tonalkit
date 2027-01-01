@@ -16,7 +16,9 @@
 
 mod sweep;
 
-use sweep::{cmn, knots, report, substitutions, Substitution, RATE, READINGS};
+use sweep::{
+    cmn, cmn_tuned, knots, report, segmented, substitutions, Substitution, RATE, READINGS,
+};
 use tonalkit::{analyze, AnalyzeOptions, LanguagePack};
 use tonalkit_testkit::{synth_fluent, FluentSpec, FluentSyllable, Speaker, FLUENT_SPEAKERS};
 
@@ -254,13 +256,15 @@ fn sweep(pack: &LanguagePack, c: &Condition, speaker: &Speaker) -> Vec<Clip> {
     READINGS
         .iter()
         .map(|&spoken| {
-            let a = analyze(
-                &clip(&spoken, c, speaker),
-                RATE,
-                Some(&register),
-                &AnalyzeOptions::default(),
-            )
-            .unwrap();
+            let a = segmented(
+                analyze(
+                    &clip(&spoken, c, speaker),
+                    RATE,
+                    Some(&register),
+                    &AnalyzeOptions::default(),
+                )
+                .unwrap(),
+            );
             Clip {
                 reading: spoken.join("-"),
                 nuclei: a.nuclei.iter().map(|n| n.frame).collect(),
@@ -273,7 +277,7 @@ fn sweep(pack: &LanguagePack, c: &Condition, speaker: &Speaker) -> Vec<Clip> {
 /// Runs `conditions` × [`FLUENT_SPEAKERS`], printing each cell (clips that missegmented, then the
 /// substitutions as `report` prints them); returns every clip with its condition and speaker.
 fn run(conditions: &[Condition]) -> Vec<(Condition, &'static str, Clip)> {
-    let pack = cmn();
+    let pack = cmn_tuned(); // TONALKIT_SEGMENTATION=FILE reads the matrix under tuned settings (R154)
     let mut out = Vec::new();
     for c in conditions {
         for speaker in &FLUENT_SPEAKERS {

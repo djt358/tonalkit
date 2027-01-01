@@ -157,3 +157,72 @@ pub fn report<'a>(label: &str, subs: impl IntoIterator<Item = &'a Substitution>)
     }
     misses.len()
 }
+
+/// Segmentation settings from a `tonalkit.segmentation.v1` file (R154), so the report-only drill
+/// tables can be read under a tuned setting: `TONALKIT_SEGMENTATION=FILE cargo test ... --ignored`.
+/// Unset, every sweep runs on the shipped defaults.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Tuning {
+    pub dip_db: f32,
+    pub min_nucleus_gap: u32,
+    pub decode: serde_json::Map<String, serde_json::Value>,
+}
+
+impl Tuning {
+    pub fn parse(text: &str) -> Result<Self, String> {
+        let doc: serde_json::Value = serde_json::from_str(text).map_err(|e| e.to_string())?;
+        if doc["schema"] != "tonalkit.segmentation.v1" {
+            return Err("not a tonalkit.segmentation.v1 file".into());
+        }
+        Ok(Self {
+            dip_db: doc["dip_db"].as_f64().ok_or("dip_db")? as f32,
+            min_nucleus_gap: doc["min_nucleus_gap"].as_u64().ok_or("min_nucleus_gap")? as u32,
+            decode: doc["decode"].as_object().cloned().unwrap_or_default(),
+        })
+    }
+
+    /// The settings named by `TONALKIT_SEGMENTATION`, if it is set, read once per test binary.
+    /// Panics on a bad file.
+    pub fn from_env() -> Option<Self> {
+        static ONCE: std::sync::OnceLock<Option<Tuning>> = std::sync::OnceLock::new();
+        ONCE.get_or_init(|| {
+            let path = std::env::var_os("TONALKIT_SEGMENTATION")?;
+            let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path:?}: {e}"));
+            let t = Self::parse(&text).unwrap_or_else(|e| panic!("{path:?}: {e}"));
+            eprintln!("segmentation from {path:?}: {t:?}");
+            Some(t)
+        })
+        .clone()
+    }
+
+    /// `calib_json` with these decode settings in its `decode` section.
+    pub fn calib(&self, calib_json: &str) -> String {
+        let mut doc: serde_json::Value = serde_json::from_str(calib_json).unwrap();
+        let decode = doc["decode"]
+            .as_object_mut()
+            .expect("the calibration has a decode section");
+        decode.extend(self.decode.clone());
+        doc.to_string()
+    }
+
+    /// `a` with its nuclei found again under these settings.
+    pub fn analysis(&self, a: tonalkit::Analysis) -> tonalkit::Analysis {
+        tonalkit::resegment(&a, self.dip_db, self.min_nucleus_gap).unwrap()
+    }
+}
+
+/// The cmn pack under `TONALKIT_SEGMENTATION`'s decode settings, or the shipped one.
+pub fn cmn_tuned() -> LanguagePack {
+    match Tuning::from_env() {
+        Some(t) => LanguagePack::from_toml(CMN_TOML, Some(&t.calib(CMN_CALIB))).unwrap(),
+        None => cmn(),
+    }
+}
+
+/// `a` under `TONALKIT_SEGMENTATION`'s nucleus settings, or unchanged.
+pub fn segmented(a: tonalkit::Analysis) -> tonalkit::Analysis {
+    match Tuning::from_env() {
+        Some(t) => t.analysis(a),
+        None => a,
+    }
+}
