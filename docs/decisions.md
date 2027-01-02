@@ -1,6 +1,6 @@
 # Decisions
 
-The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R153`. Code comments
+The choices that shaped tonalkit's behaviour, data and build, numbered `R1` to `R154`. Code comments
 and tests cite them as "ruling R27" or just `R27`; this is where they are written down. Each entry
 says what was decided, why, and what it costs if it turns out wrong. The spec
 ([`docs/superpowers/specs/`](superpowers/specs/2026-09-28-tone-assessment-design.md)) says what
@@ -932,6 +932,35 @@ spans are rimes, at 0.76 of the engine's length, so part of the gain could be th
 18, so short drills may gain less. **Cost if wrong.** A flat-tone alignment is a worse alignment,
 so a drop there could be lost placement rather than leakage; the geometry classifier tells them
 apart only if leakage shows in the geometry it reads.
+
+### R154: Tune the engine's segmentation to the aligner before building a new one
+
+**Decision.** `tkh nn segtune` decodes each clip's intended reading, as the export does, and scores
+its syllable spans against tone-flat aligned spans: mean overlap (intersection over union, empty
+spans 0) as the objective, with each syllable counted as on its own aligned span, on a
+neighbour's (wrong nucleus), on neither, or empty, and edge errors in ms. A coordinate search from
+the engine's defaults, two passes over fixed grids, tunes the nucleus detector's dip and minimum
+gap (`tonalkit::resegment`, which finds nuclei again on a cached analysis) and the decoder's
+duration prior and path costs (`dur_sigma`, `default_rate_s`, `filler_per_frame`,
+`insertion_llr`). It fits on calib and dev speakers only; `--params` scores a setting on heldout
+once, with no search. The result is a `tonalkit.segmentation.v1` file that `tkh eval
+--segmentation` and `tkh nn export --segmentation` read, so the same setting is checked on the
+volunteer gate and retrained on; `tkh nn spans` compares a tuned engine export with the default
+one. Nothing ships from here: the pack and the library keep their defaults until a ruling
+changes them. **Stop rule, set before any run** (DJ, 1 Jan): retrain the full-feature model on the
+tuned engine spans and score heldout once against 0.652. At 0.753 or more (60 % of the aligner's
++16.9) the setting ships, if the volunteer gate does not regress: CA, WA and pair rank may each
+move by at most one pair the wrong way, with the wrong-tone takes among the gate clips, and the
+synthetic drill tables (`fluent_sweep`, `first_take`) must not get worse. Under 0.700, go
+straight to a frame classifier. In between, ship it under the same check and start the classifier
+anyway. **Why.** The aligner's spans are worth about 17 points (R152), and the controls say it is
+placement, not tone leakage or the rime cut (R153). The knobs were set on one- to four-syllable
+drills and decode 10 to 15 syllable sentences, and retuning them costs hours where a classifier
+costs weeks. **Cost if wrong.** An engine span still runs boundary to boundary around its
+nucleus, so no setting here moves an edge the boundaries do not: if the errors are edges, not
+assignment, this tops out early (the report splits the two). The speech margin is not tuned: it
+also steers pitch recovery, so a cached analysis cannot be cut again under another one. The
+objective is overlap, not tone accuracy, so the retrain is the score that counts.
 
 ## Data, licensing and the gate
 

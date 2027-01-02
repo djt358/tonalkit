@@ -207,8 +207,9 @@ def compare(
 ) -> SpanReport:
     if split == "calib":
         raise EvalError("calib trained the models: compare on heldout (or dev)")
-    if aligned.meta.spans == "engine":
-        raise EvalError("the second export has the engine's spans: export it with --spans-from")
+    if aligned.meta.spans == engine.meta.spans:
+        raise EvalError(f"both exports have the same spans ({engine.meta.spans}): export the second with "
+                        "--spans-from or --segmentation")  # fmt: skip
     e, a = common_rows(engine, aligned, split)
     where = positions(e.clip, e.syllable)
     split_rows = _rows(engine, split)

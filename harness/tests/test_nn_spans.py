@@ -164,8 +164,19 @@ def test_the_comparison_refuses_calib_and_an_engine_second_export(pair, models):
     engine, al = pair
     with pytest.raises(spans.EvalError, match="calib"):
         spans.compare(engine, al, engine_model=models["engine"], split="calib")
-    with pytest.raises(spans.EvalError, match="--spans-from"):
+    with pytest.raises(spans.EvalError, match="same spans"):
         spans.compare(engine, engine, engine_model=models["engine"])
+    with pytest.raises(spans.EvalError, match="same spans"):
+        spans.compare(al, al, engine_model=models["engine"])
+
+
+def test_a_tuned_engine_export_compares_against_the_default_one(pair, models):
+    # R154: the second export may be the engine's own spans under tuned settings.
+    engine, al = pair
+    tuned = replace(al, meta=replace(al.meta, spans="engine:dip 3, gap 6", unaligned={}))
+    r = spans.compare(engine, tuned, engine_model=models["engine"], aligned_model=models["aligned"])
+    assert r.aligned_spans == "engine:dip 3, gap 6" and r.headline is not None
+    assert "engine:dip 3, gap 6" in spans.report(r)
 
 
 def test_the_comparison_is_deterministic(pair, models, result):

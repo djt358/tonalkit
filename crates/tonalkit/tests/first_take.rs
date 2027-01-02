@@ -9,7 +9,7 @@
 
 mod sweep;
 
-use sweep::{assess_reading, cmn, knots, substitutions, RATE, READINGS};
+use sweep::{assess_reading, cmn, cmn_tuned, knots, segmented, substitutions, RATE, READINGS};
 use tonalkit::{analyze, roll_register, AnalyzeOptions, LanguagePack, Register, RollingParams};
 use tonalkit_testkit::{
     synth, synth_fluent, FluentSpec, FluentSyllable, Speaker, SynthSpec, SynthSyllable,
@@ -199,7 +199,7 @@ fn the_analysis_keeps_the_given_register_and_the_update_learns_the_take_once() {
 #[test]
 #[ignore = "about a minute in release; prints the R137 table"]
 fn first_take_sweep() {
-    let pack = cmn();
+    let pack = cmn_tuned(); // TONALKIT_SEGMENTATION=FILE reads the table under tuned settings (R154)
     let mut table = String::new();
     let firsts: [(&str, Option<&[&str]>); 7] = [
         ("cold start", None),
@@ -220,13 +220,15 @@ fn first_take_sweep() {
                     _ => None,
                 };
                 for reading in READINGS.iter() {
-                    let a = analyze(
-                        &phrase(reading, speaker),
-                        RATE,
-                        register.as_ref(),
-                        &AnalyzeOptions::default(),
-                    )
-                    .unwrap();
+                    let a = segmented(
+                        analyze(
+                            &phrase(reading, speaker),
+                            RATE,
+                            register.as_ref(),
+                            &AnalyzeOptions::default(),
+                        )
+                        .unwrap(),
+                    );
                     if a.nuclei.len() != 3 {
                         continue;
                     }

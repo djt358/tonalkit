@@ -91,3 +91,7 @@ def nn_inputs(analysis_json: str, spans_json: str, features: str | None = None) 
 def nn_forward(weights: bytes | bytearray, inputs_json: str) -> str:
     """A tone-cnn-v1 safetensors file run on each input: a JSON list of
     {"posterior", "pitch_targets"}."""
+
+def resegment(analysis_json: str, dip_db: float, min_nucleus_gap: int) -> str:
+    """The analysis with its nuclei and boundaries found again under other nucleus settings
+    (R154; dip 0-40 dB, gap 1-100 frames; defaults 2.0 and 6 give it back unchanged)."""

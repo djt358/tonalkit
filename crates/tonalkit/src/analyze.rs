@@ -233,3 +233,73 @@ pub fn analyze(
         low_band,
     })
 }
+
+/// Nucleus settings [`resegment`] accepts: a dip of 0 to 40 dB and a gap of 1 to 100 frames.
+const DIP_DB_RANGE: std::ops::RangeInclusive<f32> = 0.0..=40.0;
+const GAP_FRAMES_RANGE: std::ops::RangeInclusive<u32> = 1..=100;
+
+/// Settings [`resegment`] refused.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SegmentError {
+    pub message: String,
+}
+
+impl std::fmt::Display for SegmentError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+
+impl std::error::Error for SegmentError {}
+
+/// `a` with its nuclei and candidate boundaries found again under other nucleus settings
+/// (ruling R154): `dip_db` and `min_nucleus_gap` as in [`SegmentParams`], the speech margin kept
+/// at its default, because pitch recovery read it when `a` was analysed. The tracks, the speech
+/// region, the voiced semitones and the issues stay as they are; a cold-start register is drawn
+/// again with the new nucleus count as its syllables, and a given one is kept. Under the default
+/// settings the result equals `a`.
+///
+/// For tuning the segmentation offline over cached analyses; [`analyze`] itself still uses the
+/// defaults. Errors for a dip outside 0 to 40 dB (or not finite) or a gap outside 1 to 100 frames.
+pub fn resegment(
+    a: &Analysis,
+    dip_db: f32,
+    min_nucleus_gap: u32,
+) -> Result<Analysis, SegmentError> {
+    if !dip_db.is_finite() || !DIP_DB_RANGE.contains(&dip_db) {
+        return Err(SegmentError {
+            message: format!("dip_db must be between 0 and 40 dB, got {dip_db}"),
+        });
+    }
+    if !GAP_FRAMES_RANGE.contains(&min_nucleus_gap) {
+        return Err(SegmentError {
+            message: format!("min_nucleus_gap must be 1 to 100 frames, got {min_nucleus_gap}"),
+        });
+    }
+    let params = SegmentParams {
+        dip_db,
+        min_nucleus_gap,
+        ..SegmentParams::default()
+    };
+    let (nuclei, boundaries) = match &a.speech {
+        Some(region) => {
+            let found = nuclei(&a.energy, &a.f0, region, &params);
+            let edges = boundaries_with(&a.energy, &a.f0, region, &found, &params);
+            (found, edges)
+        }
+        None => (Vec::new(), Vec::new()),
+    };
+    let register = match a.register_source {
+        RegisterSource::ColdStart => cold_register(
+            &a.voiced_st,
+            u32::try_from(nuclei.len()).unwrap_or(u32::MAX),
+        ),
+        RegisterSource::Given => a.register.clone(),
+    };
+    Ok(Analysis {
+        nuclei,
+        boundaries,
+        register,
+        ..a.clone()
+    })
+}
